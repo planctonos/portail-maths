@@ -1,1 +1,18 @@
+# --- SECURITE & RGPD : NE JAMAIS ENVOYER DE DONNEES ELEVES ---
+*.csv
+*.xlsx
+*.ods
+eleves/
+listes/
+codes/
 
+# --- FICHIERS DE TEST ET SECRETS LOCAUX ---
+.env
+.env.local
+test_supabase.html
+
+# --- FICHIERS SYSTEME ET EDITEURS ---
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
