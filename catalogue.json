@@ -1,1 +1,114 @@
+{
+  "meta": {
+    "schemaVersion": "1.0",
+    "anneeScolaire": "2026-2027",
+    "derniereMiseAJour": "2026-12-13"
+  },
 
+  "reglesParDefaut": {
+    "seuils": {
+      "bronze": 50,
+      "argent": 75,
+      "or": 90
+    },
+    "xpBase": 100,
+    "dureeBadgeNouveauJours": 14
+  },
+
+  "niveaux": [
+    { "id": "2nde", "label": "Seconde", "ordre": 1, "couleur": "#2563eb", "actif": true },
+    { "id": "1ere-generale", "label": "Première Générale", "ordre": 2, "couleur": "#0284c7", "actif": true },
+    { "id": "1ere-spe", "label": "Première Spé Maths", "ordre": 3, "couleur": "#7c3aed", "actif": true },
+    { "id": "1ere-techno", "label": "Première Technologique", "ordre": 4, "couleur": "#0d9488", "actif": true },
+    { "id": "term-es", "label": "Terminale Ens. Sci.", "ordre": 5, "couleur": "#d97706", "actif": false }
+  ],
+
+  "chapitres": [
+    {
+      "id": "2nde-nombres",
+      "niveau": "2nde",
+      "titre": "Nombres et intervalles",
+      "ordre": 1,
+      "couleur": "#2563eb",
+      "icone": "ruler"
+    },
+    {
+      "id": "2nde-algebre",
+      "niveau": "2nde",
+      "titre": "Équations et calcul littéral",
+      "ordre": 2,
+      "couleur": "#0d9488",
+      "icone": "scale"
+    },
+    {
+      "id": "1ere-trigo",
+      "niveau": "1ere-spe",
+      "titre": "Trigonométrie",
+      "ordre": 1,
+      "couleur": "#db2777",
+      "icone": "compass"
+    }
+  ],
+
+  "apps": [
+    {
+      "id": "2nde-intervalles",
+      "titre": "Intervalles de R",
+      "description": "Représenter un intervalle sur la droite graduée et traduire en inégalités.",
+      "chapitre": "2nde-nombres",
+      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "type": "automatisme",
+      "motsCles": ["intervalles", "inégalités", "droite graduée"],
+      "url": "./apps/intervalles/",
+      "modeOuverture": "iframe",
+      "suiviActif": true,
+      "difficulte": 1,
+      "dureeEstimeeMin": 5,
+      "prerequis": [],
+      "xp": 100,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-13"
+    },
+    {
+      "id": "1ere-trigo-cercle",
+      "titre": "Cercle trigonométrique",
+      "description": "Placer les angles remarquables en radians et lire cosinus et sinus.",
+      "chapitre": "1ere-trigo",
+      "niveaux": ["1ere-spe"],
+      "type": "entrainement",
+      "motsCles": ["radians", "cosinus", "sinus", "cercle"],
+      "url": "https://votre-appli-react.netlify.app/",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "difficulte": 2,
+      "dureeEstimeeMin": 10,
+      "prerequis": [
+        { "appId": "2nde-intervalles", "scoreMin": 75 }
+      ],
+      "xp": 150,
+      "seuilsPerso": { "bronze": 60, "argent": 80, "or": 95 },
+      "statut": "actif",
+      "datePublication": "2026-12-13"
+    },
+    {
+      "id": "sim-fluctuation",
+      "titre": "Fluctuation d'échantillonnage",
+      "description": "Simulateur visuel pour observer la stabilisation des fréquences.",
+      "chapitre": "2nde-nombres",
+      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "type": "simulation",
+      "motsCles": ["probabilités", "fréquences", "échantillon"],
+      "url": "./apps/fluctuation/",
+      "modeOuverture": "iframe",
+      "suiviActif": false,
+      "difficulte": 1,
+      "dureeEstimeeMin": 5,
+      "prerequis": [],
+      "xp": 0,
+      "seuilsPerso": null,
+      "statut": "brouillon",
+      "datePublication": null
+    }
+  ]
+}
