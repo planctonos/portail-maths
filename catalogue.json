@@ -52,6 +52,15 @@
 
   "apps": [
     {
+  "id": "ile-aux-nombres",
+  "title": "L'Île aux Nombres (Python)",
+  "description": "6 missions progressives pour passer de Pyrates à Python : variables, boucles for, conditionnelles et boucles while.",
+  "level": "Seconde",
+  "category": "Algorithmique & Python",
+  "url": "./apps/ile-aux-nombres/index.html",
+  "icon": "🏴‍☠️"
+}
+    {
       "id": "2nde-intervalles",
       "titre": "Intervalles de R",
       "description": "Représenter un intervalle sur la droite graduée et traduire en inégalités.",
