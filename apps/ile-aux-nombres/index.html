@@ -1,1 +1,1101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L'Île aux Nombres — Parcours Python</title>
+
+  <!-- CodeMirror 5 (Éditeur Python) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+
+  <!-- Pyodide (Exécution Python dans le navigateur) -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+
+  <!-- Script de suivi du portail (ne bloque pas la page s'il est absent en test) -->
+  <script src="../../tracker.js" defer onerror="console.info('Mode autonome : tracker.js non chargé')"></script>
+
+  <style>
+    :root {
+      --bg-app: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-card: #f8fafc;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --emerald: #10915f;
+      --amber: #f59b0f;
+      --danger: #dc2626;
+      --text-dark: #0f172a;
+      --text-muted: #475569;
+      --border-light: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: #f1f5f9;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Barre supérieure */
+    header {
+      background-color: #020617;
+      border-bottom: 1px solid #334155;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-portal {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: #1e293b;
+      color: #e2e8f0;
+      text-decoration: none;
+      border: 1px solid #475569;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .btn-portal:hover {
+      background-color: #334155;
+      border-color: #94a3b8;
+      color: #ffffff;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      color: #f8fafc;
+    }
+
+    .badge-status {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background-color: #334155;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .badge-status.ready {
+      background-color: rgba(16, 145, 95, 0.2);
+      color: #34d399;
+      border: 1px solid #10915f;
+    }
+
+    /* Barre de progression des 6 missions */
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-btn {
+      border: 2px solid #475569;
+      background: #1e293b;
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      border-color: #94a3b8;
+      color: #fff;
+    }
+
+    .step-btn.active {
+      border-color: #3b82f6;
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .step-btn.completed {
+      border-color: var(--emerald);
+      background: rgba(16, 145, 95, 0.25);
+      color: #6ee7b7;
+    }
+
+    .step-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Zone identifiant élève & statut sync */
+    .student-zone {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+
+    .student-badge {
+      background-color: #1e293b;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .student-badge:hover {
+      border-color: #94a3b8;
+    }
+
+    .sync-status {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .sync-status.synced {
+      color: #34d399;
+    }
+
+    /* Zone principale scindée */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      overflow: hidden;
+    }
+
+    /* Panneau gauche : Énoncé & Mémo */
+    .left-pane {
+      background-color: var(--bg-card);
+      color: var(--text-dark);
+      padding: 22px 26px;
+      overflow-y: auto;
+      border-right: 2px solid #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mission-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 10px;
+    }
+
+    .mission-tag {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e3a8a;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .mission-title {
+      margin: 6px 0 0 0;
+      font-size: 1.35rem;
+      color: #0f172a;
+    }
+
+    .mission-body {
+      line-height: 1.6;
+      font-size: 0.98rem;
+    }
+
+    .mission-body ul {
+      padding-left: 20px;
+      margin: 8px 0;
+    }
+
+    .mission-body li {
+      margin-bottom: 6px;
+    }
+
+    .consignes-box {
+      background-color: #fffbeb;
+      border-left: 4px solid var(--amber);
+      border-radius: 6px;
+      padding: 12px 16px;
+    }
+
+    .consignes-box h4 {
+      margin: 0 0 8px 0;
+      color: #92400e;
+      font-size: 0.95rem;
+    }
+
+    .consignes-box ul {
+      margin: 0;
+      padding-left: 20px;
+      line-height: 1.55;
+    }
+
+    .consignes-box li {
+      margin-bottom: 5px;
+    }
+
+    code {
+      background-color: #e2e8f0;
+      color: #0f172a;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-family: "Fira Code", Consolas, Monaco, monospace;
+      font-size: 0.9em;
+    }
+
+    /* Aide-mémoire dépliable */
+    details.memo-box {
+      background-color: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    details.memo-box summary {
+      font-weight: 700;
+      color: #1e3a8a;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    details.memo-box ul {
+      margin: 10px 0 0 0;
+      padding-left: 20px;
+      line-height: 1.55;
+    }
+
+    /* Zone de feedback */
+    .feedback-box {
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .feedback-box.success {
+      display: block;
+      background-color: #ecfdf5;
+      border: 1.5px solid var(--emerald);
+      color: #065f46;
+    }
+
+    .feedback-box.error {
+      display: block;
+      background-color: #fef2f2;
+      border: 1.5px solid var(--danger);
+      color: #991b1b;
+    }
+
+    .btn-next {
+      margin-top: 10px;
+      background-color: var(--emerald);
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+
+    .btn-next:hover {
+      background-color: #0d7a4f;
+    }
+
+    /* Panneau droit : Éditeur + Console */
+    .right-pane {
+      display: flex;
+      flex-direction: column;
+      background-color: #1e293b;
+      overflow: hidden;
+    }
+
+    .editor-toolbar {
+      background-color: #0f172a;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-run {
+      background-color: var(--emerald);
+      color: white;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-run:hover:not(:disabled) {
+      background-color: #0d7a4f;
+    }
+
+    .btn-run:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    .btn-reset {
+      background-color: transparent;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover {
+      background-color: #334155;
+      color: #fff;
+    }
+
+    .editor-wrapper {
+      flex: 1.3;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .CodeMirror {
+      height: 100% !important;
+      font-size: 15px;
+      line-height: 1.5;
+      font-family: "Fira Code", Consolas, Monaco, monospace;
+    }
+
+    .console-wrapper {
+      flex: 0.8;
+      background-color: #020617;
+      border-top: 2px solid #334155;
+      display: flex;
+      flex-direction: column;
+      min-height: 160px;
+    }
+
+    .console-header {
+      padding: 6px 14px;
+      background-color: #0f172a;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #console-output {
+      margin: 0;
+      padding: 12px 16px;
+      font-family: "Fira Code", Consolas, Monaco, monospace;
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      overflow-y: auto;
+      flex: 1;
+      white-space: pre-wrap;
+    }
+
+    .console-err {
+      color: #f87171;
+    }
+
+    @media (max-width: 900px) {
+      body { height: auto; overflow: auto; }
+      main { grid-template-columns: 1fr; overflow: visible; }
+      .editor-wrapper { height: 320px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <a href="../../index.html" class="btn-portal" title="Retourner à l'accueil du portail">← Portail</a>
+      <h1>🏴‍☠️ L'Île aux Nombres</h1>
+      <span id="pyodide-status" class="badge-status">Chargement de Python...</span>
+    </div>
+
+    <nav class="stepper" id="stepper" aria-label="Progression des missions"></nav>
+
+    <div class="student-zone">
+      <button type="button" class="student-badge" id="student-btn" title="Cliquer pour saisir ou modifier votre code élève">
+        👤 <span id="student-display">Code élève : non défini</span>
+      </button>
+      <span id="sync-status" class="sync-status"></span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Panneau gauche : Énoncé -->
+    <section class="left-pane">
+      <div class="mission-header">
+        <div>
+          <span class="mission-tag" id="mission-notion">Notion</span>
+          <h2 class="mission-title" id="mission-title">Titre de la mission</h2>
+        </div>
+      </div>
+
+      <div class="mission-body" id="mission-description"></div>
+
+      <div class="consignes-box">
+        <h4>🧭 Consignes de programmation</h4>
+        <div id="mission-consignes"></div>
+      </div>
+
+      <div id="feedback-box" class="feedback-box" role="alert"></div>
+
+      <details class="memo-box">
+        <summary>📖 Aide-mémoire : calculer et afficher en Python</summary>
+        <ul>
+          <li><strong>Afficher un résultat :</strong> <code>print(resultat)</code> ou <code>print(x, y)</code></li>
+          <li><strong>Opérations :</strong> addition <code>+</code>, soustraction <code>-</code>, multiplication <code>*</code>, division <code>/</code>, puissance <code>**</code> (ex. <code>x ** 2</code>).</li>
+          <li><strong>Reste d'une division euclidienne :</strong> opérateur modulo <code>%</code> (ex. <code>n % 5 == 0</code> teste si <code>n</code> est un multiple de 5).</li>
+          <li><strong>Nombres décimaux :</strong> utiliser un point et non une virgule (ex. <code>0.9</code>).</li>
+          <li><strong>Boucle bornée :</strong> <code>for i in range(n):</code> (répète <code>n</code> fois, pour <code>i</code> de <code>0</code> à <code>n - 1</code>) ou <code>for i in range(a, b):</code> (pour <code>i</code> de <code>a</code> à <code>b - 1</code>).</li>
+          <li><strong>Boucle tant que :</strong> <code>while condition:</code></li>
+          <li><strong>Conditions :</strong> <code>if ... :</code>, <code>elif ... :</code>, <code>else:</code> avec <code>==</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>.</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- Panneau droit : Éditeur et Console -->
+    <section class="right-pane">
+      <div class="editor-toolbar">
+        <span style="font-size: 0.85rem; color: #94a3b8;">script.py (Raccourci : Ctrl + Entrée)</span>
+        <div class="toolbar-actions">
+          <button type="button" class="btn-reset" id="btn-reset" title="Réinitialiser le code de cette mission">Réinitialiser</button>
+          <button type="button" class="btn-run" id="btn-run" disabled>▶ Exécuter & Vérifier</button>
+        </div>
+      </div>
+
+      <div class="editor-wrapper">
+        <textarea id="code-editor"></textarea>
+      </div>
+
+      <div class="console-wrapper">
+        <div class="console-header">
+          <span>Console de sortie</span>
+          <span id="exec-time"></span>
+        </div>
+        <pre id="console-output">Initialisation de l'environnement Python en cours...</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. DÉFINITION DES 6 MISSIONS DU PARCOURS
+    // =========================================================================
+    const MISSIONS = [
+      {
+        id: 1,
+        notion: "Mission 1 / 6 • Variables & Calculs",
+        title: "Le coffre de la cale",
+        description: `
+          <p>Vous venez de découvrir un coffre contenant exactement <strong>14 840 pièces d'or</strong>. Le code des pirates impose la répartition suivante :</p>
+          <ul>
+            <li>Le capitaine prélève le <strong>quart</strong> (<code>1/4</code>) du butin total.</li>
+            <li>Le second prélève le <strong>cinquième</strong> (<code>1/5</code>) du butin total.</li>
+            <li>Le reste est partagé équitablement entre les <strong>16 matelots</strong> de l'équipage.</li>
+          </ul>
+        `,
+        consignes: `
+          <ul>
+            <li>Utilisez des variables pour calculer la part de chacun et affichez avec <code>print(...)</code> la part exacte revenant à un matelot.</li>
+          </ul>
+        `,
+        starterCode: "# Mission 1 : Partage du butin\ntotal = 14840\n\n",
+        validate(stdout) {
+          const nums = extractNumbers(stdout);
+          if (nums.some(n => Math.abs(n - 510.125) < 1e-4)) {
+            return { ok: true, msg: "Bravo ! Chaque matelot reçoit bien 510.125 pièces d'or. Le coffre de la cale est ouvert !" };
+          }
+          if (nums.some(n => Math.abs(n - 556.5) < 1e-4)) {
+            return { ok: false, msg: "Attention : le second prélève le cinquième (1/5) du butin total initial (14 840), et non de ce qu'il reste après le passage du capitaine." };
+          }
+          if (nums.some(n => Math.abs(n - 8162) < 1e-4)) {
+            return { ok: false, msg: "8162 correspond au reste total pour tout l'équipage ! Il vous reste à le partager équitablement entre les 16 matelots." };
+          }
+          return { ok: false, msg: "Ce n'est pas encore la bonne valeur. Vérifiez que les deux parts sont prélevées sur 14 840, puis pensez aux parenthèses avant de diviser par 16." };
+        }
+      },
+      {
+        id: 2,
+        notion: "Mission 2 / 6 • Boucle for (Répétition)",
+        title: "Le pacte des corsaires",
+        description: `
+          <p>Avant d'appareiller, vous confiez une bourse de <strong>12 pièces d'or</strong> à un banquier corsaire. Chaque semaine passée en mer, selon un rituel immuable, le banquier <strong>double</strong> le contenu de votre bourse puis y <strong>ajoute 5 pièces d'or</strong>.</p>
+          <p>Vous revenez au port après exactement <strong>8 semaines</strong> de navigation.</p>
+        `,
+        consignes: `
+          <ul>
+            <li>Utilisez une boucle <code>for</code> pour simuler l'évolution de la bourse, puis affichez avec <code>print(...)</code> le montant final obtenu au retour au port.</li>
+          </ul>
+        `,
+        starterCode: "# Mission 2 : Le pacte des corsaires\nbourse = 12\n\n",
+        validate(stdout) {
+          const nums = extractNumbers(stdout);
+          const lastNum = nums[nums.length - 1];
+          if (lastNum !== undefined && Math.abs(lastNum - 4347) < 1e-4) {
+            return { ok: true, msg: "Parfait ! Votre bourse contient bien 4 347 pièces d'or au bout des 8 semaines." };
+          }
+          if (nums.includes(2171)) {
+            return { ok: false, msg: "Presque ! 2171 correspond au montant après 7 semaines. Vérifiez le nombre de répétitions de votre boucle." };
+          }
+          if (nums.includes(29)) {
+            return { ok: false, msg: "29 correspond au montant après une seule semaine. Vérifiez l'indentation des instructions à répéter dans la boucle." };
+          }
+          return { ok: false, msg: "Ce n'est pas encore le bon montant. Vérifiez la mise à jour de votre variable dans la boucle et l'affichage final après la boucle." };
+        }
+      },
+      {
+        id: 3,
+        notion: "Mission 3 / 6 • Boucle for (Variable de boucle)",
+        title: "L'arsenal de boulets de canon",
+        description: `
+          <p>Pour préparer l'artillerie avant l'abordage, les matelots empilent les boulets de canon par rangées successives dans la cale :</p>
+          <ul>
+            <li>La rangée <strong>1</strong> contient <strong>1</strong> boulet ;</li>
+            <li>La rangée <strong>2</strong> contient <strong>2</strong> boulets ;</li>
+            <li>La rangée <strong>3</strong> contient <strong>3</strong> boulets... et ainsi de suite jusqu'à la <strong>25<sup>e</sup> rangée</strong> incluse.</li>
+          </ul>
+          <p>Vous devez calculer le <strong>nombre total de boulets</strong> stockés dans ces 25 rangées.</p>
+        `,
+        consignes: `
+          <ul>
+            <li>Utilisez une boucle <code>for</code> en exploitant la variable de boucle pour calculer puis afficher avec <code>print(...)</code> le nombre total de boulets.</li>
+          </ul>
+        `,
+        starterCode: "# Mission 3 : Empilement des rangées de boulets\n\n",
+        validate(stdout) {
+          const nums = extractNumbers(stdout);
+          const lastNum = nums[nums.length - 1];
+          if (lastNum !== undefined && Math.abs(lastNum - 325) < 1e-4) {
+            return { ok: true, msg: "Artillerie prête ! Les 25 rangées contiennent exactement 325 boulets de canon." };
+          }
+          if (lastNum === 300) {
+            return { ok: false, msg: "300 correspond à la somme jusqu'à 24 ! Vérifiez les bornes de votre fonction range(...) pour inclure la 25e rangée." };
+          }
+          if (lastNum === 25) {
+            return { ok: false, msg: "25 est le numéro de la dernière rangée, pas la somme totale ! Pensez à utiliser une variable d'accumulation." };
+          }
+          return { ok: false, msg: "Ce n'est pas encore le bon total. Vérifiez les bornes de votre boucle (1 à 25 inclus) et le cumul dans une variable avant l'affichage final." };
+        }
+      },
+      {
+        id: 4,
+        notion: "Mission 4 / 6 • Conditionnelles if / elif / else",
+        title: "Les signaux du phare",
+        description: `
+          <p>À l'approche de la passe rocheuse, le phare de la côte émet un signal lumineux chaque minute pendant <strong>20 minutes</strong> (de la minute <strong>1</strong> à la minute <strong>20</strong> incluse). Chaque signal consomme une quantité précise d'huile selon la règle suivante :</p>
+          <ul>
+            <li>Si le numéro de la minute est un <strong>multiple de 5</strong> : grand éclair blanc (coût : <strong>10 cl</strong> d'huile).</li>
+            <li>Sinon, si le numéro de la minute est un <strong>nombre pair</strong> : éclair rouge (coût : <strong>4 cl</strong> d'huile).</li>
+            <li>Dans tous les autres cas : petit éclat simple (coût : <strong>1 cl</strong> d'huile).</li>
+          </ul>
+        `,
+        consignes: `
+          <ul>
+            <li>Combinez une boucle <code>for</code> et une structure conditionnelle (<code>if / elif / else</code>) pour calculer puis afficher avec <code>print(...)</code> la consommation totale d'huile sur les 20 minutes.</li>
+          </ul>
+        `,
+        starterCode: "# Mission 4 : Consommation d'huile du phare\n\n",
+        validate(stdout) {
+          const nums = extractNumbers(stdout);
+          const lastNum = nums[nums.length - 1];
+          if (lastNum !== undefined && Math.abs(lastNum - 80) < 1e-4) {
+            return { ok: true, msg: "Bien joué ! Sur 20 minutes, le phare consomme exactement 80 cl d'huile." };
+          }
+          if (lastNum === 68) {
+            return { ok: false, msg: "Attention à l'ordre de vos conditions : certaines minutes sont à la fois paires et multiples de 5." };
+          }
+          if (lastNum === 70) {
+            return { ok: false, msg: "70 correspond aux 19 premières minutes ! Vérifiez la borne de fin de votre boucle pour inclure la 20e minute." };
+          }
+          return { ok: false, msg: "Ce n'est pas encore le bon total. Vérifiez les conditions de divisibilité (opérateur %) et l'ordre des tests." };
+        }
+      },
+      {
+        id: 5,
+        notion: "Mission 5 / 6 • Boucle non bornée while",
+        title: "Tempête au large",
+        description: `
+          <p>Votre navire quitte le port avec une coque neuve ayant une résistance de <strong>100 points</strong>. Chaque jour passé en mer dans la tempête, la coque perd un <strong>dixième</strong> (<code>1/10</code>) de sa résistance actuelle.</p>
+          <p>Le navire risque le naufrage dès que la résistance de sa coque devient <strong>strictement inférieure à 40 points</strong>.</p>
+        `,
+        consignes: `
+          <ul>
+            <li>Utilisez une boucle <code>while</code> pour déterminer puis afficher avec <code>print(...)</code> au bout de combien de jours la résistance passe sous le seuil critique.</li>
+          </ul>
+        `,
+        starterCode: "# Mission 5 : Usure de la coque\nresistance = 100\n\n",
+        validate(stdout) {
+          const nums = extractNumbers(stdout);
+          const lastNum = nums[nums.length - 1];
+          if (lastNum !== undefined && Math.abs(lastNum - 9) < 1e-4) {
+            return { ok: true, msg: "Bravo ! Au bout de 8 jours la coque vaut encore 43,05 points, et au 9e jour elle passe à 38,74 points (sous le seuil critique)." };
+          }
+          if (lastNum === 8) {
+            return { ok: false, msg: "Au bout de 8 jours, la résistance vaut environ 43,05 points : elle n'est pas encore strictement inférieure à 40 !" };
+          }
+          return { ok: false, msg: "Vérifiez la condition de maintien dans votre boucle while, la mise à jour de la résistance et le comptage des jours." };
+        }
+      },
+      {
+        id: 6,
+        notion: "Mission 6 / 6 • Synthèse (while + if)",
+        title: "La voie d'eau dans la cale",
+        description: `
+          <p>En approchant du lagon, le navire talonne un récif et une voie d'eau s'ouvre dans la coque :</p>
+          <ul>
+            <li>Chaque heure, <strong>35 litres d'eau</strong> entrent dans la cale.</li>
+            <li>De plus, <strong>toutes les 3 heures</strong> (aux heures 3, 6, 9, etc.), l'équipage parvient à écoper <strong>50 litres d'eau</strong>.</li>
+          </ul>
+          <p>Le navire sombre dès que la quantité d'eau dans la cale devient <strong>supérieure ou égale à 500 litres</strong>.</p>
+        `,
+        consignes: `
+          <ul>
+            <li>À l'aide d'une boucle <code>while</code> et d'une instruction conditionnelle <code>if</code>, déterminez puis affichez avec <code>print(...)</code> au bout de combien d'heures le navire atteint ce seuil critique.</li>
+          </ul>
+        `,
+        starterCode: "# Mission finale : La voie d'eau dans la cale\n\n",
+        validate(stdout) {
+          const nums = extractNumbers(stdout);
+          const lastNum = nums[nums.length - 1];
+          if (lastNum !== undefined && Math.abs(lastNum - 26) < 1e-4) {
+            return { ok: true, msg: "🎉 FÉLICITATIONS ! À la 26e heure, la cale atteint 510 litres et franchit le seuil des 500 litres ! Vous avez terminé toutes les missions de l'Île aux Nombres !" };
+          }
+          if (lastNum === 25) {
+            return { ok: false, msg: "Presque ! À la 25e heure, il n'y a encore que 475 litres d'eau dans la cale (ce qui est encore strictement inférieur à 500)." };
+          }
+          if (lastNum === 15) {
+            return { ok: false, msg: "15 heures correspond au temps sans jamais écoper ! Pensez à retirer 50 litres toutes les 3 heures." };
+          }
+          return { ok: false, msg: "Ce n'est pas encore la bonne valeur. Vérifiez l'ordre des opérations à l'intérieur de votre boucle (temps écoulé, entrée d'eau, puis écopage éventuel)." };
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. INTÉGRATION PORTAIL MATHS (CODE ÉLÈVE, LOCALSTORAGE & TRACKER.JS)
+    // =========================================================================
+    const APP_ID = "ile-aux-nombres";
+    const APP_TITLE = "L'Île aux Nombres (Python)";
+
+    let studentCode = resolveStudentCode();
+    let state = loadState();
+    let currentMissionIndex = Math.min(state.unlockedCount - 1, MISSIONS.length - 1);
+    let pyodide = null;
+    let editor = null;
+
+    // Recherche du code élève dans l'URL (?code=... / ?eleve=... / ?student=...) ou dans le localStorage du portail
+    function resolveStudentCode() {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = params.get("code") || params.get("eleve") || params.get("student") || params.get("id");
+      if (fromUrl && fromUrl.trim()) {
+        const clean = fromUrl.trim().toUpperCase();
+        saveStudentCodeToPortalStorage(clean);
+        return clean;
+      }
+
+      const candidateKeys = [
+        "student_code",
+        "portail_student_code",
+        "math_portal_student",
+        "eleve_code",
+        "userCode"
+      ];
+      for (let i = 0; i < candidateKeys.length; i++) {
+        try {
+          const val = localStorage.getItem(candidateKeys[i]);
+          if (val && val.trim()) return val.trim().toUpperCase();
+        } catch (e) {}
+      }
+      return "";
+    }
+
+    function saveStudentCodeToPortalStorage(code) {
+      const keys = ["student_code", "portail_student_code", "eleve_code"];
+      for (let i = 0; i < keys.length; i++) {
+        try {
+          localStorage.setItem(keys[i], code);
+        } catch (e) {}
+      }
+    }
+
+    function getStorageKey() {
+      return APP_ID + "_progress_" + (studentCode || "invite");
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(getStorageKey());
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        unlockedCount: 1,
+        completed: [],
+        codes: {}
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(getStorageKey(), JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function updateStudentHeaderUI() {
+      const displayEl = document.getElementById("student-display");
+      displayEl.textContent = studentCode ? ("Code élève : " + studentCode) : "Code élève : non défini";
+    }
+
+    function promptStudentCode() {
+      const entered = window.prompt(
+        "Entrez votre code élève anonyme du portail (ex. 2D14) pour enregistrer votre progression :",
+        studentCode
+      );
+      if (entered !== null) {
+        studentCode = entered.trim().toUpperCase();
+        if (studentCode) {
+          saveStudentCodeToPortalStorage(studentCode);
+        }
+        state = loadState();
+        currentMissionIndex = Math.min(state.unlockedCount - 1, MISSIONS.length - 1);
+        updateStudentHeaderUI();
+        renderStepper();
+        loadMission(currentMissionIndex);
+        if (state.completed.length > 0) {
+          notifyTracker(state.completed[state.completed.length - 1]);
+        }
+      }
+    }
+
+    // Envoi universel compatible avec toutes les signatures de tracker.js du portail
+    async function notifyTracker(missionId) {
+      const syncEl = document.getElementById("sync-status");
+      const completedCount = state.completed.length;
+      const totalMissions = MISSIONS.length;
+      const score = Math.round((completedCount / totalMissions) * 100);
+      const isAllDone = completedCount === totalMissions;
+
+      const payload = {
+        app_id: APP_ID,
+        app: APP_ID,
+        module: APP_ID,
+        title: APP_TITLE,
+        student_code: studentCode || "ANONYME",
+        code: studentCode || "ANONYME",
+        mission: missionId,
+        step: completedCount,
+        total_steps: totalMissions,
+        score: score,
+        completed: isAllDone,
+        details: {
+          completed_missions: state.completed
+        }
+      };
+
+      let sent = false;
+      try {
+        if (window.MathTracker) {
+          if (typeof window.MathTracker.saveProgress === "function") {
+            await window.MathTracker.saveProgress(payload);
+            sent = true;
+          } else if (typeof window.MathTracker.save === "function") {
+            await window.MathTracker.save(APP_ID, score, payload);
+            sent = true;
+          } else if (typeof window.MathTracker.record === "function") {
+            await window.MathTracker.record(payload);
+            sent = true;
+          }
+        } else if (typeof window.saveProgress === "function") {
+          await window.saveProgress(payload);
+          sent = true;
+        } else if (typeof window.saveScore === "function") {
+          await window.saveScore(APP_ID, score, payload);
+          sent = true;
+        } else if (typeof window.trackProgress === "function") {
+          await window.trackProgress(APP_ID, score, payload);
+          sent = true;
+        }
+      } catch (err) {
+        console.warn("Erreur de synchronisation tracker.js :", err);
+      }
+
+      if (sent) {
+        syncEl.textContent = "☁️ Enregistré (" + score + " %)";
+        syncEl.classList.add("synced");
+      } else {
+        syncEl.textContent = "💾 Sauvegardé localement (" + score + " %)";
+        syncEl.classList.remove("synced");
+      }
+    }
+
+    // =========================================================================
+    // 3. INITIALISATION DE L'INTERFACE & CODEMIRROR
+    // =========================================================================
+    function initUI() {
+      updateStudentHeaderUI();
+      document.getElementById("student-btn").addEventListener("click", promptStudentCode);
+
+      editor = CodeMirror.fromTextArea(document.getElementById("code-editor"), {
+        mode: "python",
+        theme: "dracula",
+        lineNumbers: true,
+        indentUnit: 4,
+        tabSize: 4,
+        indentWithTabs: false,
+        autofocus: true,
+        extraKeys: {
+          "Tab": function(cm) { cm.replaceSelection("    ", "end"); },
+          "Ctrl-Enter": function() { runAndVerify(); },
+          "Cmd-Enter": function() { runAndVerify(); }
+        }
+      });
+
+      editor.on("change", function() {
+        const m = MISSIONS[currentMissionIndex];
+        state.codes[m.id] = editor.getValue();
+        saveState();
+      });
+
+      document.getElementById("btn-run").addEventListener("click", runAndVerify);
+      document.getElementById("btn-reset").addEventListener("click", function() {
+        const m = MISSIONS[currentMissionIndex];
+        editor.setValue(m.starterCode);
+        state.codes[m.id] = m.starterCode;
+        saveState();
+        clearFeedback();
+      });
+
+      renderStepper();
+      loadMission(currentMissionIndex);
+    }
+
+    function renderStepper() {
+      const stepper = document.getElementById("stepper");
+      stepper.innerHTML = "";
+
+      MISSIONS.forEach(function(m, idx) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "step-btn";
+        const isCompleted = state.completed.includes(m.id);
+        const isUnlocked = idx < state.unlockedCount;
+
+        if (idx === currentMissionIndex) btn.classList.add("active");
+        if (isCompleted) btn.classList.add("completed");
+        btn.disabled = !isUnlocked;
+
+        btn.textContent = isCompleted ? ("✓ " + m.id) : (isUnlocked ? String(m.id) : ("🔒 " + m.id));
+        btn.title = m.title;
+        btn.addEventListener("click", function() { loadMission(idx); });
+        stepper.appendChild(btn);
+      });
+    }
+
+    function loadMission(idx) {
+      currentMissionIndex = idx;
+      const m = MISSIONS[idx];
+
+      document.getElementById("mission-notion").textContent = m.notion;
+      document.getElementById("mission-title").textContent = m.title;
+      document.getElementById("mission-description").innerHTML = m.description;
+      document.getElementById("mission-consignes").innerHTML = m.consignes;
+
+      const savedCode = state.codes[m.id];
+      editor.setValue(savedCode !== undefined ? savedCode : m.starterCode);
+
+      clearFeedback();
+      renderStepper();
+    }
+
+    function clearFeedback() {
+      const fb = document.getElementById("feedback-box");
+      fb.className = "feedback-box";
+      fb.innerHTML = "";
+    }
+
+    function showFeedback(ok, message) {
+      const fb = document.getElementById("feedback-box");
+      fb.className = "feedback-box " + (ok ? "success" : "error");
+      fb.innerHTML = "<strong>" + (ok ? "✅ Mission validée !" : "❌ Pas encore...") + "</strong><br>" + message;
+
+      if (ok && currentMissionIndex < MISSIONS.length - 1) {
+        const nextBtn = document.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.className = "btn-next";
+        nextBtn.textContent = "Passer à la Mission " + (currentMissionIndex + 2) + " →";
+        nextBtn.addEventListener("click", function() { loadMission(currentMissionIndex + 1); });
+        fb.appendChild(document.createElement("br"));
+        fb.appendChild(nextBtn);
+      }
+    }
+
+    // =========================================================================
+    // 4. CHARGEMENT ET EXÉCUTION PYODIDE (AVEC PROTECTION BOUCLE INFINIE)
+    // =========================================================================
+    async function initPyodideEngine() {
+      const statusEl = document.getElementById("pyodide-status");
+      const consoleEl = document.getElementById("console-output");
+      const runBtn = document.getElementById("btn-run");
+
+      try {
+        if (typeof loadPyodide !== "function") {
+          throw new Error("La bibliothèque Pyodide n'a pas pu être téléchargée depuis le CDN.");
+        }
+        pyodide = await loadPyodide();
+        statusEl.textContent = "Python prêt";
+        statusEl.classList.add("ready");
+        consoleEl.textContent = "Prêt. Cliquez sur « Exécuter & Vérifier » pour tester votre code.";
+        runBtn.disabled = false;
+      } catch (err) {
+        statusEl.textContent = "Erreur de chargement";
+        consoleEl.innerHTML = '<span class="console-err">Impossible de charger Python : ' + escapeHtml(err.message) + '</span>';
+      }
+    }
+
+    function extractNumbers(text) {
+      const matches = text.match(/-?\d+(?:\.\d+)?/g);
+      return matches ? matches.map(Number) : [];
+    }
+
+    function instrumentInfiniteLoopGuard(userCode) {
+      const lines = userCode.split("\n");
+      const guarded = ["__loop_guard = 0"];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        guarded.push(line);
+        const match = line.match(/^(\s*)while\b.*:\s*(?:#.*)?$/);
+        if (match) {
+          const indent = match[1] + "    ";
+          guarded.push(indent + "__loop_guard += 1");
+          guarded.push(indent + 'if __loop_guard > 50000: raise RuntimeError("Boucle infinie détectée (plus de 50 000 tours). Vérifiez la condition d\'arrêt de votre boucle while !")');
+        }
+      }
+      return guarded.join("\n");
+    }
+
+    async function runAndVerify() {
+      if (!pyodide) return;
+
+      const consoleEl = document.getElementById("console-output");
+      const timeEl = document.getElementById("exec-time");
+      const runBtn = document.getElementById("btn-run");
+
+      runBtn.disabled = true;
+      consoleEl.textContent = "Exécution...";
+      clearFeedback();
+
+      const rawCode = editor.getValue();
+      const safeCode = instrumentInfiniteLoopGuard(rawCode);
+      const t0 = performance.now();
+
+      try {
+        pyodide.globals.set("__user_code", safeCode);
+        const resultJson = await pyodide.runPythonAsync(
+          "import sys, io, json, traceback\n" +
+          "_stdout = io.StringIO()\n" +
+          "_old_out, _old_err = sys.stdout, sys.stderr\n" +
+          "sys.stdout, sys.stderr = _stdout, _stdout\n" +
+          "_error = None\n" +
+          "try:\n" +
+          "    exec(__user_code, {})\n" +
+          "except Exception:\n" +
+          "    _error = traceback.format_exc()\n" +
+          "finally:\n" +
+          "    sys.stdout, sys.stderr = _old_out, _old_err\n" +
+          "json.dumps({'stdout': _stdout.getvalue(), 'error': _error})\n"
+        );
+
+        const res = JSON.parse(resultJson);
+        const dt = Math.round(performance.now() - t0);
+        timeEl.textContent = dt + " ms";
+
+        if (res.error) {
+          const cleanError = res.error.replace(/File "<string>", /g, "");
+          consoleEl.innerHTML = escapeHtml(res.stdout) + '<span class="console-err">' + escapeHtml(cleanError) + '</span>';
+          showFeedback(false, "Votre programme contient une erreur de syntaxe ou d'exécution (voir le message en rouge dans la console).");
+        } else {
+          const outputText = res.stdout.trim();
+          consoleEl.textContent = outputText.length > 0 ? res.stdout : "(Aucune sortie affichée — pensez à utiliser print(...))";
+
+          const mission = MISSIONS[currentMissionIndex];
+          const verdict = mission.validate(res.stdout);
+
+          if (verdict.ok) {
+            if (!state.completed.includes(mission.id)) {
+              state.completed.push(mission.id);
+            }
+            if (state.unlockedCount < mission.id + 1 && mission.id < MISSIONS.length) {
+              state.unlockedCount = mission.id + 1;
+            }
+            saveState();
+            renderStepper();
+            notifyTracker(mission.id);
+          }
+          showFeedback(verdict.ok, verdict.msg);
+        }
+      } catch (err) {
+        consoleEl.innerHTML = '<span class="console-err">Erreur moteur : ' + escapeHtml(err.message) + '</span>';
+      } finally {
+        runBtn.disabled = false;
+      }
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    window.addEventListener("DOMContentLoaded", function() {
+      initUI();
+      initPyodideEngine();
+    });
+  </script>
+</body>
+</html>
 
