@@ -1063,13 +1063,13 @@
 
       try {
         const url = `${cfg.SUPABASE_URL}/rest/v1/resultats?student_code=eq.${encodeURIComponent(state.studentCode)}&select=app_id,score,duration_sec,created_at&order=created_at.desc`;
-        const headers = { "apikey": cfg.SUPABASE_ANON_KEY };
-        if (cfg.SUPABASE_ANON_KEY.startsWith("eyJ")) {
-            headers["Authorization"] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
-            }
-        const res = await fetch(url, { headers });
+        const res = await fetch(url, {
+          headers: {
+            "apikey": cfg.SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${cfg.SUPABASE_ANON_KEY}`
+          }
+        });
 
-        
         if (!res.ok) throw new Error("HTTP " + res.status);
         const rows = await res.json();
 
