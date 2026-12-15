@@ -61,6 +61,92 @@
   "icon": "🏴‍☠️"
 }
     {
+      "id": "trigo-1-angles",
+      "titre": "1. Angles & Radians",
+      "description": "Placer les angles remarquables en radians sur le cercle trigonométrique.",
+      "chapitre": "1ere-trigo",
+      "niveaux": ["2nde", "1ere-spe"],
+      "type": "automatisme",
+      "motsCles": ["radians", "cercle", "angles"],
+      "url": "https://lhmonettrigomaster.netlify.app/?tab=game1",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "ordre": 1,
+      "difficulte": 1,
+      "dureeEstimeeMin": 5,
+      "prerequis": [],
+      "xp": 100,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-15"
+    },
+    {
+      "id": "trigo-2-valeurs",
+      "titre": "2. Valeurs & Équations trigo",
+      "description": "Connaître cosinus et sinus remarquables et résoudre des équations sur le cercle.",
+      "chapitre": "1ere-trigo",
+      "niveaux": ["1ere-spe"],
+      "type": "entrainement",
+      "motsCles": ["cosinus", "sinus", "équations"],
+      "url": "https://lhmonettrigomaster.netlify.app/?tab=game2",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "ordre": 2,
+      "difficulte": 2,
+      "dureeEstimeeMin": 8,
+      "prerequis": [
+        { "appId": "trigo-1-angles", "scoreMin": 75 }
+      ],
+      "xp": 120,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-15"
+    },
+    {
+      "id": "trigo-3-associes",
+      "titre": "3. Angles associés",
+      "description": "Maîtriser les formules de symétrie (π - x, π + x, π/2 - x...).",
+      "chapitre": "1ere-trigo",
+      "niveaux": ["1ere-spe"],
+      "type": "entrainement",
+      "motsCles": ["angles associés", "symétrie", "formules"],
+      "url": "https://lhmonettrigomaster.netlify.app/?tab=game3",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "ordre": 3,
+      "difficulte": 2,
+      "dureeEstimeeMin": 8,
+      "prerequis": [
+        { "appId": "trigo-2-valeurs", "scoreMin": 75 }
+      ],
+      "xp": 120,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-15"
+    },
+    {
+      "id": "trigo-4-defi",
+      "titre": "4. Sprint & Survie Trigo",
+      "description": "Relever le défi chronométré de 90 secondes ou le mode survie sans erreur.",
+      "chapitre": "1ere-trigo",
+      "niveaux": ["1ere-spe"],
+      "type": "defi",
+      "motsCles": ["sprint", "défi", "rapidité"],
+      "url": "https://lhmonettrigomaster.netlify.app/?tab=game4",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "ordre": 4,
+      "difficulte": 3,
+      "dureeEstimeeMin": 5,
+      "prerequis": [
+        { "appId": "trigo-2-valeurs", "scoreMin": 75 }
+      ],
+      "xp": 150,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-15"
+    }
+    {
       "id": "2nde-intervalles",
       "titre": "Intervalles de R",
       "description": "Représenter un intervalle sur la droite graduée et traduire en inégalités.",
@@ -76,27 +162,6 @@
       "prerequis": [],
       "xp": 100,
       "seuilsPerso": null,
-      "statut": "actif",
-      "datePublication": "2026-12-13"
-    },
-    {
-      "id": "1ere-trigo-cercle",
-      "titre": "Cercle trigonométrique",
-      "description": "Placer les angles remarquables en radians et lire cosinus et sinus.",
-      "chapitre": "1ere-trigo",
-      "niveaux": ["1ere-spe"],
-      "type": "entrainement",
-      "motsCles": ["radians", "cosinus", "sinus", "cercle"],
-      "url": "https://votre-appli-react.netlify.app/",
-      "modeOuverture": "nouvel_onglet",
-      "suiviActif": true,
-      "difficulte": 2,
-      "dureeEstimeeMin": 10,
-      "prerequis": [
-        { "appId": "2nde-intervalles", "scoreMin": 75 }
-      ],
-      "xp": 150,
-      "seuilsPerso": { "bronze": 60, "argent": 80, "or": 95 },
       "statut": "actif",
       "datePublication": "2026-12-13"
     },
