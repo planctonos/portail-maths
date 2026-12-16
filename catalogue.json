@@ -4,7 +4,6 @@
     "anneeScolaire": "2026-2027",
     "derniereMiseAJour": "2026-12-13"
   },
-
   "reglesParDefaut": {
     "seuils": {
       "bronze": 50,
@@ -14,27 +13,43 @@
     "xpBase": 100,
     "dureeBadgeNouveauJours": 14
   },
-
   "niveaux": [
-    { "id": "2nde", "label": "Seconde", "ordre": 1, "couleur": "#2563eb", "actif": true },
-    { "id": "1ere-generale", "label": "Première Générale", "ordre": 2, "couleur": "#0284c7", "actif": true },
-    { "id": "1ere-spe", "label": "Première Spé Maths", "ordre": 3, "couleur": "#7c3aed", "actif": true },
-    { "id": "1ere-techno", "label": "Première Technologique", "ordre": 4, "couleur": "#0d9488", "actif": true },
-    { "id": "term-es", "label": "Terminale Ens. Sci.", "ordre": 5, "couleur": "#d97706", "actif": false }
-  ],
-  "groupes": {
-    "trigo-master": {
-      "titre": "Trigo Master — Cercle trigonométrique",
-      "description": "Maîtrise progressivement le cercle trigonométrique : placement des radians, valeurs remarquables, angles associés et défis chronométrés.",
-      "icone": "🧭"
+    {
+      "id": "2nde",
+      "label": "Seconde",
+      "ordre": 1,
+      "couleur": "#2563eb",
+      "actif": true
     },
-    "equilibr-algebre": {
-      "titre": "Équilibr'Algèbre — Résoudre une équation",
-      "description": "Du premier plateau au Grand Maître : tester une solution, manipuler les plateaux, gérer les signes négatifs et résoudre sans balance.",
-      "icone": "⚖️"
+    {
+      "id": "1ere-generale",
+      "label": "Première Générale",
+      "ordre": 2,
+      "couleur": "#0284c7",
+      "actif": true
+    },
+    {
+      "id": "1ere-spe",
+      "label": "Première Spé Maths",
+      "ordre": 3,
+      "couleur": "#7c3aed",
+      "actif": true
+    },
+    {
+      "id": "1ere-techno",
+      "label": "Première Technologique",
+      "ordre": 4,
+      "couleur": "#0d9488",
+      "actif": true
+    },
+    {
+      "id": "term-es",
+      "label": "Terminale Ens. Sci.",
+      "ordre": 5,
+      "couleur": "#d97706",
+      "actif": false
     }
-  },
-
+  ],
   "chapitres": [
     {
       "id": "2nde-nombres",
@@ -69,16 +84,34 @@
       "icone": "compass"
     }
   ],
-
+  "groupes": {
+    "trigo-master": {
+      "titre": "Trigo Master — Cercle trigonométrique",
+      "description": "Maîtrise progressivement le cercle trigonométrique : placement des radians, valeurs remarquables, angles associés et défis chronométrés.",
+      "icone": "🧭"
+    },
+    "equilibr-algebre": {
+      "titre": "Équilibr'Algèbre — Résoudre une équation",
+      "description": "Du premier plateau au Grand Maître : tester une solution, manipuler les plateaux, gérer les signes négatifs et résoudre sans balance.",
+      "icone": "⚖️"
+    }
+  },
   "apps": [
     {
       "id": "ile-aux-nombres",
       "titre": "L'Île aux Nombres (Python)",
       "description": "6 missions progressives pour passer de Pyrates à Python : variables, boucles for, conditionnelles et boucles while.",
       "chapitre": "2nde-python",
-      "niveaux": ["2nde"],
+      "niveaux": [
+        "2nde"
+      ],
       "type": "entrainement",
-      "motsCles": ["python", "boucles", "conditions", "algorithmique"],
+      "motsCles": [
+        "python",
+        "boucles",
+        "conditions",
+        "algorithmique"
+      ],
       "url": "./apps/ile-aux-nombres/",
       "modeOuverture": "nouvel_onglet",
       "suiviActif": true,
@@ -93,12 +126,20 @@
     },
     {
       "id": "trigo-1-angles",
+      "groupe": "trigo-master",
       "titre": "1. Angles & Radians",
       "description": "Placer les angles remarquables en radians sur le cercle trigonométrique.",
       "chapitre": "1ere-trigo",
-      "niveaux": ["2nde", "1ere-spe"],
+      "niveaux": [
+        "2nde",
+        "1ere-spe"
+      ],
       "type": "automatisme",
-      "motsCles": ["radians", "cercle", "angles"],
+      "motsCles": [
+        "radians",
+        "cercle",
+        "angles"
+      ],
       "url": "https://lhmonettrigomaster.netlify.app/?tab=game1",
       "modeOuverture": "nouvel_onglet",
       "suiviActif": true,
@@ -113,20 +154,30 @@
     },
     {
       "id": "trigo-2-valeurs",
+      "groupe": "trigo-master",
       "titre": "2. Valeurs & Équations trigo",
       "description": "Connaître cosinus et sinus remarquables et résoudre des équations sur le cercle.",
       "chapitre": "1ere-trigo",
-      "niveaux": ["1ere-spe"],
+      "niveaux": [
+        "1ere-spe"
+      ],
       "type": "entrainement",
-      "motsCles": ["cosinus", "sinus", "équations"],
+      "motsCles": [
+        "cosinus",
+        "sinus",
+        "équations"
+      ],
       "url": "https://lhmonettrigomaster.netlify.app/?tab=game2",
       "modeOuverture": "nouvel_onglet",
       "suiviActif": true,
       "ordre": 2,
-      "difficulte": 2,
+      "difficulte": 1,
       "dureeEstimeeMin": 8,
       "prerequis": [
-        { "appId": "trigo-1-angles", "scoreMin": 75 }
+        {
+          "appId": "trigo-1-angles",
+          "scoreMin": 75
+        }
       ],
       "xp": 120,
       "seuilsPerso": null,
@@ -135,20 +186,30 @@
     },
     {
       "id": "trigo-3-associes",
+      "groupe": "trigo-master",
       "titre": "3. Angles associés",
       "description": "Maîtriser les formules de symétrie (π - x, π + x, π/2 - x...).",
       "chapitre": "1ere-trigo",
-      "niveaux": ["1ere-spe"],
+      "niveaux": [
+        "1ere-spe"
+      ],
       "type": "entrainement",
-      "motsCles": ["angles associés", "symétrie", "formules"],
+      "motsCles": [
+        "angles associés",
+        "symétrie",
+        "formules"
+      ],
       "url": "https://lhmonettrigomaster.netlify.app/?tab=game3",
       "modeOuverture": "nouvel_onglet",
       "suiviActif": true,
       "ordre": 3,
-      "difficulte": 2,
+      "difficulte": 1,
       "dureeEstimeeMin": 8,
       "prerequis": [
-        { "appId": "trigo-2-valeurs", "scoreMin": 75 }
+        {
+          "appId": "trigo-2-valeurs",
+          "scoreMin": 75
+        }
       ],
       "xp": 120,
       "seuilsPerso": null,
@@ -157,20 +218,30 @@
     },
     {
       "id": "trigo-4-defi",
+      "groupe": "trigo-master",
       "titre": "4. Sprint & Survie Trigo",
       "description": "Relever le défi chronométré de 90 secondes ou le mode survie sans erreur.",
       "chapitre": "1ere-trigo",
-      "niveaux": ["1ere-spe"],
+      "niveaux": [
+        "1ere-spe"
+      ],
       "type": "defi",
-      "motsCles": ["sprint", "défi", "rapidité"],
+      "motsCles": [
+        "sprint",
+        "défi",
+        "rapidité"
+      ],
       "url": "https://lhmonettrigomaster.netlify.app/?tab=game4",
       "modeOuverture": "nouvel_onglet",
       "suiviActif": true,
       "ordre": 4,
-      "difficulte": 3,
+      "difficulte": 1,
       "dureeEstimeeMin": 5,
       "prerequis": [
-        { "appId": "trigo-2-valeurs", "scoreMin": 75 }
+        {
+          "appId": "trigo-2-valeurs",
+          "scoreMin": 75
+        }
       ],
       "xp": 150,
       "seuilsPerso": null,
@@ -182,9 +253,17 @@
       "titre": "Intervalles de R",
       "description": "Représenter un intervalle sur la droite graduée et traduire en inégalités.",
       "chapitre": "2nde-nombres",
-      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "niveaux": [
+        "2nde",
+        "1ere-techno",
+        "1ere-generale"
+      ],
       "type": "automatisme",
-      "motsCles": ["intervalles", "inégalités", "droite graduée"],
+      "motsCles": [
+        "intervalles",
+        "inégalités",
+        "droite graduée"
+      ],
       "url": "./apps/intervalles/",
       "modeOuverture": "iframe",
       "suiviActif": true,
@@ -201,9 +280,17 @@
       "titre": "Fluctuation d'échantillonnage",
       "description": "Simulateur visuel pour observer la stabilisation des fréquences.",
       "chapitre": "2nde-nombres",
-      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "niveaux": [
+        "2nde",
+        "1ere-techno",
+        "1ere-generale"
+      ],
       "type": "simulation",
-      "motsCles": ["probabilités", "fréquences", "échantillon"],
+      "motsCles": [
+        "probabilités",
+        "fréquences",
+        "échantillon"
+      ],
       "url": "./apps/fluctuation/",
       "modeOuverture": "iframe",
       "suiviActif": false,
@@ -221,9 +308,16 @@
       "titre": "1. Le Testeur",
       "description": "Ajuster la valeur de x à l'aide du curseur pour équilibrer les deux plateaux de la balance.",
       "chapitre": "2nde-algebre",
-      "niveaux": ["2nde"],
+      "niveaux": [
+        "2nde"
+      ],
       "type": "automatisme",
-      "motsCles": ["équation", "tester", "balance", "solution"],
+      "motsCles": [
+        "équation",
+        "tester",
+        "balance",
+        "solution"
+      ],
       "url": "./apps/equilibralgebre/?tab=p1",
       "modeOuverture": "iframe",
       "suiviActif": true,
@@ -242,9 +336,18 @@
       "titre": "2. Les Plateaux",
       "description": "Ajouter, retirer ou diviser des quantités identiques des deux côtés pour isoler x.",
       "chapitre": "2nde-algebre",
-      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "niveaux": [
+        "2nde",
+        "1ere-techno",
+        "1ere-generale"
+      ],
       "type": "entrainement",
-      "motsCles": ["équation", "balance", "opérations", "isoler"],
+      "motsCles": [
+        "équation",
+        "balance",
+        "opérations",
+        "isoler"
+      ],
       "url": "./apps/equilibralgebre/?tab=p2",
       "modeOuverture": "iframe",
       "suiviActif": true,
@@ -252,7 +355,10 @@
       "difficulte": 1,
       "dureeEstimeeMin": 8,
       "prerequis": [
-        { "appId": "equilibre-1-testeur", "scoreMin": 75 }
+        {
+          "appId": "equilibre-1-testeur",
+          "scoreMin": 75
+        }
       ],
       "xp": 110,
       "seuilsPerso": null,
@@ -265,9 +371,18 @@
       "titre": "3. Ballons & Paires nulles",
       "description": "Manipuler les termes négatifs et simplifier les paires nulles (+ et −) sur les plateaux.",
       "chapitre": "2nde-algebre",
-      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "niveaux": [
+        "2nde",
+        "1ere-techno",
+        "1ere-generale"
+      ],
       "type": "entrainement",
-      "motsCles": ["équation", "négatifs", "paires nulles", "opposé"],
+      "motsCles": [
+        "équation",
+        "négatifs",
+        "paires nulles",
+        "opposé"
+      ],
       "url": "./apps/equilibralgebre/?tab=p3",
       "modeOuverture": "iframe",
       "suiviActif": true,
@@ -275,7 +390,10 @@
       "difficulte": 2,
       "dureeEstimeeMin": 8,
       "prerequis": [
-        { "appId": "equilibre-2-plateaux", "scoreMin": 75 }
+        {
+          "appId": "equilibre-2-plateaux",
+          "scoreMin": 75
+        }
       ],
       "xp": 120,
       "seuilsPerso": null,
@@ -288,9 +406,18 @@
       "titre": "4. Vol sans instruments",
       "description": "Résoudre en colonne sans la balance en écrivant chaque étape et en gardant les fractions exactes.",
       "chapitre": "2nde-algebre",
-      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "niveaux": [
+        "2nde",
+        "1ere-techno",
+        "1ere-generale"
+      ],
       "type": "entrainement",
-      "motsCles": ["équation", "rédaction", "fractions", "méthode"],
+      "motsCles": [
+        "équation",
+        "rédaction",
+        "fractions",
+        "méthode"
+      ],
       "url": "./apps/equilibralgebre/?tab=p4",
       "modeOuverture": "iframe",
       "suiviActif": true,
@@ -298,7 +425,10 @@
       "difficulte": 2,
       "dureeEstimeeMin": 10,
       "prerequis": [
-        { "appId": "equilibre-3-ballons", "scoreMin": 75 }
+        {
+          "appId": "equilibre-3-ballons",
+          "scoreMin": 75
+        }
       ],
       "xp": 130,
       "seuilsPerso": null,
@@ -311,9 +441,18 @@
       "titre": "5. Multiplier pour libérer x",
       "description": "Utiliser la multiplication pour reconstituer une inconnue entière à partir d'un coefficient fractionnaire.",
       "chapitre": "2nde-algebre",
-      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "niveaux": [
+        "2nde",
+        "1ere-techno",
+        "1ere-generale"
+      ],
       "type": "defi",
-      "motsCles": ["équation", "fractions", "multiplication", "grand maître"],
+      "motsCles": [
+        "équation",
+        "fractions",
+        "multiplication",
+        "grand maître"
+      ],
       "url": "./apps/equilibralgebre/?tab=p5",
       "modeOuverture": "iframe",
       "suiviActif": true,
@@ -321,7 +460,10 @@
       "difficulte": 3,
       "dureeEstimeeMin": 10,
       "prerequis": [
-        { "appId": "equilibre-4-abstrait", "scoreMin": 75 }
+        {
+          "appId": "equilibre-4-abstrait",
+          "scoreMin": 75
+        }
       ],
       "xp": 150,
       "seuilsPerso": null,
