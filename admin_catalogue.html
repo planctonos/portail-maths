@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Configuration du Catalogue — Portail Maths</title>
+  <!-- Configuration Supabase & Mot de passe professeur -->
+  <script src="./shared/config.js" onerror="console.info('[Admin] shared/config.js non chargé')"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Écran de verrouillage */
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 20% 20%, #1e293b 0%, #0f172a 65%, #020617 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-overlay.hidden { display: none; }
+
+    .lock-card {
+      background: #ffffff;
+      color: #0f172a;
+      width: 100%;
+      max-width: 410px;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px); }
+      40%, 80% { transform: translateX(7px); }
+    }
+    .lock-card.shake { animation: shake 0.35s ease; }
+
+    .lock-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      margin-bottom: 14px;
+    }
+
+    .pwd-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .pwd-input:focus { outline: none; border-color: #2563eb; background: #fff; }
+
+    .lock-error {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .lock-error.visible { display: block; }
+
+    #app-shell.locked { display: none; }
+
+    /* En-tête */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #0f172a;
+      color: #f8fafc;
+      border-bottom: 1px solid #1e293b;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15);
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0d9488, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      color: white;
+    }
+
+    .brand h1 { margin: 0; font-size: 1.06rem; font-weight: 800; }
+    .brand span { display: block; font-size: 0.76rem; color: #94a3b8; }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: #3b82f6; transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 5px 9px; font-size: 0.76rem; border-radius: 7px; }
+
+    .btn-dark { background: #1e293b; color: #f8fafc; border-color: #334155; }
+    .btn-dark:hover:not(:disabled) { background: #334155; border-color: #475569; }
+
+    .btn-primary { background: #2563eb; color: white; border-color: #2563eb; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+
+    .btn-success { background: #059669; color: white; border-color: #059669; }
+    .btn-success:hover:not(:disabled) { background: #047857; }
+
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+
+    /* Conteneur principal */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Onglets */
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Cartes & tableaux */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 14px 18px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .panel-head h2 { margin: 0; font-size: 0.98rem; font-weight: 800; }
+
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="text"], input[type="number"], input[type="password"], input[type="date"], select, textarea {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.84rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+      background: #ffffff;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    thead th {
+      background: #f8fafc;
+      border-bottom: 2px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:hover { background: #f8fafc; }
+    tbody td { padding: 10px 12px; vertical-align: middle; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .badge-group { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .badge-level { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; margin-right: 3px; }
+
+    .status-select {
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+    .st-actif { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .st-brouillon { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .st-verrouille { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .st-archive { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+    /* Grille de cartes pour Groupes & Paramètres */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+      padding: 18px;
+    }
+
+    .item-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 680px) { .form-grid-2 { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.79rem; font-weight: 700; color: var(--text); }
+    .field .hint { font-size: 0.73rem; color: var(--text-muted); }
+
+    .checks-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .check-pill:has(input:checked) {
+      background: var(--primary-soft);
+      border-color: #2563eb;
+      color: var(--primary);
+    }
+
+    /* Modale */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 760px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 15px 20px;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-foot {
+      padding: 12px 20px;
+      background: var(--surface-soft);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .code-box {
+      margin: 0;
+      padding: 12px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      max-height: 360px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 13px 18px;
+      border-radius: 12px;
+      border-left: 4px solid #10b981;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      font-size: 0.86rem;
+      font-weight: 600;
+      transform: translateY(130%);
+      opacity: 0;
+      transition: all 0.28s ease;
+      max-width: 380px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.err { border-left-color: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <!-- Écran de verrouillage (partage la même session que prof.html) -->
+  <div class="lock-overlay" id="lock-screen">
+    <div class="lock-card" id="lock-card">
+      <div class="lock-icon">🛠️</div>
+      <h2 style="margin:0 0 6px; font-size:1.22rem;">Configuration du Catalogue</h2>
+      <p style="margin:0 0 18px; font-size:0.85rem; color:#64748b;">
+        Saisissez le mot de passe professeur pour modifier les parcours, chapitres et activités.
+      </p>
+      <form id="lock-form">
+        <input type="password" id="lock-pwd-input" class="pwd-input" placeholder="Mot de passe..." required />
+        <div class="lock-error" id="lock-error">Mot de passe incorrect.</div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;">
+          Accéder à l'éditeur
+        </button>
+      </form>
+      <div style="margin-top:14px; text-align:right; font-size:0.78rem;">
+        <a href="./prof.html" style="color:#2563eb; text-decoration:none; font-weight:600;">← Retour Espace Prof</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interface principale -->
+  <div id="app-shell" class="locked">
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-badge">🛠️</div>
+          <div>
+            <h1>Éditeur Visuel du Catalogue</h1>
+            <span id="source-status">Source : chargement...</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <input type="file" id="import-json-input" accept=".json" style="display:none;" />
+          <button class="btn btn-dark" id="btn-import-json" title="Charger un fichier catalogue.json depuis votre PC">
+            📂 Importer .json
+          </button>
+          <button class="btn btn-dark" id="btn-preview-json" title="Voir le JSON généré">
+            { } Aperçu JSON
+          </button>
+          <button class="btn btn-dark" id="btn-download-json" title="Télécharger catalogue.json sur votre ordinateur">
+            📥 Télécharger catalogue.json
+          </button>
+          <button class="btn btn-primary" id="btn-push-github" title="Enregistrer directement dans votre dépôt GitHub sans ouvrir GitHub">
+            🚀 Publier sur GitHub
+          </button>
+          <button class="btn btn-success" id="btn-push-supabase" title="Publier instantanément dans la table portail_catalogue de Supabase">
+            ⚡ Publier sur Supabase
+          </button>
+          <a href="./prof.html" class="btn btn-dark" style="text-decoration:none;">📊 Suivi Prof</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="nav-bar">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="apps">📚 Activités & Parcours</button>
+          <button class="tab-btn" data-tab="groupes">🗂️ Groupes multi-niveaux</button>
+          <button class="tab-btn" data-tab="chapitres">📖 Chapitres & Niveaux</button>
+          <button class="tab-btn" data-tab="settings">⚙️ Paramètres & Connexions</button>
+        </div>
+
+        <div id="primary-action-slot"></div>
+      </div>
+
+      <section id="tab-content"></section>
+    </main>
+  </div>
+
+  <!-- Modale Édition / Création d'une activité -->
+  <div class="modal-backdrop" id="app-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong id="app-modal-title">Nouvelle activité</strong>
+        <button class="btn btn-dark btn-sm" id="btn-close-app-modal">✕</button>
+      </div>
+      <div class="modal-body" id="app-modal-body"></div>
+      <div class="modal-foot">
+        <button class="btn" id="btn-cancel-app-modal">Annuler</button>
+        <button class="btn btn-primary" id="btn-save-app-modal">✓ Enregistrer l'activité</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Aperçu JSON -->
+  <div class="modal-backdrop" id="json-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong>Aperçu de catalogue.json</strong>
+        <button class="btn btn-dark btn-sm" id="btn-close-json-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <pre class="code-box" id="json-preview-content"></pre>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="btn-copy-json">📋 Copier le JSON</button>
+        <button class="btn btn-primary" id="btn-dl-json-modal">📥 Télécharger catalogue.json</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_PASSWORD_HASH = "70823454ea40d1f1b682cb61f009f2df007af86bfdf56152d2432e0cfb9048e4";
+    const SESSION_UNLOCK_KEY = "portail_prof_unlocked_hash";
+    const DRAFT_CATALOGUE_KEY = "portail_admin_catalogue_draft";
+    const GITHUB_CFG_KEY = "portail_admin_github_cfg";
+
+    const DEFAULT_CATALOGUE = {
+      meta: { schemaVersion: "1.0", anneeScolaire: "2026-2027" },
+      reglesParDefaut: {
+        seuils: { bronze: 50, argent: 75, or: 90 },
+        xpBase: 100,
+        dureeBadgeNouveauJours: 14
+      },
+      niveaux: [
+        { id: "2nde", label: "Seconde", ordre: 1, couleur: "#2563eb", actif: true },
+        { id: "1ere-generale", label: "Première Générale", ordre: 2, couleur: "#0284c7", actif: true },
+        { id: "1ere-spe", label: "Première Spé Maths", ordre: 3, couleur: "#7c3aed", actif: true },
+        { id: "1ere-techno", label: "Première Technologique", ordre: 4, couleur: "#0d9488", actif: true }
+      ],
+      chapitres: [
+        { id: "2nde-nombres", niveau: "2nde", titre: "Nombres et intervalles", ordre: 1, couleur: "#2563eb", icone: "ruler" },
+        { id: "2nde-algebre", niveau: "2nde", titre: "Équations et calcul littéral", ordre: 2, couleur: "#0d9488", icone: "scale" },
+        { id: "1ere-trigo", niveau: "1ere-spe", titre: "Trigonométrie", ordre: 1, couleur: "#db2777", icone: "compass" }
+      ],
+      groupes: {
+        "trigo-master": {
+          titre: "Trigo Master — Cercle trigonométrique",
+          description: "Maîtrise progressivement le cercle trigonométrique : placement des radians, valeurs remarquables, angles associés et défis chronométrés.",
+          icone: "🧭"
+        },
+        "equilibr-algebre": {
+          titre: "Équilibr'Algèbre — Résoudre une équation",
+          description: "Du premier plateau au Grand Maître : tester une solution, manipuler les plateaux, gérer les signes négatifs et résoudre sans balance.",
+          icone: "⚖️"
+        }
+      },
+      apps: [
+        {
+          id: "2nde-intervalles",
+          titre: "Intervalles de R",
+          description: "Représenter un intervalle sur la droite graduée et traduire en inégalités.",
+          chapitre: "2nde-nombres",
+          niveaux: ["2nde", "1ere-techno", "1ere-generale"],
+          type: "automatisme",
+          motsCles: ["intervalles", "inégalités", "droite graduée"],
+          url: "./apps/intervalles/",
+          modeOuverture: "iframe",
+          suiviActif: true,
+          ordre: 1,
+          difficulte: 1,
+          dureeEstimeeMin: 5,
+          prerequis: [],
+          xp: 100,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-13"
+        },
+        {
+          id: "equilibre-1-testeur",
+          groupe: "equilibr-algebre",
+          titre: "1. Le Testeur",
+          description: "Ajuster la valeur de x à l'aide du curseur pour équilibrer les deux plateaux de la balance.",
+          chapitre: "2nde-algebre",
+          niveaux: ["2nde"],
+          type: "automatisme",
+          motsCles: ["équation", "tester", "balance"],
+          url: "./apps/equilibralgebre/?tab=p1",
+          modeOuverture: "iframe",
+          suiviActif: true,
+          ordre: 1,
+          difficulte: 1,
+          dureeEstimeeMin: 5,
+          prerequis: [],
+          xp: 100,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-16"
+        },
+        {
+          id: "equilibre-2-plateaux",
+          groupe: "equilibr-algebre",
+          titre: "2. Les Plateaux",
+          description: "Ajouter, retirer ou diviser des quantités identiques des deux côtés pour isoler x.",
+          chapitre: "2nde-algebre",
+          niveaux: ["2nde", "1ere-techno", "1ere-generale"],
+          type: "entrainement",
+          motsCles: ["équation", "balance", "opérations"],
+          url: "./apps/equilibralgebre/?tab=p2",
+          modeOuverture: "iframe",
+          suiviActif: true,
+          ordre: 2,
+          difficulte: 1,
+          dureeEstimeeMin: 8,
+          prerequis: [{ appId: "equilibre-1-testeur", scoreMin: 75 }],
+          xp: 110,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-16"
+        },
+        {
+          id: "equilibre-3-ballons",
+          groupe: "equilibr-algebre",
+          titre: "3. Ballons & Paires nulles",
+          description: "Manipuler les termes négatifs et simplifier les paires nulles (+ et −) sur les plateaux.",
+          chapitre: "2nde-algebre",
+          niveaux: ["2nde", "1ere-techno", "1ere-generale"],
+          type: "entrainement",
+          motsCles: ["équation", "négatifs", "paires nulles"],
+          url: "./apps/equilibralgebre/?tab=p3",
+          modeOuverture: "iframe",
+          suiviActif: true,
+          ordre: 3,
+          difficulte: 2,
+          dureeEstimeeMin: 8,
+          prerequis: [{ appId: "equilibre-2-plateaux", scoreMin: 75 }],
+          xp: 120,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-16"
+        },
+        {
+          id: "equilibre-4-abstrait",
+          groupe: "equilibr-algebre",
+          titre: "4. Vol sans instruments",
+          description: "Résoudre en colonne sans la balance en écrivant chaque étape et en gardant les fractions exactes.",
+          chapitre: "2nde-algebre",
+          niveaux: ["2nde", "1ere-techno", "1ere-generale"],
+          type: "entrainement",
+          motsCles: ["équation", "rédaction", "fractions"],
+          url: "./apps/equilibralgebre/?tab=p4",
+          modeOuverture: "iframe",
+          suiviActif: true,
+          ordre: 4,
+          difficulte: 2,
+          dureeEstimeeMin: 10,
+          prerequis: [{ appId: "equilibre-3-ballons", scoreMin: 75 }],
+          xp: 130,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-16"
+        },
+        {
+          id: "equilibre-5-multiplier",
+          groupe: "equilibr-algebre",
+          titre: "5. Multiplier pour libérer x",
+          description: "Utiliser la multiplication pour reconstituer une inconnue entière à partir d'un coefficient fractionnaire.",
+          chapitre: "2nde-algebre",
+          niveaux: ["2nde", "1ere-techno", "1ere-generale"],
+          type: "defi",
+          motsCles: ["équation", "fractions", "multiplication"],
+          url: "./apps/equilibralgebre/?tab=p5",
+          modeOuverture: "iframe",
+          suiviActif: true,
+          ordre: 5,
+          difficulte: 3,
+          dureeEstimeeMin: 10,
+          prerequis: [{ appId: "equilibre-4-abstrait", scoreMin: 75 }],
+          xp: 150,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-16"
+        },
+        {
+          id: "trigo-1-angles",
+          groupe: "trigo-master",
+          titre: "1. Angles & Radians",
+          description: "Placer les angles remarquables en radians sur le cercle trigonométrique.",
+          chapitre: "1ere-trigo",
+          niveaux: ["2nde", "1ere-spe"],
+          type: "automatisme",
+          motsCles: ["radians", "cercle", "angles"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game1",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 1,
+          difficulte: 1,
+          dureeEstimeeMin: 5,
+          prerequis: [],
+          xp: 100,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
+        },
+        {
+          id: "trigo-2-valeurs",
+          groupe: "trigo-master",
+          titre: "2. Valeurs & Équations trigo",
+          description: "Connaître cosinus et sinus remarquables et résoudre des équations sur le cercle.",
+          chapitre: "1ere-trigo",
+          niveaux: ["1ere-spe"],
+          type: "entrainement",
+          motsCles: ["cosinus", "sinus", "équations"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game2",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 2,
+          difficulte: 2,
+          dureeEstimeeMin: 8,
+          prerequis: [{ appId: "trigo-1-angles", scoreMin: 75 }],
+          xp: 120,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
+        },
+        {
+          id: "trigo-3-associes",
+          groupe: "trigo-master",
+          titre: "3. Angles associés",
+          description: "Maîtriser les formules de symétrie (π - x, π + x, π/2 - x...).",
+          chapitre: "1ere-trigo",
+          niveaux: ["1ere-spe"],
+          type: "entrainement",
+          motsCles: ["angles associés", "symétrie", "formules"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game3",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 3,
+          difficulte: 2,
+          dureeEstimeeMin: 8,
+          prerequis: [{ appId: "trigo-2-valeurs", scoreMin: 75 }],
+          xp: 120,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
+        },
+        {
+          id: "trigo-4-defi",
+          groupe: "trigo-master",
+          titre: "4. Sprint & Survie Trigo",
+          description: "Relever le défi chronométré de 90 secondes ou le mode survie sans erreur.",
+          chapitre: "1ere-trigo",
+          niveaux: ["1ere-spe"],
+          type: "defi",
+          motsCles: ["sprint", "défi", "rapidité"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game4",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 4,
+          difficulte: 3,
+          dureeEstimeeMin: 5,
+          prerequis: [{ appId: "trigo-2-valeurs", scoreMin: 75 }],
+          xp: 150,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
+        }
+      ]
+    };
+
+    let state = {
+      catalogue: null,
+      activeTab: "apps", // apps | groupes | chapitres | settings
+      filterLevel: "TOUS",
+      filterChapter: "TOUS",
+      filterGroup: "TOUS",
+      editingAppIndex: null, // null = création, sinon index dans catalogue.apps
+      githubCfg: {
+        owner: "",
+        repo: "",
+        branch: "main",
+        path: "catalogue.json",
+        token: ""
+      }
+    };
+
+    // --- Authentification (partagée avec prof.html) ---
+    function getActivePasswordHash() {
+      const custom = window.PORTAIL_CONFIG?.PROF_PASSWORD_HASH;
+      if (typeof custom === "string" && custom.trim().length === 64) {
+        return custom.trim().toLowerCase();
+      }
+      return DEFAULT_PASSWORD_HASH;
+    }
+
+    async function hashPasswordUtf8(pwd) {
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(pwd));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        } catch (e) {}
+      }
+      return sha256Fallback(unescape(encodeURIComponent(pwd)));
+    }
+
+    function sha256Fallback(ascii) {
+      function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+      const pow = Math.pow, maxW = pow(2, 32), words = [], len = ascii.length * 8;
+      const hash = [], k = [], comp = {}; let pc = 0, res = "";
+      for (let c = 2; pc < 64; c++) {
+        if (!comp[c]) {
+          for (let i = 0; i < 313; i += c) comp[i] = c;
+          hash[pc] = (pow(c, 0.5) * maxW) | 0;
+          k[pc++] = (pow(c, 1 / 3) * maxW) | 0;
+        }
+      }
+      ascii += "\x80";
+      while ((ascii.length % 64) - 56) ascii += "\x00";
+      for (let i = 0; i < ascii.length; i++) words[i >> 2] |= ascii.charCodeAt(i) << (((3 - i) % 4) * 8);
+      words[words.length] = (len / maxW) | 0; words[words.length] = len;
+      for (let j = 0; j < words.length; ) {
+        const w = words.slice(j, (j += 16)), oh = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+          const t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] +
+            (w[i] = i < 16 ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+          const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((t1 + t2) | 0); hash[4] = (hash[4] + t1) | 0; hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oh[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) for (let j = 3; j + 1; j--) res += (((hash[i] >> (j * 8)) & 255) < 16 ? "0" : "") + ((hash[i] >> (j * 8)) & 255).toString(16);
+      return res;
+    }
+
+    function setupAuth() {
+      if (sessionStorage.getItem(SESSION_UNLOCK_KEY) === getActivePasswordHash()) {
+        unlock();
+        return;
+      }
+      document.getElementById("lock-form").onsubmit = async (e) => {
+        e.preventDefault();
+        const h = await hashPasswordUtf8(document.getElementById("lock-pwd-input").value);
+        if (h === getActivePasswordHash()) {
+          sessionStorage.setItem(SESSION_UNLOCK_KEY, h);
+          unlock();
+        } else {
+          document.getElementById("lock-error").classList.add("visible");
+          const c = document.getElementById("lock-card");
+          c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake");
+        }
+      };
+    }
+
+    function unlock() {
+      document.getElementById("lock-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("locked");
+      initApp();
+    }
+
+    // --- Initialisation & Chargement du Catalogue ---
+    async function initApp() {
+      loadGithubSettings();
+      await loadInitialCatalogue();
+      bindGlobalEvents();
+      render();
+    }
+
+    function loadGithubSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(GITHUB_CFG_KEY) || "null");
+        if (saved) Object.assign(state.githubCfg, saved);
+      } catch (e) {}
+
+      // Auto-détection du dépôt si hébergé sur *.github.io/<repo>/
+      if (!state.githubCfg.owner && location.hostname.endsWith(".github.io")) {
+        state.githubCfg.owner = location.hostname.split(".")[0];
+        const parts = location.pathname.split("/").filter(Boolean);
+        if (parts.length > 0) state.githubCfg.repo = parts[0];
+      }
+    }
+
+    function saveGithubSettings() {
+      localStorage.setItem(GITHUB_CFG_KEY, JSON.stringify(state.githubCfg));
+    }
+
+    async function loadInitialCatalogue() {
+      const statusEl = document.getElementById("source-status");
+      const cfg = window.PORTAIL_CONFIG;
+
+      // 1. Essayer de lire la table Supabase portail_catalogue si configurée
+      if (cfg && cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes("VOTRE_PROJET") && cfg.SUPABASE_ANON_KEY) {
+        try {
+          const headers = { "apikey": cfg.SUPABASE_ANON_KEY };
+          if (cfg.SUPABASE_ANON_KEY.startsWith("eyJ")) headers["Authorization"] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
+          const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/portail_catalogue?id=eq.main&select=contenu`, { headers });
+          if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows) && rows.length > 0 && rows[0].contenu) {
+              state.catalogue = normalizeCatalogue(rows[0].contenu);
+              statusEl.textContent = "Source : chargé en direct depuis Supabase (portail_catalogue)";
+              saveLocalDraft();
+              return;
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 2. Sinon charger ./catalogue.json
+      try {
+        const res = await fetch("./catalogue.json?t=" + Date.now());
+        if (res.ok) {
+          const json = await res.json();
+          state.catalogue = normalizeCatalogue(json);
+          statusEl.textContent = "Source : ./catalogue.json";
+          saveLocalDraft();
+          return;
+        }
+      } catch (e) {}
+
+      // 3. Sinon brouillon localStorage ou modèle complet par défaut
+      try {
+        const draft = localStorage.getItem(DRAFT_CATALOGUE_KEY);
+        if (draft) {
+          state.catalogue = normalizeCatalogue(JSON.parse(draft));
+          statusEl.textContent = "Source : brouillon mémorisé sur ce navigateur";
+          return;
+        }
+      } catch (e) {}
+
+      state.catalogue = normalizeCatalogue(JSON.parse(JSON.stringify(DEFAULT_CATALOGUE)));
+      statusEl.textContent = "Source : modèle complet pré-rempli";
+    }
+
+    function normalizeCatalogue(raw) {
+      const cat = {
+        meta: { schemaVersion: "1.0", anneeScolaire: "2026-2027", ...(raw.meta || {}) },
+        reglesParDefaut: {
+          seuils: { bronze: 50, argent: 75, or: 90, ...(raw.reglesParDefaut?.seuils || {}) },
+          xpBase: raw.reglesParDefaut?.xpBase ?? 100,
+          dureeBadgeNouveauJours: raw.reglesParDefaut?.dureeBadgeNouveauJours ?? 14
+        },
+        niveaux: Array.isArray(raw.niveaux) ? raw.niveaux : JSON.parse(JSON.stringify(DEFAULT_CATALOGUE.niveaux)),
+        chapitres: Array.isArray(raw.chapitres) ? raw.chapitres : [],
+        groupes: raw.groupes && typeof raw.groupes === "object" ? raw.groupes : {},
+        apps: Array.isArray(raw.apps) ? raw.apps : []
+      };
+      return cat;
+    }
+
+    function saveLocalDraft() {
+      try {
+        localStorage.setItem(DRAFT_CATALOGUE_KEY, JSON.stringify(state.catalogue));
+      } catch (e) {}
+    }
+
+    // --- Rendu principal ---
+    function render() {
+      saveLocalDraft();
+      const slot = document.getElementById("primary-action-slot");
+      const content = document.getElementById("tab-content");
+
+      if (state.activeTab === "apps") {
+        slot.innerHTML = `<button class="btn btn-primary" id="btn-new-app">➕ Nouvelle activité</button>`;
+        document.getElementById("btn-new-app").onclick = () => openAppModal(null);
+        renderAppsTab(content);
+      } else if (state.activeTab === "groupes") {
+        slot.innerHTML = `<button class="btn btn-primary" id="btn-new-group">➕ Nouveau groupe</button>`;
+        document.getElementById("btn-new-group").onclick = addNewGroup;
+        renderGroupsTab(content);
+      } else if (state.activeTab === "chapitres") {
+        slot.innerHTML = `<button class="btn btn-primary" id="btn-new-chapter">➕ Nouveau chapitre</button>`;
+        document.getElementById("btn-new-chapter").onclick = addNewChapter;
+        renderChaptersTab(content);
+      } else {
+        slot.innerHTML = "";
+        renderSettingsTab(content);
+      }
+    }
+
+    // --- ONGLET 1 : ACTIVITÉS ---
+    function renderAppsTab(container) {
+      const cat = state.catalogue;
+      const appsWithIdx = cat.apps.map((app, index) => ({ app, index }));
+
+      const filtered = appsWithIdx.filter(({ app }) => {
+        if (state.filterLevel !== "TOUS" && !(app.niveaux || []).includes(state.filterLevel)) return false;
+        if (state.filterChapter !== "TOUS" && app.chapitre !== state.filterChapter) return false;
+        if (state.filterGroup !== "TOUS") {
+          if (state.filterGroup === "AUCUN" && app.groupe) return false;
+          if (state.filterGroup !== "AUCUN" && app.groupe !== state.filterGroup) return false;
+        }
+        return true;
+      });
+
+      const chapMap = new Map(cat.chapitres.map(c => [c.id, c.titre]));
+
+      const rowsHtml = filtered.map(({ app, index }) => {
+        const grpTitle = app.groupe ? (cat.groupes[app.groupe]?.titre || app.groupe) : "—";
+        const prereqTxt = (app.prerequis || []).map(p =>
+          typeof p === "string" ? p : `${p.appId} (${p.scoreMin}%)`
+        ).join(", ") || "Aucun";
+
+        return `
+          <tr>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-sm" data-move-up="${index}" ${index === 0 ? "disabled" : ""} title="Monter">↑</button>
+              <button class="btn btn-sm" data-move-down="${index}" ${index === cat.apps.length - 1 ? "disabled" : ""} title="Descendre">↓</button>
+            </td>
+            <td>
+              <strong>${escapeHtml(app.titre)}</strong>
+              <div style="font-size:0.74rem; color:#64748b; font-family:monospace;">${escapeHtml(app.id)}</div>
+            </td>
+            <td>
+              ${app.groupe ? `<span class="badge badge-group">${escapeHtml(grpTitle)}</span>` : `<span style="color:#94a3b8;">Individuelle</span>`}
+            </td>
+            <td>
+              <div>${escapeHtml(chapMap.get(app.chapitre) || app.chapitre || "—")}</div>
+              <div style="margin-top:3px;">${(app.niveaux || []).map(n => `<span class="badge badge-level">${escapeHtml(n)}</span>`).join("")}</div>
+            </td>
+            <td style="font-size:0.78rem; color:#475569;">${escapeHtml(prereqTxt)}</td>
+            <td>
+              <select class="status-select st-${app.statut || "actif"}" data-quick-status="${index}">
+                <option value="actif" ${app.statut === "actif" ? "selected" : ""}>✓ Actif</option>
+                <option value="brouillon" ${app.statut === "brouillon" ? "selected" : ""}>📝 Brouillon</option>
+                <option value="verrouille" ${app.statut === "verrouille" ? "selected" : ""}>🚧 Bientôt</option>
+                <option value="archive" ${app.statut === "archive" ? "selected" : ""}>📦 Archivé</option>
+              </select>
+            </td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button class="btn btn-sm" data-edit-app="${index}" title="Modifier">✏️ Éditer</button>
+              <button class="btn btn-sm" data-dup-app="${index}" title="Dupliquer cette étape">📋</button>
+              <button class="btn btn-sm btn-danger" data-del-app="${index}" title="Supprimer">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Liste des activités (${filtered.length} / ${cat.apps.length})</h2>
+            <div class="filters-bar">
+              <select id="f-lvl">
+                <option value="TOUS">Tous les niveaux</option>
+                ${cat.niveaux.map(n => `<option value="${escapeHtml(n.id)}" ${state.filterLevel === n.id ? "selected" : ""}>${escapeHtml(n.label)}</option>`).join("")}
+              </select>
+              <select id="f-chap">
+                <option value="TOUS">Tous les chapitres</option>
+                ${cat.chapitres.map(c => `<option value="${escapeHtml(c.id)}" ${state.filterChapter === c.id ? "selected" : ""}>${escapeHtml(c.titre)}</option>`).join("")}
+              </select>
+              <select id="f-grp">
+                <option value="TOUS">Tous les groupes</option>
+                <option value="AUCUN" ${state.filterGroup === "AUCUN" ? "selected" : ""}>Sans groupe</option>
+                ${Object.entries(cat.groupes).map(([gid, g]) => `<option value="${escapeHtml(gid)}" ${state.filterGroup === gid ? "selected" : ""}>${escapeHtml(g.titre)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ordre</th>
+                  <th>Activité & ID</th>
+                  <th>Groupe</th>
+                  <th>Chapitre & Niveaux</th>
+                  <th>Prérequis</th>
+                  <th>Statut</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml || `<tr><td colspan="7" style="text-align:center; padding:30px; color:#64748b;">Aucune activité pour ce filtre.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("f-lvl").onchange = (e) => { state.filterLevel = e.target.value; render(); };
+      document.getElementById("f-chap").onchange = (e) => { state.filterChapter = e.target.value; render(); };
+      document.getElementById("f-grp").onchange = (e) => { state.filterGroup = e.target.value; render(); };
+
+      container.querySelectorAll("[data-move-up]").forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.moveUp);
+        if (i > 0) { [cat.apps[i - 1], cat.apps[i]] = [cat.apps[i], cat.apps[i - 1]]; render(); }
+      });
+      container.querySelectorAll("[data-move-down]").forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.moveDown);
+        if (i < cat.apps.length - 1) { [cat.apps[i + 1], cat.apps[i]] = [cat.apps[i], cat.apps[i + 1]]; render(); }
+      });
+      container.querySelectorAll("[data-quick-status]").forEach(sel => sel.onchange = () => {
+        const i = Number(sel.dataset.quickStatus);
+        cat.apps[i].statut = sel.value;
+        render();
+        showToast("Statut mis à jour.");
+      });
+      container.querySelectorAll("[data-edit-app]").forEach(b => b.onclick = () => openAppModal(Number(b.dataset.editApp)));
+      container.querySelectorAll("[data-dup-app]").forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.dupApp);
+        const copy = JSON.parse(JSON.stringify(cat.apps[i]));
+        copy.id = copy.id + "-copie";
+        copy.titre = copy.titre + " (copie)";
+        copy.ordre = (copy.ordre || 1) + 1;
+        cat.apps.splice(i + 1, 0, copy);
+        render();
+        showToast("Activité dupliquée !");
+      });
+      container.querySelectorAll("[data-del-app]").forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.delApp);
+        if (confirm(`Supprimer l'activité « ${cat.apps[i].titre} » ?`)) {
+          cat.apps.splice(i, 1);
+          render();
+        }
+      });
+    }
+
+    // --- MODALE ÉDITION ACTIVITÉ ---
+    function openAppModal(index) {
+      state.editingAppIndex = index;
+      const cat = state.catalogue;
+      const isNew = index === null;
+      const app = isNew ? {
+        id: "",
+        groupe: "",
+        titre: "",
+        description: "",
+        chapitre: cat.chapitres[0]?.id || "",
+        niveaux: ["2nde"],
+        type: "automatisme",
+        motsCles: [],
+        url: "./apps/",
+        modeOuverture: "iframe",
+        suiviActif: true,
+        ordre: cat.apps.length + 1,
+        difficulte: 1,
+        dureeEstimeeMin: 5,
+        prerequis: [],
+        xp: cat.reglesParDefaut.xpBase || 100,
+        seuilsPerso: null,
+        statut: "actif",
+        datePublication: new Date().toISOString().slice(0, 10)
+      } : JSON.parse(JSON.stringify(cat.apps[index]));
+
+      document.getElementById("app-modal-title").textContent = isNew ? "➕ Ajouter une nouvelle activité" : `✏️ Modifier : ${app.titre}`;
+
+      const firstPrereq = Array.isArray(app.prerequis) && app.prerequis.length > 0
+        ? (typeof app.prerequis[0] === "string" ? { appId: app.prerequis[0], scoreMin: 50 } : app.prerequis[0])
+        : { appId: "", scoreMin: 75 };
+
+      const otherApps = cat.apps.filter((_, i) => i !== index);
+
+      document.getElementById("app-modal-body").innerHTML = `
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Titre affiché sur la carte *</label>
+            <input type="text" id="m-titre" value="${escapeHtml(app.titre)}" placeholder="Ex : 1. Le Testeur" required />
+          </div>
+          <div class="field">
+            <label>Identifiant technique (app_id) *</label>
+            <input type="text" id="m-id" value="${escapeHtml(app.id)}" placeholder="Ex : equilibre-1-testeur" style="font-family:monospace;" required />
+            <span class="hint">Doit correspondre exactement à l'app_id envoyé à Supabase.</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Description courte</label>
+          <input type="text" id="m-desc" value="${escapeHtml(app.description || "")}" placeholder="Consigne ou objectif pédagogique..." />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Groupe d'application (regroupement multi-niveaux)</label>
+            <select id="m-groupe">
+              <option value="">— Aucun (carte individuelle sur l'accueil) —</option>
+              ${Object.entries(cat.groupes).map(([gid, g]) => `<option value="${escapeHtml(gid)}" ${app.groupe === gid ? "selected" : ""}>${escapeHtml(g.titre)} (${escapeHtml(gid)})</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label>Chapitre de rattachement</label>
+            <select id="m-chapitre">
+              ${cat.chapitres.map(c => `<option value="${escapeHtml(c.id)}" ${app.chapitre === c.id ? "selected" : ""}>${escapeHtml(c.titre)} (${escapeHtml(c.niveau)})</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Niveaux où l'activité est visible *</label>
+          <div class="checks-row" id="m-niveaux-box">
+            ${cat.niveaux.map(n => `
+              <label class="check-pill">
+                <input type="checkbox" value="${escapeHtml(n.id)}" ${(app.niveaux || []).includes(n.id) ? "checked" : ""} />
+                ${escapeHtml(n.label)}
+              </label>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label>URL de l'application *</label>
+            <input type="text" id="m-url" value="${escapeHtml(app.url || "")}" placeholder="./apps/mon-appli/ ou https://..." />
+          </div>
+          <div class="field">
+            <label>Mode d'ouverture</label>
+            <select id="m-mode">
+              <option value="iframe" ${app.modeOuverture === "iframe" ? "selected" : ""}>Intégré dans le portail (iframe)</option>
+              <option value="nouvel_onglet" ${app.modeOuverture === "nouvel_onglet" ? "selected" : ""}>Nouvel onglet (application externe)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Format pédagogique</label>
+            <select id="m-type">
+              <option value="automatisme" ${app.type === "automatisme" ? "selected" : ""}>⚡ Automatisme</option>
+              <option value="entrainement" ${app.type === "entrainement" ? "selected" : ""}>🎯 Entraînement</option>
+              <option value="defi" ${app.type === "defi" ? "selected" : ""}>🔥 Défi</option>
+              <option value="simulation" ${app.type === "simulation" ? "selected" : ""}>🔭 Simulation</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Statut de publication</label>
+            <select id="m-statut">
+              <option value="actif" ${app.statut === "actif" ? "selected" : ""}>✓ Actif (visible par les élèves)</option>
+              <option value="brouillon" ${app.statut === "brouillon" ? "selected" : ""}>📝 Brouillon (caché sauf ?preview=1)</option>
+              <option value="verrouille" ${app.statut === "verrouille" ? "selected" : ""}>🚧 Bientôt disponible (affiché verrouillé)</option>
+              <option value="archive" ${app.statut === "archive" ? "selected" : ""}>📦 Archivé (masqué partout)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Prérequis (étape à valider avant)</label>
+            <select id="m-prereq-id">
+              <option value="">— Aucun prérequis (accès libre) —</option>
+              ${otherApps.map(o => `<option value="${escapeHtml(o.id)}" ${firstPrereq.appId === o.id ? "selected" : ""}>${escapeHtml(o.titre)} (${escapeHtml(o.id)})</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label>Score minimum requis sur le prérequis (%)</label>
+            <input type="number" id="m-prereq-score" min="10" max="100" value="${firstPrereq.scoreMin || 75}" />
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;">
+          <div class="field">
+            <label>Ordre</label>
+            <input type="number" id="m-ordre" min="1" value="${app.ordre || 1}" />
+          </div>
+          <div class="field">
+            <label>XP gagnés</label>
+            <input type="number" id="m-xp" min="0" step="10" value="${app.xp ?? 100}" />
+          </div>
+          <div class="field">
+            <label>Durée (min)</label>
+            <input type="number" id="m-duree" min="1" value="${app.dureeEstimeeMin || 5}" />
+          </div>
+          <div class="field">
+            <label>Publication</label>
+            <input type="date" id="m-date" value="${app.datePublication || ""}" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Mots-clés (séparés par des virgules)</label>
+            <input type="text" id="m-tags" value="${escapeHtml((app.motsCles || []).join(", "))}" placeholder="équation, balance, fractions" />
+          </div>
+          <div class="field" style="justify-content:center;">
+            <label class="check-pill" style="margin-top:16px;">
+              <input type="checkbox" id="m-suivi" ${app.suiviActif !== false ? "checked" : ""} />
+              Suivi des scores et médailles actif
+            </label>
+          </div>
+        </div>
+      `;
+
+      // Génération automatique d'ID si création
+      if (isNew) {
+        document.getElementById("m-titre").oninput = (e) => {
+          const slug = e.target.value.toLowerCase()
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+          document.getElementById("m-id").value = slug;
+        };
+      }
+
+      document.getElementById("app-modal").classList.add("open");
+    }
+
+    function saveAppModal() {
+      const titre = document.getElementById("m-titre").value.trim();
+      const id = document.getElementById("m-id").value.trim();
+      const url = document.getElementById("m-url").value.trim();
+
+      if (!titre || !id || !url) {
+        alert("Veuillez renseigner au minimum le titre, l'identifiant (app_id) et l'URL.");
+        return;
+      }
+
+      const niveaux = Array.from(document.querySelectorAll("#m-niveaux-box input:checked")).map(cb => cb.value);
+      if (niveaux.length === 0) {
+        alert("Cochez au moins un niveau scolaire.");
+        return;
+      }
+
+      const prereqId = document.getElementById("m-prereq-id").value;
+      const prereqScore = Number(document.getElementById("m-prereq-score").value) || 75;
+      const groupe = document.getElementById("m-groupe").value;
+
+      const updated = {
+        id,
+        ...(groupe ? { groupe } : {}),
+        titre,
+        description: document.getElementById("m-desc").value.trim(),
+        chapitre: document.getElementById("m-chapitre").value,
+        niveaux,
+        type: document.getElementById("m-type").value,
+        motsCles: document.getElementById("m-tags").value.split(",").map(s => s.trim()).filter(Boolean),
+        url,
+        modeOuverture: document.getElementById("m-mode").value,
+        suiviActif: document.getElementById("m-suivi").checked,
+        ordre: Number(document.getElementById("m-ordre").value) || 1,
+        difficulte: 1,
+        dureeEstimeeMin: Number(document.getElementById("m-duree").value) || 5,
+        prerequis: prereqId ? [{ appId: prereqId, scoreMin: prereqScore }] : [],
+        xp: Number(document.getElementById("m-xp").value) || 100,
+        seuilsPerso: null,
+        statut: document.getElementById("m-statut").value,
+        datePublication: document.getElementById("m-date").value || new Date().toISOString().slice(0, 10)
+      };
+
+      if (state.editingAppIndex === null) {
+        if (state.catalogue.apps.some(a => a.id === id)) {
+          alert(`L'identifiant « ${id} » existe déjà. Choisissez un identifiant unique.`);
+          return;
+        }
+        state.catalogue.apps.push(updated);
+      } else {
+        state.catalogue.apps[state.editingAppIndex] = updated;
+      }
+
+      document.getElementById("app-modal").classList.remove("open");
+      render();
+      showToast("Activité enregistrée dans le catalogue !");
+    }
+
+    // --- ONGLET 2 : GROUPES MULTI-NIVEAUX ---
+    function renderGroupsTab(container) {
+      const entries = Object.entries(state.catalogue.groupes);
+      const cardsHtml = entries.map(([gid, g]) => {
+        const linkedCount = state.catalogue.apps.filter(a => a.groupe === gid).length;
+        return `
+          <div class="item-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="badge badge-group">ID : ${escapeHtml(gid)} (${linkedCount} étape${linkedCount > 1 ? "s" : ""})</span>
+              <button class="btn btn-sm btn-danger" data-del-grp="${escapeHtml(gid)}">Supprimer</button>
+            </div>
+            <div class="form-grid-2">
+              <div class="field">
+                <label>Icône</label>
+                <input type="text" data-grp-field="${escapeHtml(gid)}:icone" value="${escapeHtml(g.icone || "📘")}" />
+              </div>
+              <div class="field">
+                <label>Titre de la carte regroupée</label>
+                <input type="text" data-grp-field="${escapeHtml(gid)}:titre" value="${escapeHtml(g.titre || "")}" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Description affichée sur l'accueil élève</label>
+              <textarea rows="2" data-grp-field="${escapeHtml(gid)}:description">${escapeHtml(g.description || "")}</textarea>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Applications multi-niveaux (regroupées en une seule carte sur l'accueil)</h2>
+          </div>
+          <div class="cards-grid">${cardsHtml || `<p style="color:#64748b;">Aucun groupe défini.</p>`}</div>
+        </div>
+      `;
+
+      container.querySelectorAll("[data-grp-field]").forEach(el => {
+        el.onchange = () => {
+          const [gid, field] = el.dataset.grpField.split(":");
+          state.catalogue.groupes[gid][field] = el.value;
+          saveLocalDraft();
+          showToast("Groupe mis à jour.");
+        };
+      });
+
+      container.querySelectorAll("[data-del-grp]").forEach(btn => {
+        btn.onclick = () => {
+          const gid = btn.dataset.delGrp;
+          if (confirm(`Supprimer le groupe « ${gid} » ? Les activités associées deviendront individuelles.`)) {
+            delete state.catalogue.groupes[gid];
+            state.catalogue.apps.forEach(a => { if (a.groupe === gid) delete a.groupe; });
+            render();
+          }
+        };
+      });
+    }
+
+    function addNewGroup() {
+      const gid = prompt("Identifiant technique du nouveau groupe (en minuscules, sans espaces, ex : fonctions-affine) :");
+      if (!gid) return;
+      const clean = gid.trim().toLowerCase().replace(/[^a-z0-9\-]/g, "-");
+      if (!clean || state.catalogue.groupes[clean]) {
+        alert("Identifiant invalide ou déjà existant.");
+        return;
+      }
+      state.catalogue.groupes[clean] = {
+        titre: "Nouvelle application multi-niveaux",
+        description: "Description globale affichée sur le portail.",
+        icone: "🎯"
+      };
+      render();
+    }
+
+    // --- ONGLET 3 : CHAPITRES & NIVEAUX ---
+    function renderChaptersTab(container) {
+      const cat = state.catalogue;
+      const rowsHtml = cat.chapitres.map((c, idx) => `
+        <tr>
+          <td><code style="font-size:0.78rem;">${escapeHtml(c.id)}</code></td>
+          <td>
+            <select data-chap-edit="${idx}:niveau">
+              ${cat.niveaux.map(n => `<option value="${escapeHtml(n.id)}" ${c.niveau === n.id ? "selected" : ""}>${escapeHtml(n.label)}</option>`).join("")}
+            </select>
+          </td>
+          <td><input type="text" data-chap-edit="${idx}:titre" value="${escapeHtml(c.titre)}" style="width:100%;" /></td>
+          <td><input type="number" data-chap-edit="${idx}:ordre" value="${c.ordre || 1}" style="width:65px;" /></td>
+          <td><input type="color" data-chap-edit="${idx}:couleur" value="${c.couleur || "#2563eb"}" /></td>
+          <td>
+            <select data-chap-edit="${idx}:icone">
+              ${["ruler", "scale", "compass", "function", "stats", "default"].map(ic => `<option value="${ic}" ${c.icone === ic ? "selected" : ""}>${ic}</option>`).join("")}
+            </select>
+          </td>
+          <td style="text-align:right;">
+            <button class="btn btn-sm btn-danger" data-del-chap="${idx}">✕</button>
+          </td>
+        </tr>
+      `).join("");
+
+      container.innerHTML = `
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Chapitres du parcours</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Niveau</th>
+                  <th>Titre du chapitre</th>
+                  <th>Ordre</th>
+                  <th>Couleur</th>
+                  <th>Icône</th>
+                  <th style="text-align:right;">Supprimer</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll("[data-chap-edit]").forEach(el => {
+        el.onchange = () => {
+          const [idx, field] = el.dataset.chapEdit.split(":");
+          cat.chapitres[Number(idx)][field] = field === "ordre" ? Number(el.value) : el.value;
+          saveLocalDraft();
+          showToast("Chapitre mis à jour.");
+        };
+      });
+
+      container.querySelectorAll("[data-del-chap]").forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.delChap);
+          if (confirm(`Supprimer le chapitre « ${cat.chapitres[i].titre} » ?`)) {
+            cat.chapitres.splice(i, 1);
+            render();
+          }
+        };
+      });
+    }
+
+    function addNewChapter() {
+      const id = prompt("Identifiant du chapitre (ex : 2nde-fonctions ou 1ere-derivation) :");
+      if (!id) return;
+      const clean = id.trim().toLowerCase().replace(/[^a-z0-9\-]/g, "-");
+      if (!clean || state.catalogue.chapitres.some(c => c.id === clean)) {
+        alert("Identifiant invalide ou déjà existant.");
+        return;
+      }
+      state.catalogue.chapitres.push({
+        id: clean,
+        niveau: state.catalogue.niveaux[0]?.id || "2nde",
+        titre: "Nouveau chapitre",
+        ordre: state.catalogue.chapitres.length + 1,
+        couleur: "#2563eb",
+        icone: "function"
+      });
+      render();
+    }
+
+    // --- ONGLET 4 : PARAMÈTRES & CONNEXIONS ---
+    function renderSettingsTab(container) {
+      const cat = state.catalogue;
+      const gh = state.githubCfg;
+
+      container.innerHTML = `
+        <div class="cards-grid" style="padding:0;">
+          <div class="panel">
+            <div class="panel-head"><h2>🚀 Publication directe sur GitHub (recommandée)</h2></div>
+            <div style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+              <p style="margin:0; font-size:0.83rem; color:#475569; line-height:1.5;">
+                Permet au bouton <strong>🚀 Publier sur GitHub</strong> de mettre à jour directement le fichier <code>catalogue.json</code> dans votre dépôt, sans ouvrir GitHub ni toucher à <code>index.html</code>. Le jeton reste enregistré uniquement sur votre ordinateur.
+              </p>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Identifiant GitHub (Owner)</label>
+                  <input type="text" id="gh-owner" value="${escapeHtml(gh.owner)}" placeholder="Ex : planctonos" />
+                </div>
+                <div class="field">
+                  <label>Nom du dépôt (Repo)</label>
+                  <input type="text" id="gh-repo" value="${escapeHtml(gh.repo)}" placeholder="Ex : portail-maths" />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Branche</label>
+                  <input type="text" id="gh-branch" value="${escapeHtml(gh.branch)}" placeholder="main" />
+                </div>
+                <div class="field">
+                  <label>Chemin du fichier</label>
+                  <input type="text" id="gh-path" value="${escapeHtml(gh.path)}" placeholder="catalogue.json" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Personal Access Token GitHub (droit <code>repo</code> ou <code>Contents: Read & Write</code>)</label>
+                <input type="password" id="gh-token" value="${escapeHtml(gh.token)}" placeholder="github_pat_... ou ghp_..." />
+              </div>
+              <button class="btn btn-primary" id="btn-save-gh-cfg">✓ Mémoriser ces paramètres GitHub</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>🎯 Règles de gamification par défaut</h2></div>
+            <div style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label>Année scolaire</label>
+                  <input type="text" id="cfg-year" value="${escapeHtml(cat.meta.anneeScolaire)}" />
+                </div>
+                <div class="field">
+                  <label>XP de base par activité</label>
+                  <input type="number" id="cfg-xp" value="${cat.reglesParDefaut.xpBase}" />
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;">
+                <div class="field">
+                  <label>Seuil Bronze (%)</label>
+                  <input type="number" id="cfg-bronze" value="${cat.reglesParDefaut.seuils.bronze}" />
+                </div>
+                <div class="field">
+                  <label>Seuil Argent (%)</label>
+                  <input type="number" id="cfg-argent" value="${cat.reglesParDefaut.seuils.argent}" />
+                </div>
+                <div class="field">
+                  <label>Seuil Or (%)</label>
+                  <input type="number" id="cfg-or" value="${cat.reglesParDefaut.seuils.or}" />
+                </div>
+              </div>
+              <button class="btn" id="btn-save-rules">✓ Appliquer les règles</button>
+
+              <hr style="border:none; border-top:1px solid var(--border); width:100%;" />
+              <div style="font-size:0.8rem; color:#475569; line-height:1.45;">
+                <strong>Option Supabase (publication instantanée sans redéploiement) :</strong><br>
+                Exécutez une fois ce SQL dans Supabase pour activer le bouton <strong>⚡ Publier sur Supabase</strong> :
+                <pre class="code-box" style="margin-top:6px; font-size:0.74rem;">CREATE TABLE IF NOT EXISTS portail_catalogue (
+  id TEXT PRIMARY KEY,
+  contenu JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE portail_catalogue ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Lecture catalogue" ON portail_catalogue FOR SELECT USING (true);
+CREATE POLICY "Ecriture catalogue" ON portail_catalogue FOR ALL USING (true) WITH CHECK (true);</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-save-gh-cfg").onclick = () => {
+        state.githubCfg = {
+          owner: document.getElementById("gh-owner").value.trim(),
+          repo: document.getElementById("gh-repo").value.trim(),
+          branch: document.getElementById("gh-branch").value.trim() || "main",
+          path: document.getElementById("gh-path").value.trim() || "catalogue.json",
+          token: document.getElementById("gh-token").value.trim()
+        };
+        saveGithubSettings();
+        showToast("Paramètres GitHub enregistrés en local !");
+      };
+
+      document.getElementById("btn-save-rules").onclick = () => {
+        cat.meta.anneeScolaire = document.getElementById("cfg-year").value.trim() || "2026-2027";
+        cat.reglesParDefaut.xpBase = Number(document.getElementById("cfg-xp").value) || 100;
+        cat.reglesParDefaut.seuils.bronze = Number(document.getElementById("cfg-bronze").value) || 50;
+        cat.reglesParDefaut.seuils.argent = Number(document.getElementById("cfg-argent").value) || 75;
+        cat.reglesParDefaut.seuils.or = Number(document.getElementById("cfg-or").value) || 90;
+        saveLocalDraft();
+        showToast("Règles mises à jour !");
+      };
+    }
+
+    // --- Publication directe sur GitHub via API REST ---
+    async function pushToGitHub() {
+      const gh = state.githubCfg;
+      if (!gh.owner || !gh.repo || !gh.token) {
+        state.activeTab = "settings";
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "settings"));
+        render();
+        showToast("Renseignez d'abord votre dépôt et votre jeton GitHub ci-dessous.", true);
+        return;
+      }
+
+      const btn = document.getElementById("btn-push-github");
+      btn.disabled = true;
+      btn.textContent = "⏳ Publication...";
+
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/${gh.path}`;
+      const headers = {
+        "Authorization": `Bearer ${gh.token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+
+      try {
+        // 1. Récupérer le SHA actuel du fichier s'il existe
+        let sha = null;
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(gh.branch)}`, { headers });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha;
+        }
+
+        // 2. Encoder le JSON en Base64 UTF-8
+        const jsonStr = JSON.stringify(state.catalogue, null, 2);
+        const bytes = new TextEncoder().encode(jsonStr);
+        let binStr = "";
+        bytes.forEach(b => { binStr += String.fromCharCode(b); });
+        const contentBase64 = btoa(binStr);
+
+        // 3. Envoyer le commit PUT
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify({
+            message: "Mise à jour catalogue.json depuis l'éditeur du portail",
+            content: contentBase64,
+            branch: gh.branch,
+            ...(sha ? { sha } : {})
+          })
+        });
+
+        if (!putRes.ok) {
+          const err = await putRes.json().catch(() => ({}));
+          throw new Error(err.message || `HTTP ${putRes.status}`);
+        }
+
+        document.getElementById("source-status").textContent = "Publié sur GitHub à l'instant !";
+        showToast("🎉 catalogue.json publié sur GitHub ! Déploiement en cours.");
+      } catch (err) {
+        console.error("[GitHub Push]", err);
+        showToast(`Erreur GitHub : ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 Publier sur GitHub";
+      }
+    }
+
+    // --- Publication directe sur Supabase ---
+    async function pushToSupabase() {
+      const cfg = window.PORTAIL_CONFIG;
+      if (!cfg || !cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes("VOTRE_PROJET") || !cfg.SUPABASE_ANON_KEY) {
+        showToast("shared/config.js n'est pas configuré.", true);
+        return;
+      }
+
+      const btn = document.getElementById("btn-push-supabase");
+      btn.disabled = true;
+      btn.textContent = "⏳ Envoi...";
+
+      try {
+        const headers = {
+          "apikey": cfg.SUPABASE_ANON_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates,return=minimal"
+        };
+        if (cfg.SUPABASE_ANON_KEY.startsWith("eyJ")) {
+          headers["Authorization"] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
+        }
+
+        const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/portail_catalogue`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            id: "main",
+            contenu: state.catalogue,
+            updated_at: new Date().toISOString()
+          })
+        });
+
+        if (!res.ok) {
+          const txt = await res.text();
+          throw new Error(`HTTP ${res.status} — ${txt}`);
+        }
+
+        document.getElementById("source-status").textContent = "Publié en direct sur Supabase !";
+        showToast("⚡ Catalogue publié en direct sur Supabase !");
+      } catch (err) {
+        console.error("[Supabase Push]", err);
+        showToast("Table portail_catalogue absente ou erreur : voir l'onglet Paramètres.", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ Publier sur Supabase";
+      }
+    }
+
+    function downloadJson() {
+      const jsonStr = JSON.stringify(state.catalogue, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "catalogue.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // --- Événements globaux ---
+    function bindGlobalEvents() {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.activeTab = btn.dataset.tab;
+          render();
+        };
+      });
+
+      document.getElementById("btn-import-json").onclick = () => document.getElementById("import-json-input").click();
+      document.getElementById("import-json-input").onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target?.result || "{}"));
+            state.catalogue = normalizeCatalogue(parsed);
+            document.getElementById("source-status").textContent = `Source : fichier importé (${file.name})`;
+            render();
+            showToast("Fichier catalogue.json chargé !");
+          } catch (err) {
+            showToast("Fichier JSON invalide : " + err.message, true);
+          }
+        };
+        r.readAsText(file, "UTF-8");
+        e.target.value = "";
+      };
+
+      document.getElementById("btn-download-json").onclick = downloadJson;
+      document.getElementById("btn-push-github").onclick = pushToGitHub;
+      document.getElementById("btn-push-supabase").onclick = pushToSupabase;
+
+      document.getElementById("btn-preview-json").onclick = () => {
+        document.getElementById("json-preview-content").textContent = JSON.stringify(state.catalogue, null, 2);
+        document.getElementById("json-modal").classList.add("open");
+      };
+      document.getElementById("btn-close-json-modal").onclick = () => document.getElementById("json-modal").classList.remove("open");
+      document.getElementById("btn-dl-json-modal").onclick = downloadJson;
+      document.getElementById("btn-copy-json").onclick = async () => {
+        await navigator.clipboard.writeText(JSON.stringify(state.catalogue, null, 2));
+        showToast("JSON copié dans le presse-papiers !");
+      };
+
+      document.getElementById("btn-close-app-modal").onclick = () => document.getElementById("app-modal").classList.remove("open");
+      document.getElementById("btn-cancel-app-modal").onclick = () => document.getElementById("app-modal").classList.remove("open");
+      document.getElementById("btn-save-app-modal").onclick = saveAppModal;
+    }
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast show" + (isErr ? " err" : "");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    setupAuth();
+  </script>
+</body>
+</html>
