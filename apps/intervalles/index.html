@@ -1,1094 +1,1452 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Intervalles de ℝ — Exploration & Entraînement</title>
-  <!-- Script centralisé du portail -->
-  <script src="../shared/tracker.js"></script>
-  <style>
-    :root {
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --primary: #1d4ed8;
-      --primary-light: #dbeafe;
-      --secondary: #0f766e;
-      --secondary-light: #ccfbf1;
-      --accent: #d97706;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --success: #15803d;
-      --success-bg: #dcfce7;
-      --error: #b91c1c;
-      --error-bg: #fee2e2;
-      --radius: 12px;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Les Intervalles — Seconde</title>
+    <!-- Connexion au suivi centralisé du portail -->
+    <script src="../shared/tracker.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e3a8a;
+            --primary-light: #eff6ff;
+            --primary-border: #3b82f6;
+            --accent: #4f46e5;
+            --success: #15803d;
+            --success-bg: #dcfce7;
+            --danger: #b91c1c;
+            --danger-bg: #fee2e2;
+            --text: #0f172a;
+            --muted: #64748b;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body {
+            margin: 0;
+            padding: 18px 20px;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .container { max-width: 1040px; margin: 0 auto; }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+        /* Typographie mathématique propre sans LaTeX */
+        .math-var {
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+            font-style: italic;
+            font-weight: 700;
+        }
+        .math-expr {
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
 
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
+        /* En-tête moderne façon Trigo Master */
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px -5px rgba(30, 58, 138, 0.25);
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .btn-portal {
+            text-decoration: none;
+            color: rgba(255, 255, 255, 0.9);
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 7px 13px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            backdrop-filter: blur(4px);
+        }
+        .btn-portal:hover {
+            background: rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+        header h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .student-pill {
+            font-size: 0.84rem;
+            background: rgba(15, 23, 42, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+            color: #e2e8f0;
+        }
+        .student-pill strong { color: #ffffff; }
 
-    /* En-tête compact */
-    header {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-    }
+        .tabs {
+            display: flex;
+            gap: 6px;
+            background: rgba(15, 23, 42, 0.35);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .tab-btn {
+            background: transparent;
+            color: rgba(255, 255, 255, 0.85);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.92rem;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover { color: white; background: rgba(255, 255, 255, 0.1); }
+        .tab-btn.active {
+            background: white;
+            color: var(--primary-dark);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
 
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+        /* Sous-onglets d'entraînement */
+        .sub-tabs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 760px) { .sub-tabs { grid-template-columns: 1fr 1fr; } }
+        .sub-tab-btn {
+            background: var(--card);
+            color: #475569;
+            border: 2px solid var(--border);
+            padding: 11px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.18s;
+            font-size: 0.93rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+        }
+        .sub-tab-btn:hover {
+            border-color: var(--primary-border);
+            color: var(--primary);
+            transform: translateY(-1px);
+        }
+        .sub-tab-btn.active {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            border-color: var(--primary);
+            box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.15);
+        }
+        .sub-tab-btn.final-mode.active {
+            background: linear-gradient(135deg, #eff6ff, #eef2ff);
+            border-color: var(--accent);
+            color: #312e81;
+        }
 
-    .btn-back {
-      text-decoration: none;
-      color: var(--muted);
-      font-size: 0.9rem;
-      font-weight: 600;
-      padding: 5px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      transition: all 0.15s;
-    }
-    .btn-back:hover {
-      background: var(--bg);
-      color: var(--text);
-    }
+        /* Cartes */
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 4px 15px -3px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 680px) { .controls-grid { grid-template-columns: 1fr; } }
+        .bound-box {
+            background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+            border: 1px solid #cbd5e1;
+            padding: 16px;
+            border-radius: 12px;
+        }
+        .bound-box h3 {
+            margin: 0 0 12px 0;
+            color: var(--primary-dark);
+            font-size: 1.02rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+        .bracket-btn {
+            font-size: 1.25rem;
+            font-weight: 700;
+            width: 44px;
+            height: 40px;
+            border-radius: 10px;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .bracket-btn:hover:not(:disabled) { background: var(--primary-light); }
+        .bracket-btn.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+        }
+        .bracket-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        input[type="range"] { flex: 1; accent-color: var(--primary); cursor: pointer; }
+        .val-badge {
+            font-weight: 700;
+            background: white;
+            padding: 5px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            min-width: 48px;
+            text-align: center;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+        canvas {
+            width: 100%;
+            height: 120px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            display: block;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.03);
+        }
 
-    h1 {
-      font-size: 1.2rem;
-      color: var(--primary);
-      font-weight: 700;
-    }
+        /* 3 cartes des registres */
+        .registers-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-top: 18px;
+        }
+        @media (max-width: 760px) { .registers-grid { grid-template-columns: 1fr; } }
+        .reg-box {
+            background: #f8fafc;
+            border-top: 4px solid var(--primary);
+            padding: 14px 16px;
+            border-radius: 12px;
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            transition: transform 0.15s;
+        }
+        .reg-box:nth-child(2) { border-top-color: var(--accent); }
+        .reg-box:nth-child(3) { border-top-color: #0d9488; }
+        .reg-title {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .reg-content { font-size: 1.15rem; font-weight: 600; color: var(--text); }
 
-    .tabs {
-      display: flex;
-      gap: 8px;
-      background: var(--bg);
-      padding: 4px;
-      border-radius: 10px;
-    }
+        .tester-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-top: 16px;
+        }
+        .tester-bar input[type="number"] {
+            width: 90px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 2px solid #cbd5e1;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .tester-bar input[type="number"]:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
 
-    .tab-btn {
-      border: none;
-      background: transparent;
-      padding: 6px 14px;
-      border-radius: 7px;
-      font-weight: 600;
-      font-size: 0.9rem;
-      color: var(--muted);
-      cursor: pointer;
-      transition: all 0.15s;
-    }
+        /* Styles du mode Entraînement */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .quiz-prompt {
+            font-size: 1.15rem;
+            background: linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%);
+            border: 1px solid #bfdbfe;
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .quiz-workspace {
+            margin: 18px 0;
+            padding: 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        .builder-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        select {
+            padding: 8px 12px;
+            font-size: 1.05rem;
+            border-radius: 10px;
+            border: 2px solid #cbd5e1;
+            font-weight: 600;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        select:focus { border-color: var(--primary); outline: none; }
+        .ineq-type-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .type-pill {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 2px solid #cbd5e1;
+            background: white;
+            cursor: pointer;
+            font-weight: 600;
+            color: #475569;
+            transition: all 0.15s;
+        }
+        .type-pill.active {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        }
+        .btn-action {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            border: none;
+            padding: 11px 24px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            box-shadow: 0 4px 10px -2px rgba(37, 99, 235, 0.35);
+        }
+        .btn-action:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px -2px rgba(37, 99, 235, 0.45);
+        }
+        .btn-action:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+        .btn-secondary {
+            background: #475569;
+            box-shadow: 0 4px 10px -2px rgba(71, 85, 105, 0.3);
+        }
+        .feedback {
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            margin-top: 16px;
+            display: none;
+            line-height: 1.5;
+        }
 
-    .tab-btn.active {
-      background: var(--card);
-      color: var(--primary);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    }
-
-    .student-badge {
-      font-size: 0.85rem;
-      color: var(--muted);
-      background: var(--bg);
-      padding: 5px 12px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-    }
-    .student-badge strong {
-      color: var(--text);
-    }
-
-    /* Conteneur principal sans scroll */
-    main {
-      flex: 1;
-      padding: 14px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      max-width: 1280px;
-      width: 100%;
-      margin: 0 auto;
-      overflow: hidden;
-    }
-
-    .view {
-      display: none;
-      flex: 1;
-      flex-direction: column;
-      gap: 12px;
-      height: 100%;
-    }
-    .view.active {
-      display: flex;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 18px;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-    }
-
-    /* Contrôles Explorateur */
-    .controls-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
-    .control-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--bg);
-      padding: 6px 12px;
-      border-radius: 8px;
-    }
-
-    .control-group label {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--muted);
-    }
-
-    select, input[type="number"] {
-      padding: 5px 8px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      background: var(--card);
-      color: var(--text);
-    }
-
-    input[type="number"] {
-      width: 68px;
-      text-align: center;
-    }
-
-    .toggle-bracket {
-      padding: 5px 10px;
-      border: 1px solid var(--primary);
-      background: var(--primary-light);
-      color: var(--primary);
-      border-radius: 6px;
-      font-weight: 700;
-      cursor: pointer;
-      font-size: 0.85rem;
-    }
-
-    /* Zone Droite Graduée SVG */
-    .svg-container {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 6px 0;
-    }
-
-    svg {
-      width: 100%;
-      max-width: 960px;
-      height: 125px;
-      user-select: none;
-    }
-
-    /* Grille des 4 registres */
-    .registers-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      flex: 1;
-    }
-
-    .register-box {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      border-top: 4px solid var(--primary);
-    }
-
-    .register-title {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .register-value {
-      font-size: 1.45rem;
-      font-weight: 700;
-      color: var(--text);
-      font-family: "Cambria Math", "Times New Roman", serif;
-    }
-
-    .register-phrase {
-      font-size: 1.05rem;
-      font-family: inherit;
-      font-weight: 500;
-      line-height: 1.4;
-      color: var(--text);
-    }
-
-    /* Test d'appartenance */
-    .membership-bar {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 10px;
-      background: var(--bg);
-      border-radius: 8px;
-      font-size: 0.95rem;
-    }
-
-    .badge-result {
-      padding: 4px 12px;
-      border-radius: 6px;
-      font-weight: 700;
-    }
-    .badge-in { background: var(--success-bg); color: var(--success); }
-    .badge-out { background: var(--error-bg); color: var(--error); }
-
-    /* Mode Entraînement */
-    .quiz-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .progress-pills {
-      display: flex;
-      gap: 6px;
-    }
-
-    .pill {
-      width: 28px;
-      height: 8px;
-      border-radius: 4px;
-      background: var(--border);
-    }
-    .pill.current { background: var(--primary); }
-    .pill.ok { background: var(--success); }
-    .pill.ko { background: var(--error); }
-
-    .quiz-body {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .question-prompt {
-      font-size: 1.15rem;
-      font-weight: 600;
-      text-align: center;
-    }
-
-    .question-stimulus {
-      font-size: 1.6rem;
-      font-weight: 700;
-      color: var(--primary);
-      background: var(--primary-light);
-      padding: 10px 24px;
-      border-radius: 10px;
-      font-family: "Cambria Math", "Times New Roman", serif;
-    }
-
-    .options-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      width: 100%;
-      max-width: 720px;
-    }
-
-    .option-btn {
-      padding: 12px 16px;
-      font-size: 1.1rem;
-      font-weight: 600;
-      border: 2px solid var(--border);
-      background: var(--card);
-      border-radius: 10px;
-      cursor: pointer;
-      transition: all 0.15s;
-      font-family: "Cambria Math", "Times New Roman", serif;
-    }
-
-    .option-btn:hover:not(:disabled) {
-      border-color: var(--primary);
-      background: #eff6ff;
-    }
-
-    .option-btn.correct {
-      border-color: var(--success);
-      background: var(--success-bg);
-      color: var(--success);
-    }
-
-    .option-btn.wrong {
-      border-color: var(--error);
-      background: var(--error-bg);
-      color: var(--error);
-    }
-
-    .feedback-zone {
-      min-height: 44px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      font-weight: 600;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: white;
-      border: none;
-      padding: 9px 20px;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
-    .btn-primary:hover { background: #1e40af; }
-
-    /* Résultat final & Tracker */
-    .summary-box {
-      text-align: center;
-      max-width: 540px;
-      margin: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .score-big {
-      font-size: 2.6rem;
-      font-weight: 800;
-      color: var(--primary);
-    }
-
-    .tracker-status {
-      font-size: 0.9rem;
-      padding: 8px 14px;
-      border-radius: 8px;
-      background: var(--bg);
-      color: var(--muted);
-    }
-    .tracker-status.saved {
-      background: var(--success-bg);
-      color: var(--success);
-      font-weight: 600;
-    }
-  </style>
+        /* Bilan et statut du suivi */
+        .tracker-banner {
+            text-align: center;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            margin: 12px auto;
+            max-width: 560px;
+            background: #f1f5f9;
+            color: var(--muted);
+            border: 1px solid var(--border);
+        }
+        .tracker-banner.saved {
+            background: var(--success-bg);
+            color: var(--success);
+            border-color: #86efac;
+        }
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 14px;
+            font-size: 0.95rem;
+        }
+        .summary-table th, .summary-table td {
+            border: 1px solid #cbd5e1;
+            padding: 10px 12px;
+            text-align: left;
+        }
+        .summary-table th { background: #f1f5f9; color: #334155; }
+        .hidden { display: none !important; }
+    </style>
 </head>
 <body>
 
-  <header>
-    <div class="header-left">
-      <a href="../../index.html" class="btn-back">← Portail</a>
-      <h1>Intervalles de ℝ</h1>
+<div class="container">
+    <header>
+        <div class="header-left">
+            <a href="../../index.html" class="btn-portal">← Portail</a>
+            <h1>Les Intervalles — Exploration & Entraînement</h1>
+        </div>
+        <div class="header-right">
+            <span class="student-pill" id="student-badge">Élève : <strong>Mode libre</strong></span>
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchMainTab('explore')" id="btn-tab-explore">Mode Explorateur</button>
+                <button class="tab-btn" onclick="switchMainTab('quiz')" id="btn-tab-quiz">Mode Entraînement</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 1. MODE EXPLORATEUR ==================== -->
+    <div id="section-explore">
+        <div class="card">
+            <div class="controls-grid">
+                <!-- Borne gauche -->
+                <div class="bound-box">
+                    <h3>Borne inférieure (à gauche)</h3>
+                    <div class="row">
+                        <label style="cursor:pointer;">
+                            <input type="checkbox" id="exp-inf-left" onchange="updateExplorer()"> Pas de limite à gauche (−∞)
+                        </label>
+                    </div>
+                    <div class="row">
+                        <span>Valeur <span class="math-var">a</span> :</span>
+                        <input type="range" id="exp-val-a" min="-8" max="8" step="0.5" value="-3" oninput="syncExplorerBounds('a')">
+                        <span class="val-badge" id="exp-label-a">-3</span>
+                    </div>
+                    <div class="row">
+                        <span>Crochet gauche :</span>
+                        <button class="bracket-btn active" id="exp-br-l-closed" onclick="setExplorerBracket('left', '[')">[</button>
+                        <button class="bracket-btn" id="exp-br-l-open" onclick="setExplorerBracket('left', ']')">]</button>
+                        <span id="exp-left-status" style="font-size:0.9rem; color:#475569;">(borne incluse)</span>
+                    </div>
+                </div>
+
+                <!-- Borne droite -->
+                <div class="bound-box">
+                    <h3>Borne supérieure (à droite)</h3>
+                    <div class="row">
+                        <label style="cursor:pointer;">
+                            <input type="checkbox" id="exp-inf-right" onchange="updateExplorer()"> Pas de limite à droite (+∞)
+                        </label>
+                    </div>
+                    <div class="row">
+                        <span>Valeur <span class="math-var">b</span> :</span>
+                        <input type="range" id="exp-val-b" min="-8" max="8" step="0.5" value="4" oninput="syncExplorerBounds('b')">
+                        <span class="val-badge" id="exp-label-b">4</span>
+                    </div>
+                    <div class="row">
+                        <span>Crochet droit :</span>
+                        <button class="bracket-btn" id="exp-br-r-open" onclick="setExplorerBracket('right', '[')">[</button>
+                        <button class="bracket-btn active" id="exp-br-r-closed" onclick="setExplorerBracket('right', ']')">]</button>
+                        <span id="exp-right-status" style="font-size:0.9rem; color:#475569;">(borne incluse)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Droite graduée -->
+            <canvas id="expCanvas" width="900" height="120"></canvas>
+
+            <!-- Les 3 autres registres -->
+            <div class="registers-grid">
+                <div class="reg-box">
+                    <div class="reg-title">Notation en intervalle</div>
+                    <div class="reg-content math-expr" id="exp-out-interval"></div>
+                </div>
+                <div class="reg-box">
+                    <div class="reg-title">Inégalité / Encadrement</div>
+                    <div class="reg-content math-expr" id="exp-out-ineq"></div>
+                </div>
+                <div class="reg-box">
+                    <div class="reg-title">Phrase en français</div>
+                    <div class="reg-content" style="font-size:0.98rem;" id="exp-out-phrase"></div>
+                </div>
+            </div>
+
+            <!-- Testeur d'appartenance -->
+            <div class="tester-bar">
+                <strong>Tester l'appartenance d'un nombre :</strong>
+                <span><span class="math-var">x</span> =</span>
+                <input type="number" id="exp-test-x" value="4" step="0.1" oninput="updateTester()">
+                <span id="exp-test-result" style="font-weight: 700;"></span>
+            </div>
+        </div>
     </div>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="explore">1. Explorateur (4 registres)</button>
-      <button class="tab-btn" data-tab="ops">2. Réunion & Intersection</button>
-      <button class="tab-btn" data-tab="train">3. Entraînement noté</button>
+    <!-- ==================== 2. MODE ENTRAÎNEMENT ==================== -->
+    <div id="section-quiz" class="hidden">
+        <!-- Sous-menus des 4 modes d'entraînement -->
+        <div class="sub-tabs">
+            <button class="sub-tab-btn active" id="sub-to_interval" onclick="selectTrainingMode('to_interval')">
+                1. Écrire l'intervalle
+            </button>
+            <button class="sub-tab-btn" id="sub-to_axis" onclick="selectTrainingMode('to_axis')">
+                2. Tracer la droite graduée
+            </button>
+            <button class="sub-tab-btn" id="sub-to_ineq" onclick="selectTrainingMode('to_ineq')">
+                3. Écrire l'inégalité
+            </button>
+            <button class="sub-tab-btn final-mode" id="sub-final_test" onclick="selectTrainingMode('final_test')">
+                🏆 Test final (10 questions)
+            </button>
+        </div>
+
+        <!-- Carte principale du quiz -->
+        <div class="card" id="quiz-active-card">
+            <div class="quiz-header">
+                <h2 style="margin:0; font-size:1.15rem; color:var(--primary-dark);" id="quiz-title">Entraînement</h2>
+                <div style="display:flex; gap:10px;">
+                    <div class="val-badge hidden" id="quiz-progress-badge">Question 1 / 10</div>
+                    <div class="val-badge" id="quiz-score-badge">Score : 0 / 0</div>
+                </div>
+            </div>
+
+            <!-- Énoncé de la question -->
+            <div class="quiz-prompt" id="quiz-prompt-box">
+                <div id="quiz-prompt-text"></div>
+                <canvas id="quizPromptCanvas" width="900" height="110" class="hidden" style="margin-top:12px;"></canvas>
+            </div>
+
+            <!-- Zone de réponse dynamique selon le registre cible -->
+            <div class="quiz-workspace">
+                <!-- CIBLE A : Écrire l'intervalle -->
+                <div id="target-interval" class="builder-row hidden">
+                    <span class="math-expr"><span class="math-var">x</span> ∈</span>
+                    <select id="ans-int-brL" aria-label="Crochet gauche">
+                        <option value="[">[</option>
+                        <option value="]">]</option>
+                    </select>
+                    <select id="ans-int-valL" aria-label="Borne gauche"></select>
+                    <span class="math-expr">;</span>
+                    <select id="ans-int-valR" aria-label="Borne droite"></select>
+                    <select id="ans-int-brR" aria-label="Crochet droit">
+                        <option value="]">]</option>
+                        <option value="[">[</option>
+                    </select>
+                </div>
+
+                <!-- CIBLE B : Tracer la droite graduée -->
+                <div id="target-axis" class="hidden">
+                    <p style="margin:0 0 12px 0; text-align:center; color:#475569; font-size:0.95rem;">
+                        Réglez les bornes et orientez les crochets pour représenter l'intervalle sur l'axe :
+                    </p>
+                    <canvas id="ansAxisCanvas" width="900" height="120" style="margin-bottom:14px;"></canvas>
+                    <div class="controls-grid" style="margin-bottom:0;">
+                        <div class="bound-box" style="padding:12px;">
+                            <h3>Côté gauche de l'axe</h3>
+                            <div class="row">
+                                <label style="cursor:pointer;">
+                                    <input type="checkbox" id="ans-ax-infL" onchange="updateAnswerAxis()"> Pas de limite à gauche (−∞)
+                                </label>
+                            </div>
+                            <div class="row">
+                                <span>Borne gauche :</span>
+                                <input type="range" id="ans-ax-valA" min="-8" max="8" step="1" value="-2" oninput="syncAnswerAxisBounds('a')">
+                                <span class="val-badge" id="ans-ax-labelA">-2</span>
+                            </div>
+                            <div class="row" style="margin-bottom:0;">
+                                <span>Crochet gauche :</span>
+                                <button type="button" class="bracket-btn active" id="ans-ax-brL-closed" onclick="setAnswerAxisBracket('left', '[')">[</button>
+                                <button type="button" class="bracket-btn" id="ans-ax-brL-open" onclick="setAnswerAxisBracket('left', ']')">]</button>
+                            </div>
+                        </div>
+                        <div class="bound-box" style="padding:12px;">
+                            <h3>Côté droit de l'axe</h3>
+                            <div class="row">
+                                <label style="cursor:pointer;">
+                                    <input type="checkbox" id="ans-ax-infR" onchange="updateAnswerAxis()"> Pas de limite à droite (+∞)
+                                </label>
+                            </div>
+                            <div class="row">
+                                <span>Borne droite :</span>
+                                <input type="range" id="ans-ax-valB" min="-8" max="8" step="1" value="3" oninput="syncAnswerAxisBounds('b')">
+                                <span class="val-badge" id="ans-ax-labelB">3</span>
+                            </div>
+                            <div class="row" style="margin-bottom:0;">
+                                <span>Crochet droit :</span>
+                                <button type="button" class="bracket-btn" id="ans-ax-brR-open" onclick="setAnswerAxisBracket('right', '[')">[</button>
+                                <button type="button" class="bracket-btn active" id="ans-ax-brR-closed" onclick="setAnswerAxisBracket('right', ']')">]</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CIBLE C : Écrire l'inégalité ou l'encadrement -->
+                <div id="target-ineq" class="hidden">
+                    <div class="ineq-type-selector">
+                        <button type="button" class="type-pill active" id="pill-double" onclick="setIneqStructure('double')">
+                            Encadrement entre deux bornes (a … x … b)
+                        </button>
+                        <button type="button" class="type-pill" id="pill-single" onclick="setIneqStructure('single')">
+                            Inégalité simple (x … a)
+                        </button>
+                    </div>
+
+                    <!-- Encadrement double -->
+                    <div id="ineq-double-box" class="builder-row">
+                        <select id="ans-ineq-valL"></select>
+                        <select id="ans-ineq-opL">
+                            <option value="≤">≤</option>
+                            <option value="<">&lt;</option>
+                        </select>
+                        <span class="math-expr"><span class="math-var">x</span></span>
+                        <select id="ans-ineq-opR">
+                            <option value="≤">≤</option>
+                            <option value="<">&lt;</option>
+                        </select>
+                        <select id="ans-ineq-valR"></select>
+                    </div>
+
+                    <!-- Inégalité simple -->
+                    <div id="ineq-single-box" class="builder-row hidden">
+                        <span class="math-expr"><span class="math-var">x</span></span>
+                        <select id="ans-ineq-opSingle">
+                            <option value="≥">≥</option>
+                            <option value=">">&gt;</option>
+                            <option value="≤">≤</option>
+                            <option value="<">&lt;</option>
+                        </select>
+                        <select id="ans-ineq-valSingle"></select>
+                    </div>
+                </div>
+
+                <!-- CIBLE D : Phrase en français (utilisée dans le test final) -->
+                <div id="target-phrase" class="hidden">
+                    <div class="ineq-type-selector">
+                        <button type="button" class="type-pill active" id="pill-phr-double" onclick="setPhraseStructure('double')">
+                            Compris entre deux nombres
+                        </button>
+                        <button type="button" class="type-pill" id="pill-phr-single" onclick="setPhraseStructure('single')">
+                            Limité d'un seul côté
+                        </button>
+                    </div>
+
+                    <div id="phrase-double-box" class="builder-row">
+                        <span><span class="math-var">x</span> est un nombre</span>
+                        <select id="ans-phr-opL">
+                            <option value="≥">supérieur ou égal à</option>
+                            <option value=">">strictement supérieur à</option>
+                        </select>
+                        <select id="ans-phr-valL"></select>
+                        <span>et</span>
+                        <select id="ans-phr-opR">
+                            <option value="≤">inférieur ou égal à</option>
+                            <option value="<">strictement inférieur à</option>
+                        </select>
+                        <select id="ans-phr-valR"></select>
+                    </div>
+
+                    <div id="phrase-single-box" class="builder-row hidden">
+                        <span><span class="math-var">x</span> est un nombre</span>
+                        <select id="ans-phr-opSingle">
+                            <option value="≥">supérieur ou égal à</option>
+                            <option value=">">strictement supérieur à</option>
+                            <option value="≤">inférieur ou égal à</option>
+                            <option value="<">strictement inférieur à</option>
+                        </select>
+                        <select id="ans-phr-valSingle"></select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div style="display:flex; gap:12px; justify-content:center;">
+                <button class="btn-action" id="btn-validate" onclick="validateQuizAnswer()">Valider ma réponse</button>
+                <button class="btn-action btn-secondary" id="btn-next" onclick="nextQuizStep()">Question suivante ➔</button>
+            </div>
+
+            <div id="quiz-feedback" class="feedback"></div>
+        </div>
+
+        <!-- Carte de bilan du Test Final (10 questions) -->
+        <div class="card hidden" id="quiz-summary-card">
+            <h2 style="margin-top:0; color:var(--primary-dark); text-align:center;" id="summary-title">Bilan du Test Final</h2>
+            <p style="text-align:center; font-size:1.15rem; font-weight:600;" id="summary-appreciation"></p>
+            <div class="tracker-banner" id="tracker-status">Enregistrement de la progression...</div>
+            <div style="overflow-x:auto;">
+                <table class="summary-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Question posée</th>
+                            <th>Votre réponse</th>
+                            <th>Réponse attendue</th>
+                            <th>Résultat</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summary-tbody"></tbody>
+                </table>
+            </div>
+            <div style="text-align:center; margin-top:20px;">
+                <button class="btn-action" onclick="selectTrainingMode('final_test')">Recommencer un test de 10 questions</button>
+            </div>
+        </div>
     </div>
+</div>
 
-    <div class="student-badge" id="studentDisplay">Élève : <strong>Mode libre</strong></div>
-  </header>
+<script>
+    // ==================== CONNEXION PORTAIL & TRACKER SUPABASE ====================
+    const APP_ID = 'intervalles';
 
-  <main>
-    <!-- ================= VUE 1 : EXPLORATEUR ================= -->
-    <section id="view-explore" class="view active">
-      <div class="card controls-bar">
-        <div class="control-group">
-          <label for="intervalType">Type :</label>
-          <select id="intervalType">
-            <option value="bounded">Borné [a ; b]</option>
-            <option value="leftInf">Non borné à gauche ]−∞ ; b]</option>
-            <option value="rightInf">Non borné à droite [a ; +∞[</option>
-          </select>
-        </div>
-
-        <div class="control-group" id="groupA">
-          <label for="valA">Borne a :</label>
-          <input type="number" id="valA" value="-2" min="-8" max="8" step="1" />
-          <button type="button" class="toggle-bracket" id="incA">Inclus [</button>
-        </div>
-
-        <div class="control-group" id="groupB">
-          <label for="valB">Borne b :</label>
-          <input type="number" id="valB" value="4" min="-8" max="8" step="1" />
-          <button type="button" class="toggle-bracket" id="incB">Inclus ]</button>
-        </div>
-
-        <div class="membership-bar">
-          <span>Tester le réel <strong>x =</strong></span>
-          <input type="number" id="testX" value="1" min="-10" max="10" step="0.5" />
-          <span id="membershipResult" class="badge-result badge-in">1 ∈ I</span>
-        </div>
-      </div>
-
-      <div class="card svg-container">
-        <div class="register-title">Registre 1 : Représentation sur la droite graduée</div>
-        <svg id="svgExplore" viewBox="0 0 920 115"></svg>
-      </div>
-
-      <div class="registers-grid">
-        <div class="card register-box">
-          <div class="register-title">Registre 2 : Notation par crochets</div>
-          <div class="register-value" id="regBrackets">[-2 ; 4]</div>
-        </div>
-        <div class="card register-box">
-          <div class="register-title">Registre 3 : Encadrement / Inégalité</div>
-          <div class="register-value" id="regInequality">-2 ≤ x ≤ 4</div>
-        </div>
-        <div class="card register-box" style="border-top-color: var(--secondary);">
-          <div class="register-title">Registre 4 : Formulation en français</div>
-          <div class="register-phrase" id="regPhrase">Ensemble des réels x supérieurs ou égaux à -2 et inférieurs ou égaux à 4.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= VUE 2 : UNION & INTERSECTION ================= -->
-    <section id="view-ops" class="view">
-      <div class="card controls-bar">
-        <div class="control-group" style="border-left: 4px solid #2563eb;">
-          <label>Intervalle I (Bleu) :</label>
-          <button type="button" class="toggle-bracket" id="opA1Inc">[</button>
-          <input type="number" id="opA1" value="-3" min="-8" max="8" />
-          <span>;</span>
-          <input type="number" id="opB1" value="2" min="-8" max="8" />
-          <button type="button" class="toggle-bracket" id="opB1Inc">]</button>
-        </div>
-
-        <div class="control-group" style="border-left: 4px solid #d97706;">
-          <label>Intervalle J (Orange) :</label>
-          <button type="button" class="toggle-bracket" id="opA2Inc">]</button>
-          <input type="number" id="opA2" value="0" min="-8" max="8" />
-          <span>;</span>
-          <input type="number" id="opB2" value="5" min="-8" max="8" />
-          <button type="button" class="toggle-bracket" id="opB2Inc">]</button>
-        </div>
-      </div>
-
-      <div class="card svg-container">
-        <div class="register-title">Superposition graphique de I (haut) et J (bas)</div>
-        <svg id="svgOps" viewBox="0 0 920 135"></svg>
-      </div>
-
-      <div class="registers-grid" style="grid-template-columns: 1fr 1fr;">
-        <div class="card register-box" style="border-top-color: #7c3aed;">
-          <div class="register-title">Intersection : I ∩ J (éléments communs aux deux)</div>
-          <div class="register-value" id="resInter">]0 ; 2]</div>
-        </div>
-        <div class="card register-box" style="border-top-color: #059669;">
-          <div class="register-title">Réunion : I ∪ J (éléments dans I ou dans J)</div>
-          <div class="register-value" id="resUnion">[-3 ; 5]</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= VUE 3 : ENTRAÎNEMENT ================= -->
-    <section id="view-train" class="view">
-      <div class="card quiz-header">
-        <div>
-          <strong>Série d'entraînement</strong> — <span id="qCounter">Question 1 / 10</span>
-        </div>
-        <div class="progress-pills" id="progressPills"></div>
-        <div>Score actuel : <strong id="liveScore">0</strong> / 10</div>
-      </div>
-
-      <div class="card quiz-body" id="quizContainer">
-        <div class="question-prompt" id="qPrompt"></div>
-        <div id="qVisual"></div>
-        <div class="options-grid" id="qOptions"></div>
-        <div class="feedback-zone">
-          <span id="qFeedback"></span>
-          <button type="button" class="btn-primary" id="btnNext" style="display:none;">Question suivante →</button>
-        </div>
-      </div>
-
-      <div class="card summary-box" id="quizSummary" style="display:none;">
-        <h2>Série terminée !</h2>
-        <div class="score-big" id="finalScoreText">80 %</div>
-        <p id="finalDetailText">8 bonnes réponses sur 10 en 45 secondes.</p>
-        <div class="tracker-status" id="trackerStatus">Enregistrement du résultat...</div>
-        <div>
-          <button type="button" class="btn-primary" id="btnRestart">Recommencer une nouvelle série</button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    /* =========================================================================
-       0. INTÉGRATION PORTAIL & TRACKER SUPABASE
-       ========================================================================= */
-    const APP_ID = "intervalles";
-
-    function getStudentCode() {
-      const params = new URLSearchParams(window.location.search);
-      const urlCode = params.get("eleve") || params.get("code");
-      if (urlCode) {
-        localStorage.setItem("math_student_code", urlCode.trim().toUpperCase());
-      }
-      return localStorage.getItem("math_student_code") || "";
-    }
-
-    const currentStudent = getStudentCode();
-    if (currentStudent) {
-      document.getElementById("studentDisplay").innerHTML = `Élève : <strong>${currentStudent}</strong>`;
-    }
-
-    function sendProgressToPortal(scorePercent, durationSec, detailsObj) {
-      const statusEl = document.getElementById("trackerStatus");
-      if (window.MathTracker && typeof window.MathTracker.envoyerScore === "function") {
-        window.MathTracker.envoyerScore(APP_ID, scorePercent, durationSec, detailsObj)
-          .then(() => {
-            statusEl.textContent = currentStudent
-              ? `Score (${scorePercent} %) enregistré pour l'élève ${currentStudent}.`
-              : `Score (${scorePercent} %) enregistré (aucun code élève saisi).`;
-            statusEl.classList.add("saved");
-          })
-          .catch((err) => {
-            console.error("Erreur MathTracker :", err);
-            statusEl.textContent = "Erreur lors de l'envoi vers le serveur de suivi.";
-          });
-      } else {
-        statusEl.textContent = "Mode autonome : script tracker.js non détecté.";
-      }
-    }
-
-    /* =========================================================================
-       1. NAVIGATION PAR ONGLETS
-       ========================================================================= */
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(`view-${btn.dataset.tab}`).classList.add("active");
-
-        if (btn.dataset.tab === "train" && quizState.questions.length === 0) {
-          startQuiz();
+    function initStudentBadge() {
+        const params = new URLSearchParams(window.location.search);
+        const urlCode = params.get('eleve') || params.get('code');
+        if (urlCode) {
+            localStorage.setItem('math_student_code', urlCode.trim().toUpperCase());
         }
-      });
-    });
-
-    /* =========================================================================
-       2. OUTILS DE DESSIN SVG DE DROITE GRADUÉE & CROCHETS
-       ========================================================================= */
-    function drawGraduatedLine(svgEl, minVal = -9, maxVal = 9, axisY = 65) {
-      svgEl.innerHTML = "";
-      const leftMargin = 50;
-      const rightMargin = 870;
-      const width = rightMargin - leftMargin;
-      const step = width / (maxVal - minVal);
-
-      const toX = (v) => leftMargin + (v - minVal) * step;
-
-      // Axe principal
-      const axis = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      axis.setAttribute("x1", leftMargin - 15);
-      axis.setAttribute("y1", axisY);
-      axis.setAttribute("x2", rightMargin + 20);
-      axis.setAttribute("y2", axisY);
-      axis.setAttribute("stroke", "#64748b");
-      axis.setAttribute("stroke-width", "2");
-      svgEl.appendChild(axis);
-
-      // Flèche droite
-      const arrow = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-      arrow.setAttribute("points", `${rightMargin + 26},${axisY} ${rightMargin + 16},${axisY - 5} ${rightMargin + 16},${axisY + 5}`);
-      arrow.setAttribute("fill", "#64748b");
-      svgEl.appendChild(arrow);
-
-      // Graduations
-      for (let v = minVal; v <= maxVal; v++) {
-        const x = toX(v);
-        const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        tick.setAttribute("x1", x);
-        tick.setAttribute("y1", axisY - (v === 0 ? 8 : 5));
-        tick.setAttribute("x2", x);
-        tick.setAttribute("y2", axisY + (v === 0 ? 8 : 5));
-        tick.setAttribute("stroke", v === 0 ? "#0f172a" : "#64748b");
-        tick.setAttribute("stroke-width", v === 0 ? "2.5" : "1.5");
-        svgEl.appendChild(tick);
-
-        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        label.setAttribute("x", x);
-        label.setAttribute("y", axisY + 24);
-        label.setAttribute("text-anchor", "middle");
-        label.setAttribute("font-size", "13");
-        label.setAttribute("font-weight", v === 0 ? "700" : "500");
-        label.setAttribute("fill", "#334155");
-        label.textContent = v;
-        svgEl.appendChild(label);
-      }
-
-      return { toX, leftMargin, rightMargin };
-    }
-
-    function drawBracket(svgEl, x, y, side, included, color) {
-      // side: "left" (borne inf) ou "right" (borne sup)
-      // Si left & included => [ (tourné vers la droite, intérieur)
-      // Si left & !included => ] (tourné vers la gauche, extérieur)
-      const pointsRight = (side === "left" && included) || (side === "right" && !included);
-      const dir = pointsRight ? 1 : -1;
-      const h = 14;
-      const w = 7;
-
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      const d = `M ${x + dir * w} ${y - h} L ${x} ${y - h} L ${x} ${y + h} L ${x + dir * w} ${y + h}`;
-      path.setAttribute("d", d);
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke", color);
-      path.setAttribute("stroke-width", "3.5");
-      path.setAttribute("stroke-linecap", "round");
-      path.setAttribute("stroke-linejoin", "round");
-      svgEl.appendChild(path);
-    }
-
-    function drawIntervalOnSvg(svgEl, interval, color = "#1d4ed8", yOffset = 65) {
-      const { toX, leftMargin, rightMargin } = drawGraduatedLine(svgEl, -9, 9, yOffset);
-      const x1 = interval.type === "leftInf" ? leftMargin - 12 : toX(interval.a);
-      const x2 = interval.type === "rightInf" ? rightMargin + 15 : toX(interval.b);
-
-      const seg = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      seg.setAttribute("x1", x1);
-      seg.setAttribute("y1", yOffset);
-      seg.setAttribute("x2", x2);
-      seg.setAttribute("y2", yOffset);
-      seg.setAttribute("stroke", color);
-      seg.setAttribute("stroke-width", "6");
-      svgEl.appendChild(seg);
-
-      if (interval.type !== "leftInf") {
-        drawBracket(svgEl, x1, yOffset, "left", interval.incA, color);
-      }
-      if (interval.type !== "rightInf") {
-        drawBracket(svgEl, x2, yOffset, "right", interval.incB, color);
-      }
-    }
-
-    /* =========================================================================
-       3. FORMATAGE DES 4 REGISTRES
-       ========================================================================= */
-    function formatInterval(inter) {
-      const { type, a, b, incA, incB } = inter;
-      let brackets = "";
-      let inequality = "";
-      let phrase = "";
-
-      if (type === "bounded") {
-        if (a === b && (!incA || !incB)) {
-          return { brackets: "∅", inequality: "Aucune solution", phrase: "Ensemble vide (aucun réel)." };
+        const savedCode = localStorage.getItem('math_student_code');
+        if (savedCode) {
+            document.getElementById('student-badge').innerHTML = `Élève : <strong>${savedCode}</strong>`;
         }
-        brackets = `${incA ? "[" : "]"}${a} ; ${b}${incB ? "]" : "["}`;
-        inequality = `${a} ${incA ? "≤" : "<"} x ${incB ? "≤" : "<"} ${b}`;
-        phrase = `Ensemble des réels x ${incA ? "supérieurs ou égaux à" : "strictement supérieurs à"} ${a} et ${incB ? "inférieurs ou égaux à" : "strictement inférieurs à"} ${b}.`;
-      } else if (type === "leftInf") {
-        brackets = `]−∞ ; ${b}${incB ? "]" : "["}`;
-        inequality = `x ${incB ? "≤" : "<"} ${b}`;
-        phrase = `Ensemble des réels x ${incB ? "inférieurs ou égaux à" : "strictement inférieurs à"} ${b}.`;
-      } else if (type === "rightInf") {
-        brackets = `${incA ? "[" : "]"}${a} ; +∞[`;
-        inequality = `x ${incA ? "≥" : ">"} ${a}`;
-        phrase = `Ensemble des réels x ${incA ? "supérieurs ou égaux à" : "strictement supérieurs à"} ${a}.`;
-      }
-
-      return { brackets, inequality, phrase };
+        return savedCode;
     }
 
-    function belongsTo(x, inter) {
-      const { type, a, b, incA, incB } = inter;
-      const okLeft = type === "leftInf" ? true : (incA ? x >= a : x > a);
-      const okRight = type === "rightInf" ? true : (incB ? x <= b : x < b);
-      return okLeft && okRight;
+    const currentStudentCode = initStudentBadge();
+
+    function sendScoreToPortal(scorePercent, durationSec, detailsObj) {
+        const banner = document.getElementById('tracker-status');
+        if (window.MathTracker && typeof window.MathTracker.envoyerScore === 'function') {
+            window.MathTracker.envoyerScore(APP_ID, scorePercent, durationSec, detailsObj)
+                .then(() => {
+                    banner.classList.add('saved');
+                    banner.textContent = currentStudentCode
+                        ? `✔ Progression enregistrée pour l'élève ${currentStudentCode} (${scorePercent} % en ${durationSec} s).`
+                        : `✔ Progression enregistrée (${scorePercent} % en ${durationSec} s).`;
+                })
+                .catch((err) => {
+                    console.error('Erreur MathTracker:', err);
+                    banner.textContent = '⚠ Impossible d’enregistrer le score sur le serveur.';
+                });
+        } else {
+            banner.textContent = 'ℹ Mode autonome (script tracker.js non chargé).';
+        }
     }
 
-    /* =========================================================================
-       4. LOGIQUE DE L'ONGLET 1 : EXPLORATEUR
-       ========================================================================= */
-    const exploreState = {
-      type: "bounded",
-      a: -2,
-      b: 4,
-      incA: true,
-      incB: true
+    // ==================== UTILITAIRES DE FORMATAGE ====================
+    function formatNum(n) {
+        return n.toString().replace('.', ',');
+    }
+
+    function getIntervalString(st) {
+        const l = st.leftInf ? '−∞' : formatNum(st.a);
+        const r = st.rightInf ? '+∞' : formatNum(st.b);
+        return `${st.leftBr}${l} ; ${r}${st.rightBr}`;
+    }
+
+    function getInequalityString(st) {
+        const lInc = st.leftBr === '[';
+        const rInc = st.rightBr === ']';
+        if (st.leftInf && st.rightInf) return 'Tous les nombres (aucune restriction)';
+        if (st.leftInf) return `x ${rInc ? '≤' : '<'} ${formatNum(st.b)}`;
+        if (st.rightInf) return `x ${lInc ? '≥' : '>'} ${formatNum(st.a)}`;
+        return `${formatNum(st.a)} ${lInc ? '≤' : '<'} x ${rInc ? '≤' : '<'} ${formatNum(st.b)}`;
+    }
+
+    function getPhraseHTML(st) {
+        const lInc = st.leftBr === '[';
+        const rInc = st.rightBr === ']';
+        if (st.leftInf && st.rightInf) return "L'ensemble de tous les nombres sans restriction.";
+        if (st.leftInf) {
+            return `Les nombres <span class="math-var">x</span> <strong>${rInc ? 'inférieurs ou égaux à' : 'strictement inférieurs à'} ${formatNum(st.b)}</strong>.`;
+        }
+        if (st.rightInf) {
+            return `Les nombres <span class="math-var">x</span> <strong>${lInc ? 'supérieurs ou égaux à' : 'strictement supérieurs à'} ${formatNum(st.a)}</strong>.`;
+        }
+        return `Les nombres <span class="math-var">x</span> <strong>${lInc ? 'supérieurs ou égaux à' : 'strictement supérieurs à'} ${formatNum(st.a)}</strong> et <strong>${rInc ? 'inférieurs ou égaux à' : 'strictement inférieurs à'} ${formatNum(st.b)}</strong>.`;
+    }
+
+    // ==================== DESSIN D'UN AXE GRADUÉ ====================
+    function drawAxis(canvasId, st) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const margin = 50;
+        const y = H / 2 + 4;
+        const minVal = -10, maxVal = 10;
+        const toX = (v) => margin + ((v - minVal) / (maxVal - minVal)) * (W - 2 * margin);
+
+        // Axe gris
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(margin - 20, y);
+        ctx.lineTo(W - margin + 20, y);
+        ctx.stroke();
+
+        // Flèche droite de l'axe
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(W - margin + 25, y);
+        ctx.lineTo(W - margin + 13, y - 6);
+        ctx.lineTo(W - margin + 13, y + 6);
+        ctx.fill();
+
+        // Graduations
+        ctx.fillStyle = '#64748b';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        for (let i = minVal; i <= maxVal; i++) {
+            const x = toX(i);
+            ctx.beginPath();
+            ctx.moveTo(x, y - (i === 0 ? 8 : 4));
+            ctx.lineTo(x, y + (i === 0 ? 8 : 4));
+            ctx.stroke();
+            if (i % 2 === 0) {
+                ctx.fillText(i.toString(), x, y + 26);
+            }
+        }
+
+        // Segment bleu de l'intervalle
+        const xStart = st.leftInf ? margin - 20 : toX(st.a);
+        const xEnd = st.rightInf ? W - margin + 16 : toX(st.b);
+
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(xStart, y);
+        ctx.lineTo(xEnd, y);
+        ctx.stroke();
+
+        if (st.rightInf) {
+            ctx.fillStyle = '#2563eb';
+            ctx.beginPath();
+            ctx.moveTo(W - margin + 25, y);
+            ctx.lineTo(W - margin + 11, y - 8);
+            ctx.lineTo(W - margin + 11, y + 8);
+            ctx.fill();
+        }
+
+        // Crochets et étiquettes des bornes
+        ctx.fillStyle = '#1e3a8a';
+        ctx.textBaseline = 'middle';
+
+        if (!st.leftInf) {
+            ctx.font = 'bold 28px Consolas, monospace';
+            ctx.fillText(st.leftBr, xStart, y - 1);
+            ctx.font = 'bold 15px sans-serif';
+            ctx.fillText(formatNum(st.a), xStart, y - 26);
+        }
+        if (!st.rightInf) {
+            ctx.font = 'bold 28px Consolas, monospace';
+            ctx.fillText(st.rightBr, xEnd, y - 1);
+            ctx.font = 'bold 15px sans-serif';
+            ctx.fillText(formatNum(st.b), xEnd, y - 26);
+        }
+    }
+
+    // ==================== 1. LOGIQUE DU MODE EXPLORATEUR ====================
+    let expState = { a: -3, b: 4, leftInf: false, rightInf: false, leftBr: '[', rightBr: ']' };
+
+    function switchMainTab(tab) {
+        document.getElementById('section-explore').classList.toggle('hidden', tab !== 'explore');
+        document.getElementById('section-quiz').classList.toggle('hidden', tab !== 'quiz');
+        document.getElementById('btn-tab-explore').classList.toggle('active', tab === 'explore');
+        document.getElementById('btn-tab-quiz').classList.toggle('active', tab === 'quiz');
+        if (tab === 'explore') updateExplorer();
+        if (tab === 'quiz' && !quizState.currentQuestion) selectTrainingMode(quizState.mode);
+    }
+
+    function syncExplorerBounds(changed) {
+        let a = parseFloat(document.getElementById('exp-val-a').value);
+        let b = parseFloat(document.getElementById('exp-val-b').value);
+        if (a > b) {
+            if (changed === 'a') { b = a; document.getElementById('exp-val-b').value = b; }
+            else { a = b; document.getElementById('exp-val-a').value = a; }
+        }
+        expState.a = a;
+        expState.b = b;
+        updateExplorer();
+    }
+
+    function setExplorerBracket(side, br) {
+        if (side === 'left' && !expState.leftInf) expState.leftBr = br;
+        if (side === 'right' && !expState.rightInf) expState.rightBr = br;
+        updateExplorer();
+    }
+
+    function updateExplorer() {
+        expState.leftInf = document.getElementById('exp-inf-left').checked;
+        expState.rightInf = document.getElementById('exp-inf-right').checked;
+        if (expState.leftInf) expState.leftBr = ']';
+        if (expState.rightInf) expState.rightBr = '[';
+
+        document.getElementById('exp-label-a').textContent = formatNum(expState.a);
+        document.getElementById('exp-label-b').textContent = formatNum(expState.b);
+
+        document.getElementById('exp-val-a').disabled = expState.leftInf;
+        document.getElementById('exp-br-l-closed').disabled = expState.leftInf;
+        document.getElementById('exp-br-l-open').disabled = expState.leftInf;
+
+        document.getElementById('exp-val-b').disabled = expState.rightInf;
+        document.getElementById('exp-br-r-closed').disabled = expState.rightInf;
+        document.getElementById('exp-br-r-open').disabled = expState.rightInf;
+
+        document.getElementById('exp-br-l-closed').classList.toggle('active', expState.leftBr === '[');
+        document.getElementById('exp-br-l-open').classList.toggle('active', expState.leftBr === ']');
+        document.getElementById('exp-br-r-closed').classList.toggle('active', expState.rightBr === ']');
+        document.getElementById('exp-br-r-open').classList.toggle('active', expState.rightBr === '[');
+
+        document.getElementById('exp-left-status').textContent = expState.leftInf ? '(toujours ouvert en −∞)' : (expState.leftBr === '[' ? '(borne incluse)' : '(borne exclue)');
+        document.getElementById('exp-right-status').textContent = expState.rightInf ? '(toujours ouvert en +∞)' : (expState.rightBr === ']' ? '(borne incluse)' : '(borne exclue)');
+
+        document.getElementById('exp-out-interval').innerHTML = `<span class="math-var">x</span> ∈ ${getIntervalString(expState)}`;
+        document.getElementById('exp-out-ineq').innerHTML = getInequalityString(expState).replace('x', '<span class="math-var">x</span>');
+        document.getElementById('exp-out-phrase').innerHTML = getPhraseHTML(expState);
+
+        drawAxis('expCanvas', expState);
+        updateTester();
+    }
+
+    function updateTester() {
+        const val = parseFloat(document.getElementById('exp-test-x').value);
+        const resEl = document.getElementById('exp-test-result');
+        if (isNaN(val)) { resEl.textContent = ''; return; }
+
+        let okLeft = expState.leftInf ? true : (expState.leftBr === '[' ? val >= expState.a : val > expState.a);
+        let okRight = expState.rightInf ? true : (expState.rightBr === ']' ? val <= expState.b : val < expState.b);
+        const inside = okLeft && okRight;
+        const intStr = getIntervalString(expState);
+
+        if (inside) {
+            resEl.style.color = 'var(--success)';
+            resEl.textContent = `✔ ${formatNum(val)} ∈ ${intStr} (appartient à l'intervalle)`;
+        } else {
+            resEl.style.color = 'var(--danger)';
+            let reason = '';
+            if (!expState.leftInf && val === expState.a && expState.leftBr === ']') reason = ` car la borne ${formatNum(expState.a)} est exclue (crochet ouvert).`;
+            else if (!expState.rightInf && val === expState.b && expState.rightBr === '[') reason = ` car la borne ${formatNum(expState.b)} est exclue (crochet ouvert).`;
+            resEl.textContent = `✘ ${formatNum(val)} ∉ ${intStr} (n'appartient pas à l'intervalle${reason})`;
+        }
+    }
+
+    // ==================== 2. LOGIQUE DES 4 MODES D'ENTRAÎNEMENT ====================
+    let quizState = {
+        mode: 'to_interval', // 'to_interval', 'to_axis', 'to_ineq', 'final_test'
+        score: 0,
+        total: 0,
+        questionIndex: 0,
+        maxQuestions: 10,
+        startTime: 0,
+        history: [],
+        answered: false,
+        currentQuestion: null, // { a, b, leftInf, rightInf, leftBr, rightBr, sourceType, targetType }
+        ineqStructure: 'double',
+        phraseStructure: 'double',
+        ansAxis: { a: -2, b: 3, leftInf: false, rightInf: false, leftBr: '[', rightBr: ']' }
     };
 
-    function updateExplore() {
-      const typeEl = document.getElementById("intervalType");
-      const valAEl = document.getElementById("valA");
-      const valBEl = document.getElementById("valB");
-
-      exploreState.type = typeEl.value;
-      exploreState.a = Number(valAEl.value);
-      exploreState.b = Number(valBEl.value);
-
-      if (exploreState.type === "bounded" && exploreState.a > exploreState.b) {
-        exploreState.b = exploreState.a;
-        valBEl.value = exploreState.b;
-      }
-
-      document.getElementById("groupA").style.display = exploreState.type === "leftInf" ? "none" : "flex";
-      document.getElementById("groupB").style.display = exploreState.type === "rightInf" ? "none" : "flex";
-
-      document.getElementById("incA").textContent = exploreState.incA ? "Inclus [" : "Exclu ]";
-      document.getElementById("incB").textContent = exploreState.incB ? "Inclus ]" : "Exclu [";
-
-      drawIntervalOnSvg(document.getElementById("svgExplore"), exploreState);
-
-      const formatted = formatInterval(exploreState);
-      document.getElementById("regBrackets").textContent = formatted.brackets;
-      document.getElementById("regInequality").textContent = formatted.inequality;
-      document.getElementById("regPhrase").textContent = formatted.phrase;
-
-      // Test x
-      const xVal = Number(document.getElementById("testX").value);
-      const isIn = belongsTo(xVal, exploreState);
-      const resEl = document.getElementById("membershipResult");
-      resEl.textContent = isIn ? `${xVal} ∈ I` : `${xVal} ∉ I`;
-      resEl.className = `badge-result ${isIn ? "badge-in" : "badge-out"}`;
-    }
-
-    document.getElementById("intervalType").addEventListener("change", updateExplore);
-    document.getElementById("valA").addEventListener("input", updateExplore);
-    document.getElementById("valB").addEventListener("input", updateExplore);
-    document.getElementById("testX").addEventListener("input", updateExplore);
-
-    document.getElementById("incA").addEventListener("click", () => {
-      exploreState.incA = !exploreState.incA;
-      updateExplore();
-    });
-    document.getElementById("incB").addEventListener("click", () => {
-      exploreState.incB = !exploreState.incB;
-      updateExplore();
-    });
-
-    updateExplore();
-
-    /* =========================================================================
-       5. LOGIQUE DE L'ONGLET 2 : RÉUNION & INTERSECTION
-       ========================================================================= */
-    const opsState = {
-      incA1: true, incB1: true,
-      incA2: false, incB2: true
-    };
-
-    function computeUnionAndIntersection(I, J) {
-      // Intersection
-      const interLeftVal = Math.max(I.a, J.a);
-      const interLeftInc = I.a === J.a ? (I.incA && J.incA) : (I.a > J.a ? I.incA : J.incA);
-
-      const interRightVal = Math.min(I.b, J.b);
-      const interRightInc = I.b === J.b ? (I.incB && J.incB) : (I.b < J.b ? I.incB : J.incB);
-
-      let interStr = "∅";
-      if (interLeftVal < interRightVal || (interLeftVal === interRightVal && interLeftInc && interRightInc)) {
-        interStr = `${interLeftInc ? "[" : "]"}${interLeftVal} ; ${interRightVal}${interRightInc ? "]" : "["}`;
-      }
-
-      // Réunion
-      const [first, second] = I.a <= J.a ? [I, J] : [J, I];
-      const strFirst = `${first.incA ? "[" : "]"}${first.a} ; ${first.b}${first.incB ? "]" : "["}`;
-      const strSecond = `${second.incA ? "[" : "]"}${second.a} ; ${second.b}${second.incB ? "]" : "["}`;
-
-      let unionStr = "";
-      const touches = first.b > second.a || (first.b === second.a && (first.incB || second.incA));
-      if (touches) {
-        const uLeftVal = first.a;
-        const uLeftInc = first.a === second.a ? (first.incA || second.incA) : first.incA;
-        const uRightVal = Math.max(first.b, second.b);
-        const uRightInc = first.b === second.b ? (first.incB || second.incB) : (first.b > second.b ? first.incB : second.incB);
-        unionStr = `${uLeftInc ? "[" : "]"}${uLeftVal} ; ${uRightVal}${uRightInc ? "]" : "["}`;
-      } else {
-        unionStr = `${strFirst} ∪ ${strSecond}`;
-      }
-
-      return { interStr, unionStr };
-    }
-
-    function updateOps() {
-      let a1 = Number(document.getElementById("opA1").value);
-      let b1 = Number(document.getElementById("opB1").value);
-      if (a1 > b1) { b1 = a1; document.getElementById("opB1").value = b1; }
-
-      let a2 = Number(document.getElementById("opA2").value);
-      let b2 = Number(document.getElementById("opB2").value);
-      if (a2 > b2) { b2 = a2; document.getElementById("opB2").value = b2; }
-
-      document.getElementById("opA1Inc").textContent = opsState.incA1 ? "[" : "]";
-      document.getElementById("opB1Inc").textContent = opsState.incB1 ? "]" : "[";
-      document.getElementById("opA2Inc").textContent = opsState.incA2 ? "[" : "]";
-      document.getElementById("opB2Inc").textContent = opsState.incB2 ? "]" : "[";
-
-      const svg = document.getElementById("svgOps");
-      const { toX } = drawGraduatedLine(svg, -9, 9, 68);
-
-      // Dessin de I au-dessus (y=46)
-      const seg1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      seg1.setAttribute("x1", toX(a1)); seg1.setAttribute("y1", 46);
-      seg1.setAttribute("x2", toX(b1)); seg1.setAttribute("y2", 46);
-      seg1.setAttribute("stroke", "#2563eb"); seg1.setAttribute("stroke-width", "5");
-      svg.appendChild(seg1);
-      drawBracket(svg, toX(a1), 46, "left", opsState.incA1, "#2563eb");
-      drawBracket(svg, toX(b1), 46, "right", opsState.incB1, "#2563eb");
-
-      // Dessin de J en-dessous (y=106)
-      const seg2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      seg2.setAttribute("x1", toX(a2)); seg2.setAttribute("y1", 106);
-      seg2.setAttribute("x2", toX(b2)); seg2.setAttribute("y2", 106);
-      seg2.setAttribute("stroke", "#d97706"); seg2.setAttribute("stroke-width", "5");
-      svg.appendChild(seg2);
-      drawBracket(svg, toX(a2), 106, "left", opsState.incA2, "#d97706");
-      drawBracket(svg, toX(b2), 106, "right", opsState.incB2, "#d97706");
-
-      const { interStr, unionStr } = computeUnionAndIntersection(
-        { a: a1, b: b1, incA: opsState.incA1, incB: opsState.incB1 },
-        { a: a2, b: b2, incA: opsState.incA2, incB: opsState.incB2 }
-      );
-      document.getElementById("resInter").textContent = interStr;
-      document.getElementById("resUnion").textContent = unionStr;
-    }
-
-    ["opA1", "opB1", "opA2", "opB2"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", updateOps);
-    });
-    document.getElementById("opA1Inc").addEventListener("click", () => { opsState.incA1 = !opsState.incA1; updateOps(); });
-    document.getElementById("opB1Inc").addEventListener("click", () => { opsState.incB1 = !opsState.incB1; updateOps(); });
-    document.getElementById("opA2Inc").addEventListener("click", () => { opsState.incA2 = !opsState.incA2; updateOps(); });
-    document.getElementById("opB2Inc").addEventListener("click", () => { opsState.incB2 = !opsState.incB2; updateOps(); });
-
-    updateOps();
-
-    /* =========================================================================
-       6. LOGIQUE DE L'ONGLET 3 : ENTRAÎNEMENT & ENVOI DU SCORE
-       ========================================================================= */
-    const TOTAL_QUESTIONS = 10;
-    const quizState = {
-      questions: [],
-      index: 0,
-      score: 0,
-      startTime: 0,
-      answered: false
-    };
-
-    function randInt(min, max) {
-      return Math.floor(Math.random() * (max - min + 1)) + min;
-    }
-
-    function generateQuestion(qIdx) {
-      const types = ["bounded", "leftInf", "rightInf"];
-      const type = types[randInt(0, 2)];
-      let a = randInt(-7, 2);
-      let b = randInt(a + 1, 7);
-      const incA = Math.random() < 0.5;
-      const incB = Math.random() < 0.5;
-
-      const target = { type, a, b, incA, incB };
-      const good = formatInterval(target);
-
-      // Distracteurs ciblés (erreurs classiques d'orientation de crochets / inégalités)
-      const distractors = [
-        formatInterval({ type, a, b, incA: !incA, incB }),
-        formatInterval({ type, a, b, incA, incB: !incB }),
-        formatInterval({ type, a, b, incA: !incA, incB: !incB })
-      ];
-
-      // Mode 0 : Inégalité -> Crochets ; Mode 1 : Crochets -> Inégalité ; Mode 2 : Droite -> Crochets
-      const mode = qIdx % 3;
-      let prompt = "";
-      let stimulus = "";
-      let isSvg = false;
-      let correctAnswer = "";
-      let choices = [];
-
-      if (mode === 0) {
-        prompt = "Quelle notation par crochets correspond à l'inégalité suivante ?";
-        stimulus = good.inequality;
-        correctAnswer = good.brackets;
-        choices = [good.brackets, ...distractors.map((d) => d.brackets)];
-      } else if (mode === 1) {
-        prompt = "Quelle inégalité correspond à l'intervalle suivant ?";
-        stimulus = good.brackets;
-        correctAnswer = good.inequality;
-        choices = [good.inequality, ...distractors.map((d) => d.inequality)];
-      } else {
-        prompt = "Quel intervalle est représenté sur cette droite graduée ?";
-        isSvg = true;
-        correctAnswer = good.brackets;
-        choices = [good.brackets, ...distractors.map((d) => d.brackets)];
-      }
-
-      // Dédoublonnage sécurisé
-      choices = [...new Set(choices)];
-      while (choices.length < 4) {
-        const alt = formatInterval({ type: "bounded", a: randInt(-6, 0), b: randInt(1, 6), incA: true, incB: false });
-        const val = mode === 1 ? alt.inequality : alt.brackets;
-        if (!choices.includes(val)) choices.push(val);
-      }
-
-      // Mélange
-      choices.sort(() => Math.random() - 0.5);
-
-      return { prompt, stimulus, isSvg, target, correctAnswer, choices };
-    }
-
-    function startQuiz() {
-      quizState.questions = Array.from({ length: TOTAL_QUESTIONS }, (_, i) => generateQuestion(i));
-      quizState.index = 0;
-      quizState.score = 0;
-      quizState.startTime = Date.now();
-      quizState.answered = false;
-
-      document.getElementById("quizContainer").style.display = "flex";
-      document.getElementById("quizSummary").style.display = "none";
-      document.getElementById("liveScore").textContent = "0";
-
-      const pillsEl = document.getElementById("progressPills");
-      pillsEl.innerHTML = "";
-      for (let i = 0; i < TOTAL_QUESTIONS; i++) {
-        const pill = document.createElement("div");
-        pill.className = "pill" + (i === 0 ? " current" : "");
-        pill.id = `pill-${i}`;
-        pillsEl.appendChild(pill);
-      }
-
-      renderQuestion();
-    }
-
-    function renderQuestion() {
-      quizState.answered = false;
-      const q = quizState.questions[quizState.index];
-      document.getElementById("qCounter").textContent = `Question ${quizState.index + 1} / ${TOTAL_QUESTIONS}`;
-      document.getElementById("qPrompt").textContent = q.prompt;
-      document.getElementById("qFeedback").textContent = "";
-      document.getElementById("btnNext").style.display = "none";
-
-      const visualEl = document.getElementById("qVisual");
-      visualEl.innerHTML = "";
-      if (q.isSvg) {
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("viewBox", "0 0 920 110");
-        svg.style.width = "760px";
-        svg.style.height = "100px";
-        visualEl.appendChild(svg);
-        drawIntervalOnSvg(svg, q.target, "#1d4ed8", 58);
-      } else {
-        const div = document.createElement("div");
-        div.className = "question-stimulus";
-        div.textContent = q.stimulus;
-        visualEl.appendChild(div);
-      }
-
-      const optsEl = document.getElementById("qOptions");
-      optsEl.innerHTML = "";
-      q.choices.forEach((choice) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "option-btn";
-        btn.textContent = choice;
-        btn.addEventListener("click", () => handleAnswer(btn, choice));
-        optsEl.appendChild(btn);
-      });
-    }
-
-    function handleAnswer(clickedBtn, chosenValue) {
-      if (quizState.answered) return;
-      quizState.answered = true;
-
-      const q = quizState.questions[quizState.index];
-      const isCorrect = chosenValue === q.correctAnswer;
-      const pill = document.getElementById(`pill-${quizState.index}`);
-      pill.classList.remove("current");
-
-      document.querySelectorAll(".option-btn").forEach((btn) => {
-        btn.disabled = true;
-        if (btn.textContent === q.correctAnswer) {
-          btn.classList.add("correct");
+    function populateAllSelects() {
+        // 1. Selects pour Intervalle
+        const intL = document.getElementById('ans-int-valL');
+        const intR = document.getElementById('ans-int-valR');
+        intL.innerHTML = '<option value="−∞">−∞</option>';
+        intR.innerHTML = '';
+        for (let i = -8; i <= 8; i++) {
+            intL.innerHTML += `<option value="${i}">${i}</option>`;
+            intR.innerHTML += `<option value="${i}">${i}</option>`;
         }
-      });
+        intR.innerHTML += '<option value="+∞">+∞</option>';
 
-      const fb = document.getElementById("qFeedback");
-      if (isCorrect) {
-        quizState.score++;
-        document.getElementById("liveScore").textContent = quizState.score;
-        pill.classList.add("ok");
-        fb.style.color = "var(--success)";
-        fb.textContent = "Exact !";
-      } else {
-        clickedBtn.classList.add("wrong");
-        pill.classList.add("ko");
-        fb.style.color = "var(--error)";
-        fb.textContent = `Incorrect — la bonne réponse était : ${q.correctAnswer}`;
-      }
+        // 2. Selects pour Inégalité (avec −∞ et +∞ en pièges pédagogiques)
+        const ineqL = document.getElementById('ans-ineq-valL');
+        const ineqR = document.getElementById('ans-ineq-valR');
+        const ineqS = document.getElementById('ans-ineq-valSingle');
+        ineqL.innerHTML = '<option value="−∞">−∞</option>';
+        ineqR.innerHTML = '';
+        ineqS.innerHTML = '';
+        for (let i = -8; i <= 8; i++) {
+            ineqL.innerHTML += `<option value="${i}">${i}</option>`;
+            ineqR.innerHTML += `<option value="${i}">${i}</option>`;
+            ineqS.innerHTML += `<option value="${i}">${i}</option>`;
+        }
+        ineqR.innerHTML += '<option value="+∞">+∞</option>';
 
-      const btnNext = document.getElementById("btnNext");
-      btnNext.textContent = quizState.index === TOTAL_QUESTIONS - 1 ? "Voir mon bilan →" : "Question suivante →";
-      btnNext.style.display = "inline-block";
+        // 3. Selects pour Phrase en français
+        const phrL = document.getElementById('ans-phr-valL');
+        const phrR = document.getElementById('ans-phr-valR');
+        const phrS = document.getElementById('ans-phr-valSingle');
+        phrL.innerHTML = ''; phrR.innerHTML = ''; phrS.innerHTML = '';
+        for (let i = -8; i <= 8; i++) {
+            phrL.innerHTML += `<option value="${i}">${i}</option>`;
+            phrR.innerHTML += `<option value="${i}">${i}</option>`;
+            phrS.innerHTML += `<option value="${i}">${i}</option>`;
+        }
     }
 
-    document.getElementById("btnNext").addEventListener("click", () => {
-      quizState.index++;
-      if (quizState.index < TOTAL_QUESTIONS) {
-        document.getElementById(`pill-${quizState.index}`).classList.add("current");
-        renderQuestion();
-      } else {
-        finishQuiz();
-      }
-    });
+    function selectTrainingMode(mode) {
+        quizState.mode = mode;
+        quizState.score = 0;
+        quizState.total = 0;
+        quizState.questionIndex = 0;
+        quizState.startTime = Date.now();
+        quizState.history = [];
 
-    function finishQuiz() {
-      const durationSec = Math.max(1, Math.round((Date.now() - quizState.startTime) / 1000));
-      const scorePercent = Math.round((quizState.score / TOTAL_QUESTIONS) * 100);
+        ['to_interval', 'to_axis', 'to_ineq', 'final_test'].forEach(m => {
+            document.getElementById('sub-' + m).classList.toggle('active', m === mode);
+        });
 
-      document.getElementById("quizContainer").style.display = "none";
-      document.getElementById("quizSummary").style.display = "flex";
-      document.getElementById("finalScoreText").textContent = `${scorePercent} %`;
-      document.getElementById("finalDetailText").textContent =
-        `${quizState.score} bonnes réponses sur ${TOTAL_QUESTIONS} en ${durationSec} secondes.`;
+        document.getElementById('quiz-summary-card').classList.add('hidden');
+        document.getElementById('quiz-active-card').classList.remove('hidden');
 
-      sendProgressToPortal(scorePercent, durationSec, {
-        bonnes_reponses: quizState.score,
-        total_questions: TOTAL_QUESTIONS
-      });
+        const titles = {
+            'to_interval': "Type 1 : Écrire l'intervalle à partir des autres formes",
+            'to_axis': "Type 2 : Tracer la droite graduée à partir des autres formes",
+            'to_ineq': "Type 3 : Écrire l'inégalité ou l'encadrement à partir des autres formes",
+            'final_test': "🏆 Test Final : Passer de n'importe quelle écriture à une autre (10 questions)"
+        };
+        document.getElementById('quiz-title').textContent = titles[mode];
+        document.getElementById('quiz-progress-badge').classList.toggle('hidden', mode !== 'final_test');
+
+        generateNewQuestion();
     }
 
-    document.getElementById("btnRestart").addEventListener("click", startQuiz);
-  </script>
+    function setIneqStructure(struct) {
+        quizState.ineqStructure = struct;
+        document.getElementById('pill-double').classList.toggle('active', struct === 'double');
+        document.getElementById('pill-single').classList.toggle('active', struct === 'single');
+        document.getElementById('ineq-double-box').classList.toggle('hidden', struct !== 'double');
+        document.getElementById('ineq-single-box').classList.toggle('hidden', struct !== 'single');
+    }
+
+    function setPhraseStructure(struct) {
+        quizState.phraseStructure = struct;
+        document.getElementById('pill-phr-double').classList.toggle('active', struct === 'double');
+        document.getElementById('pill-phr-single').classList.toggle('active', struct === 'single');
+        document.getElementById('phrase-double-box').classList.toggle('hidden', struct !== 'double');
+        document.getElementById('phrase-single-box').classList.toggle('hidden', struct !== 'single');
+    }
+
+    // Contrôles de la droite graduée de réponse (Type 2 & Test Final)
+    function syncAnswerAxisBounds(changed) {
+        let a = parseInt(document.getElementById('ans-ax-valA').value, 10);
+        let b = parseInt(document.getElementById('ans-ax-valB').value, 10);
+        if (a >= b) {
+            if (changed === 'a') { b = Math.min(8, a + 1); if (a >= b) a = b - 1; }
+            else { a = Math.max(-8, b - 1); if (b <= a) b = a + 1; }
+            document.getElementById('ans-ax-valA').value = a;
+            document.getElementById('ans-ax-valB').value = b;
+        }
+        quizState.ansAxis.a = a;
+        quizState.ansAxis.b = b;
+        updateAnswerAxis();
+    }
+
+    function setAnswerAxisBracket(side, br) {
+        if (side === 'left' && !quizState.ansAxis.leftInf) quizState.ansAxis.leftBr = br;
+        if (side === 'right' && !quizState.ansAxis.rightInf) quizState.ansAxis.rightBr = br;
+        updateAnswerAxis();
+    }
+
+    function updateAnswerAxis() {
+        const ax = quizState.ansAxis;
+        ax.leftInf = document.getElementById('ans-ax-infL').checked;
+        ax.rightInf = document.getElementById('ans-ax-infR').checked;
+        if (ax.leftInf) ax.leftBr = ']';
+        if (ax.rightInf) ax.rightBr = '[';
+
+        document.getElementById('ans-ax-labelA').textContent = ax.a;
+        document.getElementById('ans-ax-labelB').textContent = ax.b;
+
+        document.getElementById('ans-ax-valA').disabled = ax.leftInf;
+        document.getElementById('ans-ax-brL-closed').disabled = ax.leftInf;
+        document.getElementById('ans-ax-brL-open').disabled = ax.leftInf;
+
+        document.getElementById('ans-ax-valB').disabled = ax.rightInf;
+        document.getElementById('ans-ax-brR-closed').disabled = ax.rightInf;
+        document.getElementById('ans-ax-brR-open').disabled = ax.rightInf;
+
+        document.getElementById('ans-ax-brL-closed').classList.toggle('active', ax.leftBr === '[');
+        document.getElementById('ans-ax-brL-open').classList.toggle('active', ax.leftBr === ']');
+        document.getElementById('ans-ax-brR-closed').classList.toggle('active', ax.rightBr === ']');
+        document.getElementById('ans-ax-brR-open').classList.toggle('active', ax.rightBr === '[');
+
+        drawAxis('ansAxisCanvas', ax);
+    }
+
+    function generateNewQuestion() {
+        quizState.answered = false;
+        document.getElementById('btn-validate').disabled = false;
+        document.getElementById('quiz-feedback').style.display = 'none';
+
+        if (quizState.mode === 'final_test') {
+            document.getElementById('quiz-progress-badge').textContent = `Question ${quizState.questionIndex + 1} / ${quizState.maxQuestions}`;
+            document.getElementById('btn-next').textContent = (quizState.questionIndex + 1 === quizState.maxQuestions) ? 'Voir le bilan final 🏆' : 'Question suivante ➔';
+        } else {
+            document.getElementById('btn-next').textContent = 'Question suivante ➔';
+        }
+        document.getElementById('quiz-score-badge').textContent = `Score : ${quizState.score} / ${quizState.total}`;
+
+        // Tirage aléatoire de l'intervalle
+        const kindPool = ['bounded', 'bounded', 'leftInf', 'rightInf'];
+        const kind = kindPool[Math.floor(Math.random() * kindPool.length)];
+        let a = Math.floor(Math.random() * 11) - 7; // -7 à 3
+        let b = a + Math.floor(Math.random() * 5) + 1; // > a, max 8
+        let leftInf = (kind === 'leftInf');
+        let rightInf = (kind === 'rightInf');
+        let leftBr = leftInf ? ']' : (Math.random() < 0.5 ? '[' : ']');
+        let rightBr = rightInf ? '[' : (Math.random() < 0.5 ? ']' : '[');
+
+        // Choix du registre cible et du registre source
+        const allForms = ['interval', 'axis', 'ineq', 'phrase'];
+        let targetType = 'interval';
+        if (quizState.mode === 'to_interval') targetType = 'interval';
+        else if (quizState.mode === 'to_axis') targetType = 'axis';
+        else if (quizState.mode === 'to_ineq') targetType = 'ineq';
+        else if (quizState.mode === 'final_test') {
+            targetType = allForms[Math.floor(Math.random() * allForms.length)];
+        }
+
+        const possibleSources = allForms.filter(f => f !== targetType);
+        const sourceType = possibleSources[Math.floor(Math.random() * possibleSources.length)];
+
+        quizState.currentQuestion = { a, b, leftInf, rightInf, leftBr, rightBr, sourceType, targetType };
+
+        // Affichage de la consigne et du registre source
+        renderPrompt(quizState.currentQuestion);
+
+        // Affichage du panneau de réponse correspondant à targetType
+        ['interval', 'axis', 'ineq', 'phrase'].forEach(t => {
+            document.getElementById('target-' + t).classList.toggle('hidden', t !== targetType);
+        });
+
+        // Réinitialisation des champs de réponse
+        resetAnswerInputs();
+    }
+
+    function renderPrompt(q) {
+        const targetNames = {
+            'interval': "la notation en intervalle",
+            'axis': "la représentation sur la droite graduée",
+            'ineq': "l'inégalité ou l'encadrement",
+            'phrase': "la description en français"
+        };
+        const promptText = document.getElementById('quiz-prompt-text');
+        const promptCanvas = document.getElementById('quizPromptCanvas');
+
+        let headerInstruction = `<div style="font-size:0.95rem; color:#475569; margin-bottom:6px;">Traduire cet ensemble vers <strong>${targetNames[q.targetType]}</strong> :</div>`;
+
+        if (q.sourceType === 'interval') {
+            promptCanvas.classList.add('hidden');
+            promptText.innerHTML = `${headerInstruction}<div class="math-expr" style="font-size:1.55rem;"><span class="math-var">x</span> ∈ ${getIntervalString(q)}</div>`;
+        } else if (q.sourceType === 'ineq') {
+            promptCanvas.classList.add('hidden');
+            promptText.innerHTML = `${headerInstruction}<div class="math-expr" style="font-size:1.55rem;">${getInequalityString(q).replace('x', '<span class="math-var">x</span>')}</div>`;
+        } else if (q.sourceType === 'phrase') {
+            promptCanvas.classList.add('hidden');
+            promptText.innerHTML = `${headerInstruction}<div style="font-size:1.2rem;">${getPhraseHTML(q)}</div>`;
+        } else if (q.sourceType === 'axis') {
+            promptText.innerHTML = `${headerInstruction}<div>Ensemble représenté sur la droite graduée ci-dessous :</div>`;
+            promptCanvas.classList.remove('hidden');
+            drawAxis('quizPromptCanvas', q);
+        }
+    }
+
+    function resetAnswerInputs() {
+        // Cible Intervalle
+        document.getElementById('ans-int-brL').value = '[';
+        document.getElementById('ans-int-valL').value = '-2';
+        document.getElementById('ans-int-valR').value = '3';
+        document.getElementById('ans-int-brR').value = ']';
+
+        // Cible Droite graduée
+        document.getElementById('ans-ax-infL').checked = false;
+        document.getElementById('ans-ax-infR').checked = false;
+        document.getElementById('ans-ax-valA').value = -2;
+        document.getElementById('ans-ax-valB').value = 3;
+        quizState.ansAxis = { a: -2, b: 3, leftInf: false, rightInf: false, leftBr: '[', rightBr: ']' };
+        updateAnswerAxis();
+
+        // Cible Inégalité
+        setIneqStructure('double');
+        document.getElementById('ans-ineq-valL').value = '-2';
+        document.getElementById('ans-ineq-opL').value = '≤';
+        document.getElementById('ans-ineq-opR').value = '≤';
+        document.getElementById('ans-ineq-valR').value = '3';
+        document.getElementById('ans-ineq-opSingle').value = '≥';
+        document.getElementById('ans-ineq-valSingle').value = '0';
+
+        // Cible Phrase
+        setPhraseStructure('double');
+        document.getElementById('ans-phr-valL').value = '-2';
+        document.getElementById('ans-phr-opL').value = '≥';
+        document.getElementById('ans-phr-opR').value = '≤';
+        document.getElementById('ans-phr-valR').value = '3';
+        document.getElementById('ans-phr-opSingle').value = '≥';
+        document.getElementById('ans-phr-valSingle').value = '0';
+    }
+
+    function validateQuizAnswer() {
+        if (quizState.answered || !quizState.currentQuestion) return;
+        const q = quizState.currentQuestion;
+        let isCorrect = false;
+        let userSummaryStr = '';
+        let expectedSummaryStr = '';
+        let hint = '';
+
+        const expL = q.leftInf ? '−∞' : q.a.toString();
+        const expR = q.rightInf ? '+∞' : q.b.toString();
+        const lInc = q.leftBr === '[';
+        const rInc = q.rightBr === ']';
+
+        // 1. Validation Cible = INTERVALLE
+        if (q.targetType === 'interval') {
+            const uBrL = document.getElementById('ans-int-brL').value;
+            const uValL = document.getElementById('ans-int-valL').value;
+            const uValR = document.getElementById('ans-int-valR').value;
+            const uBrR = document.getElementById('ans-int-brR').value;
+
+            userSummaryStr = `x ∈ ${uBrL}${uValL} ; ${uValR}${uBrR}`;
+            expectedSummaryStr = `x ∈ ${getIntervalString(q)}`;
+
+            isCorrect = (uBrL === q.leftBr && uValL === expL && uValR === expR && uBrR === q.rightBr);
+            if (!isCorrect) {
+                if ((uValL === '−∞' && uBrL === '[') || (uValR === '+∞' && uBrR === ']')) {
+                    hint = "Rappel : L'infini n'est pas un nombre, le crochet en −∞ ou +∞ est toujours ouvert !";
+                } else if (uValL === expL && uValR === expR) {
+                    hint = "Les bornes sont bonnes, mais vérifie le sens des crochets (fermé si la borne est incluse, ouvert si elle est exclue).";
+                } else {
+                    hint = "Vérifie les bornes choisies (toujours écrites par ordre croissant de gauche à droite).";
+                }
+            }
+        }
+
+        // 2. Validation Cible = DROITE GRADUÉE
+        else if (q.targetType === 'axis') {
+            const ax = quizState.ansAxis;
+            userSummaryStr = `Axe correspondant à ${getIntervalString(ax)}`;
+            expectedSummaryStr = `Axe correspondant à ${getIntervalString(q)}`;
+
+            const sameLeft = q.leftInf ? ax.leftInf : (!ax.leftInf && ax.a === q.a && ax.leftBr === q.leftBr);
+            const sameRight = q.rightInf ? ax.rightInf : (!ax.rightInf && ax.b === q.b && ax.rightBr === q.rightBr);
+            isCorrect = sameLeft && sameRight;
+
+            if (!isCorrect) {
+                if ((q.leftInf !== ax.leftInf) || (q.rightInf !== ax.rightInf)) {
+                    hint = "Attention : vérifie si l'intervalle est limité des deux côtés ou s'il se prolonge vers −∞ ou +∞.";
+                } else {
+                    hint = "Vérifie la position exacte des bornes et l'orientation des crochets sur l'axe.";
+                }
+            }
+        }
+
+        // 3. Validation Cible = INÉGALITÉ / ENCADREMENT
+        else if (q.targetType === 'ineq') {
+            expectedSummaryStr = getInequalityString(q);
+            const isBounded = !q.leftInf && !q.rightInf;
+
+            if (quizState.ineqStructure === 'double') {
+                const uValL = document.getElementById('ans-ineq-valL').value;
+                const uOpL = document.getElementById('ans-ineq-opL').value;
+                const uOpR = document.getElementById('ans-ineq-opR').value;
+                const uValR = document.getElementById('ans-ineq-valR').value;
+                userSummaryStr = `${uValL} ${uOpL} x ${uOpR} ${uValR}`;
+
+                const expOpL = lInc ? '≤' : '<';
+                const expOpR = rInc ? '≤' : '<';
+                isCorrect = isBounded && (uValL === q.a.toString() && uValR === q.b.toString() && uOpL === expOpL && uOpR === expOpR);
+
+                if (!isCorrect) {
+                    if (uValL === '−∞' || uValR === '+∞') {
+                        hint = "Attention : −∞ et +∞ ne sont pas des nombres, on ne les écrit jamais dans un encadrement ! Choisis « Inégalité simple ».";
+                    } else if (!isBounded) {
+                        hint = "Cet intervalle n'a qu'une seule borne : il faut utiliser une « Inégalité simple » et non un encadrement.";
+                    } else {
+                        hint = "Vérifie la correspondance entre le sens des crochets et les symboles < (strict, crochet ouvert) ou ≤ (large, crochet fermé).";
+                    }
+                }
+            } else {
+                const uOp = document.getElementById('ans-ineq-opSingle').value;
+                const uVal = document.getElementById('ans-ineq-valSingle').value;
+                userSummaryStr = `x ${uOp} ${uVal}`;
+
+                if (q.leftInf && !q.rightInf) {
+                    const expOp = rInc ? '≤' : '<';
+                    isCorrect = (uOp === expOp && uVal === q.b.toString());
+                } else if (q.rightInf && !q.leftInf) {
+                    const expOp = lInc ? '≥' : '>';
+                    isCorrect = (uOp === expOp && uVal === q.a.toString());
+                } else {
+                    isCorrect = false;
+                    hint = "Cet intervalle possède deux bornes : utilise un « Encadrement entre deux bornes ».";
+                }
+                if (!isCorrect && !hint) {
+                    hint = "Vérifie le sens de l'inégalité (> ou <) ainsi que le caractère strict ou large selon le crochet.";
+                }
+            }
+        }
+
+        // 4. Validation Cible = PHRASE EN FRANÇAIS
+        else if (q.targetType === 'phrase') {
+            expectedSummaryStr = getPhraseHTML(q).replace(/<[^>]*>/g, '');
+            const isBounded = !q.leftInf && !q.rightInf;
+
+            if (quizState.phraseStructure === 'double') {
+                const uOpL = document.getElementById('ans-phr-opL').value;
+                const uValL = document.getElementById('ans-phr-valL').value;
+                const uOpR = document.getElementById('ans-phr-opR').value;
+                const uValR = document.getElementById('ans-phr-valR').value;
+                userSummaryStr = `x ${uOpL} ${uValL} et x ${uOpR} ${uValR} (en français)`;
+
+                const expOpL = lInc ? '≥' : '>';
+                const expOpR = rInc ? '≤' : '<';
+                isCorrect = isBounded && (uValL === q.a.toString() && uValR === q.b.toString() && uOpL === expOpL && uOpR === expOpR);
+            } else {
+                const uOp = document.getElementById('ans-phr-opSingle').value;
+                const uVal = document.getElementById('ans-phr-valSingle').value;
+                userSummaryStr = `x ${uOp} ${uVal} (en français)`;
+
+                if (q.leftInf && !q.rightInf) {
+                    isCorrect = (uOp === (rInc ? '≤' : '<') && uVal === q.b.toString());
+                } else if (q.rightInf && !q.leftInf) {
+                    isCorrect = (uOp === (lInc ? '≥' : '>') && uVal === q.a.toString());
+                }
+            }
+            if (!isCorrect) {
+                hint = "Vérifie si les bornes sont incluses (« ou égal à ») ou exclues (« strictement »).";
+            }
+        }
+
+        // Enregistrement du score et du bilan
+        quizState.answered = true;
+        quizState.total++;
+        if (isCorrect) quizState.score++;
+        document.getElementById('btn-validate').disabled = true;
+        document.getElementById('quiz-score-badge').textContent = `Score : ${quizState.score} / ${quizState.total}`;
+
+        // Sauvegarde dans l'historique pour le Test Final
+        let sourceDesc = '';
+        if (q.sourceType === 'interval') sourceDesc = `x ∈ ${getIntervalString(q)}`;
+        else if (q.sourceType === 'ineq') sourceDesc = getInequalityString(q);
+        else if (q.sourceType === 'axis') sourceDesc = `Droite graduée de ${getIntervalString(q)}`;
+        else sourceDesc = getPhraseHTML(q).replace(/<[^>]*>/g, '');
+
+        quizState.history.push({
+            num: quizState.questionIndex + 1,
+            prompt: sourceDesc,
+            userAns: userSummaryStr,
+            expectedAns: expectedSummaryStr,
+            ok: isCorrect
+        });
+
+        // Affichage du feedback
+        const fb = document.getElementById('quiz-feedback');
+        fb.style.display = 'block';
+        if (isCorrect) {
+            fb.style.background = 'var(--success-bg)';
+            fb.style.color = 'var(--success)';
+            fb.innerHTML = `✔ Bravo ! C'est exactement ça : <strong>${expectedSummaryStr}</strong>.`;
+        } else {
+            fb.style.background = 'var(--danger-bg)';
+            fb.style.color = 'var(--danger)';
+            fb.innerHTML = `✘ Ce n'est pas tout à fait ça. La réponse attendue était : <strong>${expectedSummaryStr}</strong>.<br>💡 <em>${hint}</em>`;
+        }
+    }
+
+    function nextQuizStep() {
+        if (quizState.mode === 'final_test') {
+            if (!quizState.answered) {
+                alert("Valide d'abord ta réponse avant de passer à la question suivante !");
+                return;
+            }
+            quizState.questionIndex++;
+            if (quizState.questionIndex >= quizState.maxQuestions) {
+                showFinalTestSummary();
+                return;
+            }
+        }
+        generateNewQuestion();
+    }
+
+    function showFinalTestSummary() {
+        document.getElementById('quiz-active-card').classList.add('hidden');
+        const sumCard = document.getElementById('quiz-summary-card');
+        sumCard.classList.remove('hidden');
+
+        const durationSec = Math.max(1, Math.round((Date.now() - quizState.startTime) / 1000));
+        const scorePercent = Math.round((quizState.score / quizState.maxQuestions) * 100);
+
+        document.getElementById('summary-title').textContent = `Bilan du Test Final : ${quizState.score} / ${quizState.maxQuestions} (${scorePercent} %)`;
+        const appr = document.getElementById('summary-appreciation');
+        if (quizState.score >= 9) appr.textContent = "🌟 Excellente maîtrise ! Tu sais passer d'une représentation à une autre sans aucune difficulté.";
+        else if (quizState.score >= 7) appr.textContent = "👍 Très bon travail ! Quelques petits détails sur les crochets ou les inégalités à consolider.";
+        else if (quizState.score >= 5) appr.textContent = "🙂 Ensemble encourageant. N'hésite pas à t'entraîner sur les modes spécifiques 1, 2 et 3.";
+        else appr.textContent = "💪 Reprends tranquillement le mode Explorateur pour bien observer le lien entre crochets et inégalités.";
+
+        // Envoi automatique au portail Supabase
+        sendScoreToPortal(scorePercent, durationSec, {
+            mode: 'test_final',
+            bonnes_reponses: quizState.score,
+            total_questions: quizState.maxQuestions
+        });
+
+        const tbody = document.getElementById('summary-tbody');
+        tbody.innerHTML = '';
+        quizState.history.forEach(item => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${item.num}</strong></td>
+                <td>${item.prompt}</td>
+                <td>${item.userAns}</td>
+                <td><strong>${item.expectedAns}</strong></td>
+                <td style="color:${item.ok ? 'var(--success)' : 'var(--danger)'}; font-weight:bold;">
+                    ${item.ok ? '✔ Correct' : '✘ Erreur'}
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Initialisation au chargement
+    populateAllSelects();
+    updateExplorer();
+</script>
 </body>
 </html>
