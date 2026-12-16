@@ -14,10 +14,9 @@
   <!-- Pyodide (Exécution Python dans le navigateur) -->
   <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 
-  <!-- Script de suivi du portail (ne bloque pas la page s'il est absent en test) -->
+  <!-- Configuration Supabase & Tracker du portail (ordre obligatoire) -->
   <script src="../../shared/config.js"></script>
   <script src="../../shared/tracker.js"></script>
- <!-- <script src="../../shared/tracker.js" defer onerror="console.info('Mode autonome : tracker.js non chargé')"></script>-->
 
   <style>
     :root {
@@ -177,6 +176,10 @@
 
     .sync-status.synced {
       color: #34d399;
+    }
+
+    .sync-status.error {
+      color: #f87171;
     }
 
     /* Zone principale scindée */
@@ -461,7 +464,7 @@
 
     <div class="student-zone">
       <button type="button" class="student-badge" id="student-btn" title="Cliquer pour saisir ou modifier votre code élève">
-        👤 <span id="student-display">Code élève : non défini</span>
+        👤 <span id="student-display">Code élève : ANONYME</span>
       </button>
       <span id="sync-status" class="sync-status"></span>
     </div>
@@ -719,10 +722,11 @@
     ];
 
     // =========================================================================
-    // 2. INTÉGRATION PORTAIL MATHS (CODE ÉLÈVE, LOCALSTORAGE & TRACKER.JS)
+    // 2. INTÉGRATION PORTAIL MATHS (MathTracker.envoyerScore + config.js)
     // =========================================================================
     const APP_ID = "ile-aux-nombres";
-    const APP_TITLE = "L'Île aux Nombres (Python)";
+    const PORTAL_CODE_KEY = "portail_maths_student_code";
+    const sessionStartTime = Date.now();
 
     let studentCode = resolveStudentCode();
     let state = loadState();
@@ -730,43 +734,22 @@
     let pyodide = null;
     let editor = null;
 
-    // Recherche du code élève dans l'URL (?code=... / ?eleve=... / ?student=...) ou dans le localStorage du portail
     function resolveStudentCode() {
+      if (window.MathTracker && typeof window.MathTracker.getCode === "function") {
+        return window.MathTracker.getCode();
+      }
       const params = new URLSearchParams(window.location.search);
-      const fromUrl = params.get("code") || params.get("eleve") || params.get("student") || params.get("id");
-      if (fromUrl && fromUrl.trim()) {
-        const clean = fromUrl.trim().toUpperCase();
-        saveStudentCodeToPortalStorage(clean);
+      const codeUrl = params.get("code");
+      if (codeUrl && codeUrl.trim() !== "") {
+        const clean = codeUrl.trim().toUpperCase();
+        localStorage.setItem(PORTAL_CODE_KEY, clean);
         return clean;
       }
-
-      const candidateKeys = [
-        "student_code",
-        "portail_student_code",
-        "math_portal_student",
-        "eleve_code",
-        "userCode"
-      ];
-      for (let i = 0; i < candidateKeys.length; i++) {
-        try {
-          const val = localStorage.getItem(candidateKeys[i]);
-          if (val && val.trim()) return val.trim().toUpperCase();
-        } catch (e) {}
-      }
-      return "";
-    }
-
-    function saveStudentCodeToPortalStorage(code) {
-      const keys = ["student_code", "portail_student_code", "eleve_code"];
-      for (let i = 0; i < keys.length; i++) {
-        try {
-          localStorage.setItem(keys[i], code);
-        } catch (e) {}
-      }
+      return localStorage.getItem(PORTAL_CODE_KEY) || "ANONYME";
     }
 
     function getStorageKey() {
-      return APP_ID + "_progress_" + (studentCode || "invite");
+      return APP_ID + "_progress_" + studentCode;
     }
 
     function loadState() {
@@ -788,89 +771,53 @@
     }
 
     function updateStudentHeaderUI() {
-      const displayEl = document.getElementById("student-display");
-      displayEl.textContent = studentCode ? ("Code élève : " + studentCode) : "Code élève : non défini";
+      document.getElementById("student-display").textContent = "Code élève : " + studentCode;
     }
 
     function promptStudentCode() {
+      const current = studentCode === "ANONYME" ? "" : studentCode;
       const entered = window.prompt(
-        "Entrez votre code élève anonyme du portail (ex. 2D14) pour enregistrer votre progression :",
-        studentCode
+        "Entrez votre code élève du portail (ex. 2D-101) pour enregistrer votre progression :",
+        current
       );
-      if (entered !== null) {
-        studentCode = entered.trim().toUpperCase();
-        if (studentCode) {
-          saveStudentCodeToPortalStorage(studentCode);
-        }
-        state = loadState();
-        currentMissionIndex = Math.min(state.unlockedCount - 1, MISSIONS.length - 1);
-        updateStudentHeaderUI();
-        renderStepper();
-        loadMission(currentMissionIndex);
-        if (state.completed.length > 0) {
-          notifyTracker(state.completed[state.completed.length - 1]);
-        }
+      if (entered !== null && entered.trim() !== "") {
+        const clean = entered.trim().toUpperCase();
+        localStorage.setItem(PORTAL_CODE_KEY, clean);
+        // Recharge la page avec ?code=... pour que tracker.js mette à jour sa variable interne currentCode
+        const url = new URL(window.location.href);
+        url.searchParams.set("code", clean);
+        window.location.href = url.toString();
       }
     }
 
-    // Envoi universel compatible avec toutes les signatures de tracker.js du portail
     async function notifyTracker(missionId) {
       const syncEl = document.getElementById("sync-status");
       const completedCount = state.completed.length;
       const totalMissions = MISSIONS.length;
       const score = Math.round((completedCount / totalMissions) * 100);
-      const isAllDone = completedCount === totalMissions;
+      const durationSec = Math.round((Date.now() - sessionStartTime) / 1000);
 
-      const payload = {
-        app_id: APP_ID,
-        app: APP_ID,
-        module: APP_ID,
-        title: APP_TITLE,
-        student_code: studentCode || "ANONYME",
-        code: studentCode || "ANONYME",
-        mission: missionId,
-        step: completedCount,
-        total_steps: totalMissions,
-        score: score,
-        completed: isAllDone,
-        details: {
-          completed_missions: state.completed
-        }
+      const details = {
+        derniere_mission: missionId,
+        missions_validees: state.completed,
+        progression: completedCount + "/" + totalMissions
       };
 
-      let sent = false;
-      try {
-        if (window.MathTracker) {
-          if (typeof window.MathTracker.saveProgress === "function") {
-            await window.MathTracker.saveProgress(payload);
-            sent = true;
-          } else if (typeof window.MathTracker.save === "function") {
-            await window.MathTracker.save(APP_ID, score, payload);
-            sent = true;
-          } else if (typeof window.MathTracker.record === "function") {
-            await window.MathTracker.record(payload);
-            sent = true;
-          }
-        } else if (typeof window.saveProgress === "function") {
-          await window.saveProgress(payload);
-          sent = true;
-        } else if (typeof window.saveScore === "function") {
-          await window.saveScore(APP_ID, score, payload);
-          sent = true;
-        } else if (typeof window.trackProgress === "function") {
-          await window.trackProgress(APP_ID, score, payload);
-          sent = true;
-        }
-      } catch (err) {
-        console.warn("Erreur de synchronisation tracker.js :", err);
-      }
+      if (window.MathTracker && typeof window.MathTracker.envoyerScore === "function") {
+        syncEl.textContent = "⏳ Envoi...";
+        syncEl.className = "sync-status";
 
-      if (sent) {
-        syncEl.textContent = "☁️ Enregistré (" + score + " %)";
-        syncEl.classList.add("synced");
+        const res = await window.MathTracker.envoyerScore(APP_ID, score, durationSec, details);
+        if (res && res.ok) {
+          syncEl.textContent = "☁️ Enregistré (" + score + " %)";
+          syncEl.className = "sync-status synced";
+        } else {
+          syncEl.textContent = "⚠️ Erreur Supabase (" + (res && res.error ? res.error : "inconnue") + ")";
+          syncEl.className = "sync-status error";
+        }
       } else {
         syncEl.textContent = "💾 Sauvegardé localement (" + score + " %)";
-        syncEl.classList.remove("synced");
+        syncEl.className = "sync-status";
       }
     }
 
@@ -1075,7 +1022,7 @@
             }
             saveState();
             renderStepper();
-            notifyTracker(mission.id);
+            await notifyTracker(mission.id);
           }
           showFeedback(verdict.ok, verdict.msg);
         }
@@ -1100,4 +1047,3 @@
   </script>
 </body>
 </html>
-
