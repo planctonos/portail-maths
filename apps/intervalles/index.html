@@ -74,6 +74,7 @@
             border-radius: 10px;
             font-size: 0.88rem;
             font-weight: 600;
+            cursor: pointer;
             transition: all 0.2s;
             backdrop-filter: blur(4px);
         }
@@ -429,7 +430,7 @@
 <div class="container">
     <header>
         <div class="header-left">
-            <a href="../../index.html" class="btn-portal">← Portail</a>
+            <button type="button" class="btn-portal" id="btn-portal-back" onclick="returnToPortal()">← Portail</button>
             <h1>Les Intervalles — Exploration & Entraînement</h1>
         </div>
         <div class="header-right">
@@ -729,12 +730,35 @@
 </div>
 
 <script>
-    // ==================== CONNEXION PORTAIL & TRACKER SUPABASE ====================
+    // ==================== CONNEXION PORTAIL, IFRAME & TRACKER SUPABASE ====================
     const APP_ID = 'intervalles';
 
+    // Masque le bouton "← Portail" si l'app est ouverte dans l'iframe du portail
+    if (window.self !== window.top) {
+        document.getElementById('btn-portal-back').style.display = 'none';
+    }
+
+    function returnToPortal() {
+        if (window.self !== window.top) {
+            window.top.location.href = '../../index.html';
+        } else {
+            window.location.href = '../../index.html';
+        }
+    }
+
     function initStudentBadge() {
-        const params = new URLSearchParams(window.location.search);
-        const urlCode = params.get('eleve') || params.get('code');
+        let urlCode = null;
+        try {
+            const params = new URLSearchParams(window.location.search);
+            urlCode = params.get('eleve') || params.get('code');
+            if (!urlCode && window.parent && window.parent !== window) {
+                const parentParams = new URLSearchParams(window.parent.location.search);
+                urlCode = parentParams.get('eleve') || parentParams.get('code');
+            }
+        } catch (e) {
+            // Ignore si restriction cross-origin
+        }
+
         if (urlCode) {
             localStorage.setItem('math_student_code', urlCode.trim().toUpperCase());
         }
@@ -749,6 +773,7 @@
 
     function sendScoreToPortal(scorePercent, durationSec, detailsObj) {
         const banner = document.getElementById('tracker-status');
+
         if (window.MathTracker && typeof window.MathTracker.envoyerScore === 'function') {
             window.MathTracker.envoyerScore(APP_ID, scorePercent, durationSec, detailsObj)
                 .then(() => {
@@ -763,6 +788,16 @@
                 });
         } else {
             banner.textContent = 'ℹ Mode autonome (script tracker.js non chargé).';
+        }
+
+        // Notification de la fenêtre parente (iframe) pour mise à jour immédiate de l'interface portail
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+                type: 'MATH_PORTAL_SCORE',
+                appId: APP_ID,
+                score: scorePercent,
+                durationSec: durationSec
+            }, '*');
         }
     }
 
