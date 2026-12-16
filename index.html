@@ -106,6 +106,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
+      cursor: pointer;
     }
 
     .brand-logo {
@@ -466,10 +467,10 @@
       transition: width 0.4s ease;
     }
 
-    /* Grille des étapes du parcours */
+    /* Grille des applications / étapes */
     .path-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
       gap: 16px;
       padding-left: 8px;
     }
@@ -485,6 +486,10 @@
       gap: 12px;
       transition: all 0.2s ease;
       position: relative;
+    }
+
+    .app-card.clickable-card {
+      cursor: pointer;
     }
 
     .app-card:not(.locked):hover {
@@ -525,6 +530,12 @@
       color: var(--text-muted);
     }
 
+    .badge-levels {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: rgba(37, 99, 235, 0.25);
+    }
+
     .badge-new {
       background: #dcfce7;
       color: #15803d;
@@ -538,14 +549,16 @@
     }
 
     .medal-badge {
-      font-size: 1.45rem;
+      font-size: 1.35rem;
       line-height: 1;
       flex-shrink: 0;
+      display: flex;
+      gap: 2px;
     }
 
     .app-title {
       margin: 6px 0 4px;
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 800;
     }
 
@@ -554,6 +567,56 @@
       font-size: 0.84rem;
       color: var(--text-muted);
       line-height: 1.45;
+    }
+
+    /* Barre de progression interne pour une application multi-niveaux */
+    .group-progress-wrap {
+      margin-top: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .group-progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .group-bar-bg {
+      height: 7px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .group-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #2563eb);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Pastilles de détails pédagogiques remontés par l'application */
+    .details-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .detail-chip {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(37, 99, 235, 0.16);
     }
 
     .app-meta {
@@ -607,6 +670,80 @@
       background: var(--border);
       color: var(--text-muted);
       cursor: not-allowed;
+    }
+
+    /* Vue détaillée d'une application (quand l'élève clique pour travailler cette application) */
+    .app-detail-view {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .detail-nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+    }
+
+    .detail-hero h2 {
+      margin: 0 0 6px;
+      font-size: 1.3rem;
+      font-weight: 800;
+    }
+
+    .detail-hero p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      max-width: 680px;
+      line-height: 1.5;
+    }
+
+    .detail-stats-box {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 14px;
+    }
+
+    .detail-stat-item {
+      text-align: center;
+    }
+
+    .detail-stat-item strong {
+      display: block;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .detail-stat-item span {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
     }
 
     /* Modale de saisie du code élève */
@@ -735,7 +872,7 @@
   <!-- En-tête -->
   <header>
     <div class="header-inner">
-      <div class="brand">
+      <div class="brand" id="brand-home" title="Retourner à l'accueil du parcours">
         <div class="brand-logo">∑</div>
         <div>
           <h1>Portail Maths</h1>
@@ -802,7 +939,7 @@
     </section>
 
     <!-- Onglets de niveaux et filtres -->
-    <section class="toolbar">
+    <section class="toolbar" id="main-toolbar">
       <div class="level-tabs" id="level-tabs"></div>
 
       <div class="filters-group">
@@ -822,7 +959,7 @@
       </div>
     </section>
 
-    <!-- Carte de parcours dynamique -->
+    <!-- Carte de parcours dynamique (ou détail de l'application sélectionnée) -->
     <section id="path-container">
       <div class="empty-state">Chargement du parcours...</div>
     </section>
@@ -860,7 +997,7 @@
   <div class="iframe-modal" id="iframe-modal">
     <div class="iframe-bar">
       <div style="display: flex; align-items: center; gap: 10px;">
-        <button class="btn" id="btn-close-iframe">← Retour au parcours</button>
+        <button class="btn" id="btn-close-iframe">← Retour</button>
         <strong id="iframe-title">Application</strong>
       </div>
       <div class="student-badge">
@@ -893,6 +1030,13 @@
         { id: "2nde-algebre", niveau: "2nde", titre: "Équations et calcul littéral", ordre: 2, couleur: "#0d9488", icone: "scale" },
         { id: "1ere-trigo", niveau: "1ere-spe", titre: "Trigonométrie", ordre: 1, couleur: "#db2777", icone: "compass" }
       ],
+      groupes: {
+        "trigo-master": {
+          titre: "Trigo Master — Cercle trigonométrique",
+          description: "Maîtrise progressivement le cercle trigonométrique : placement des radians, valeurs remarquables, angles associés et défis chronométrés.",
+          icone: "🧭"
+        }
+      },
       apps: [
         {
           id: "2nde-intervalles",
@@ -914,25 +1058,110 @@
           datePublication: "2026-12-13"
         },
         {
-          id: "1ere-trigo-cercle",
-          titre: "Cercle trigonométrique (Trigo Master)",
-          description: "Placer les angles remarquables en radians et lire cosinus et sinus.",
+          id: "trigo-1-angles",
+          groupe: "trigo-master",
+          titre: "1. Angles & Radians",
+          description: "Placer les angles remarquables en radians sur le cercle trigonométrique.",
+          chapitre: "1ere-trigo",
+          niveaux: ["2nde", "1ere-spe"],
+          type: "automatisme",
+          motsCles: ["radians", "cercle", "angles"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game1",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 1,
+          difficulte: 1,
+          dureeEstimeeMin: 5,
+          prerequis: [],
+          xp: 100,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
+        },
+        {
+          id: "trigo-2-valeurs",
+          groupe: "trigo-master",
+          titre: "2. Valeurs & Équations trigo",
+          description: "Connaître cosinus et sinus remarquables et résoudre des équations sur le cercle.",
           chapitre: "1ere-trigo",
           niveaux: ["1ere-spe"],
           type: "entrainement",
-          motsCles: ["radians", "cosinus", "sinus", "cercle"],
-          url: "https://lhmonettrigomaster.netlify.app/",
+          motsCles: ["cosinus", "sinus", "équations"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game2",
           modeOuverture: "nouvel_onglet",
           suiviActif: true,
+          ordre: 2,
           difficulte: 2,
-          dureeEstimeeMin: 10,
-          prerequis: [],
-          xp: 150,
-          seuilsPerso: { bronze: 60, argent: 80, or: 95 },
+          dureeEstimeeMin: 8,
+          prerequis: [
+            { appId: "trigo-1-angles", scoreMin: 75 }
+          ],
+          xp: 120,
+          seuilsPerso: null,
           statut: "actif",
-          datePublication: "2026-12-13"
+          datePublication: "2026-12-15"
+        },
+        {
+          id: "trigo-3-associes",
+          groupe: "trigo-master",
+          titre: "3. Angles associés",
+          description: "Maîtriser les formules de symétrie (π - x, π + x, π/2 - x...).",
+          chapitre: "1ere-trigo",
+          niveaux: ["1ere-spe"],
+          type: "entrainement",
+          motsCles: ["angles associés", "symétrie", "formules"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game3",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 3,
+          difficulte: 2,
+          dureeEstimeeMin: 8,
+          prerequis: [
+            { appId: "trigo-2-valeurs", scoreMin: 75 }
+          ],
+          xp: 120,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
+        },
+        {
+          id: "trigo-4-defi",
+          groupe: "trigo-master",
+          titre: "4. Sprint & Survie Trigo",
+          description: "Relever le défi chronométré de 90 secondes ou le mode survie sans erreur.",
+          chapitre: "1ere-trigo",
+          niveaux: ["1ere-spe"],
+          type: "defi",
+          motsCles: ["sprint", "défi", "rapidité"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game4",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 4,
+          difficulte: 3,
+          dureeEstimeeMin: 5,
+          prerequis: [
+            { appId: "trigo-2-valeurs", scoreMin: 75 }
+          ],
+          xp: 150,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
         }
       ]
+    };
+
+    // Métadonnées par défaut pour les regroupements automatiques connus
+    const BUILTIN_GROUPS = {
+      "trigo": {
+        titre: "Trigo Master — Cercle trigonométrique",
+        description: "Maîtrise progressivement le cercle trigonométrique : placement des radians, valeurs remarquables, angles associés et défis chronométrés.",
+        icone: "🧭"
+      },
+      "trigo-master": {
+        titre: "Trigo Master — Cercle trigonométrique",
+        description: "Maîtrise progressivement le cercle trigonométrique : placement des radians, valeurs remarquables, angles associés et défis chronométrés.",
+        icone: "🧭"
+      }
     };
 
     const THEMES = [
@@ -974,9 +1203,10 @@
       catalogue: null,
       studentCode: "",
       selectedLevel: "2nde",
+      selectedAppGroupId: null, // null = vue globale par chapitres, sinon ID du groupe d'application ouvert
       filterType: "tous",
       searchQuery: "",
-      bestScores: {},   // { appId: { bestScore, attempts, lastScore } }
+      bestScores: {},   // { appId: { bestScore, attempts, lastScore, lastDetails } }
       totalXp: 0,
       theme: localStorage.getItem(STORAGE_THEME_KEY) || "clair"
     };
@@ -1062,14 +1292,13 @@
       }
 
       try {
-        const url = `${cfg.SUPABASE_URL}/rest/v1/resultats?student_code=eq.${encodeURIComponent(state.studentCode)}&select=app_id,score,duration_sec,created_at&order=created_at.desc`;
-        const res = await fetch(url, {
-          headers: {
-            "apikey": cfg.SUPABASE_ANON_KEY,
-            "Authorization": `Bearer ${cfg.SUPABASE_ANON_KEY}`
-          }
-        });
+        const url = `${cfg.SUPABASE_URL}/rest/v1/resultats?student_code=eq.${encodeURIComponent(state.studentCode)}&select=app_id,score,duration_sec,details,created_at&order=created_at.desc`;
+        const headers = { "apikey": cfg.SUPABASE_ANON_KEY };
+        if (cfg.SUPABASE_ANON_KEY.startsWith("eyJ")) {
+          headers["Authorization"] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
+        }
 
+        const res = await fetch(url, { headers });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const rows = await res.json();
 
@@ -1078,7 +1307,12 @@
           const id = r.app_id;
           const sc = Number(r.score) || 0;
           if (!map[id]) {
-            map[id] = { bestScore: sc, lastScore: sc, attempts: 1 };
+            map[id] = {
+              bestScore: sc,
+              lastScore: sc,
+              attempts: 1,
+              lastDetails: r.details || {}
+            };
           } else {
             map[id].attempts += 1;
             if (sc > map[id].bestScore) map[id].bestScore = sc;
@@ -1095,6 +1329,66 @@
       }
     }
 
+    // --- Normalisation & Regroupement par application ---
+    function getNormalizedSteps() {
+      const rawApps = state.catalogue?.apps || [];
+      const steps = [];
+
+      for (const item of rawApps) {
+        // Supporte aussi un format imbriqué { id, titre, etapes: [...] } dans catalogue.json
+        if (Array.isArray(item.etapes) && item.etapes.length > 0) {
+          item.etapes.forEach((step, idx) => {
+            steps.push({
+              ...item,
+              ...step,
+              groupe: item.id,
+              groupeTitre: item.titre,
+              groupeDescription: item.description,
+              ordre: step.ordre ?? (idx + 1)
+            });
+          });
+        } else {
+          steps.push(item);
+        }
+      }
+      return steps;
+    }
+
+    function detectGroupKey(app) {
+      if (app.groupe) return app.groupe;
+      // Regroupement automatique si ID de type "trigo-1-angles", "trigo-2-valeurs", etc.
+      const match = String(app.id || "").match(/^([a-z0-9]+)-(\d+)-/i);
+      if (match) return match[1].toLowerCase();
+      return app.id;
+    }
+
+    function buildAppGroups(steps) {
+      const groupsMap = new Map();
+      const catGroups = state.catalogue?.groupes || {};
+
+      for (const step of steps) {
+        const key = detectGroupKey(step);
+        if (!groupsMap.has(key)) {
+          const meta = catGroups[key] || BUILTIN_GROUPS[key] || {};
+          groupsMap.set(key, {
+            groupId: key,
+            titre: step.groupeTitre || meta.titre || step.titre,
+            description: step.groupeDescription || meta.description || step.description || "",
+            icone: meta.icone || null,
+            chapitre: step.chapitre,
+            steps: []
+          });
+        }
+        groupsMap.get(key).steps.push(step);
+      }
+
+      for (const grp of groupsMap.values()) {
+        grp.steps.sort((a, b) => (a.ordre || 99) - (b.ordre || 99));
+      }
+
+      return Array.from(groupsMap.values());
+    }
+
     // --- Calculs Médailles & XP ---
     function getMedalForApp(app, score) {
       if (score === null || score === undefined) return null;
@@ -1107,11 +1401,11 @@
     }
 
     function computeProgressionStats() {
-      const apps = state.catalogue?.apps || [];
+      const steps = getNormalizedSteps();
       let totalXp = 0;
       let or = 0, argent = 0, bronze = 0, validated = 0;
 
-      for (const app of apps) {
+      for (const app of steps) {
         if (app.suiviActif === false) continue;
         const record = state.bestScores[app.id];
         if (!record) continue;
@@ -1151,6 +1445,7 @@
       const prereqs = app.prerequis || [];
       if (prereqs.length === 0) return { unlocked: true, missing: [] };
 
+      const allSteps = getNormalizedSteps();
       const missing = [];
       for (const p of prereqs) {
         const targetId = typeof p === "string" ? p : p.appId;
@@ -1158,7 +1453,7 @@
         const currentBest = state.bestScores[targetId]?.bestScore ?? 0;
 
         if (currentBest < minScore) {
-          const targetApp = (state.catalogue?.apps || []).find(a => a.id === targetId);
+          const targetApp = allSteps.find(a => a.id === targetId);
           missing.push({
             titre: targetApp ? targetApp.titre : targetId,
             minScore
@@ -1173,7 +1468,7 @@
       const stats = computeProgressionStats();
       renderHud(stats);
       renderLevelTabs();
-      renderPath();
+      renderMainView();
     }
 
     function renderHud(stats) {
@@ -1184,7 +1479,6 @@
       document.getElementById("completed-count").textContent =
         `${stats.validated} activité${stats.validated > 1 ? "s" : ""} validée${stats.validated > 1 ? "s" : ""}`;
 
-      // Calcul grade actuel et barre de progression
       let currentRank = RANKS[0];
       let nextRank = null;
       for (let i = 0; i < RANKS.length; i++) {
@@ -1206,7 +1500,6 @@
         document.getElementById("rank-next").textContent = "Grade maximal atteint !";
       }
 
-      // Thèmes débloqués
       const container = document.getElementById("theme-pills");
       container.innerHTML = "";
       for (const th of THEMES) {
@@ -1252,19 +1545,16 @@
         }
         btn.onclick = () => {
           state.selectedLevel = niv.id;
+          state.selectedAppGroupId = null; // Retour à l'accueil du niveau
           renderAll();
         };
         container.appendChild(btn);
       }
     }
 
-    function renderPath() {
-      const container = document.getElementById("path-container");
-      const allApps = state.catalogue?.apps || [];
-      const allChapters = state.catalogue?.chapitres || [];
-
-      // Filtrer les apps visibles pour le niveau sélectionné
-      const visibleApps = allApps.filter(app => {
+    function getVisibleStepsForCurrentLevel() {
+      const allSteps = getNormalizedSteps();
+      return allSteps.filter(app => {
         if (app.statut === "archive") return false;
         if (app.statut === "brouillon" && !isPreviewMode) return false;
         if (!(app.niveaux || []).includes(state.selectedLevel)) return false;
@@ -1273,14 +1563,42 @@
         if (state.searchQuery.trim() !== "") {
           const q = state.searchQuery.toLowerCase();
           const inTitle = (app.titre || "").toLowerCase().includes(q);
+          const inGroup = (app.groupeTitre || "").toLowerCase().includes(q);
           const inDesc = (app.description || "").toLowerCase().includes(q);
           const inTags = (app.motsCles || []).some(m => m.toLowerCase().includes(q));
-          if (!inTitle && !inDesc && !inTags) return false;
+          if (!inTitle && !inGroup && !inDesc && !inTags) return false;
         }
         return true;
       });
+    }
 
-      if (visibleApps.length === 0) {
+    function renderMainView() {
+      const toolbar = document.getElementById("main-toolbar");
+      const visibleSteps = getVisibleStepsForCurrentLevel();
+      const groups = buildAppGroups(visibleSteps);
+
+      // Si une application multi-niveaux est ouverte, afficher uniquement ses niveaux
+      if (state.selectedAppGroupId) {
+        const activeGroup = groups.find(g => g.groupId === state.selectedAppGroupId);
+        if (activeGroup && activeGroup.steps.length > 1) {
+          toolbar.style.display = "none";
+          renderAppDetailView(activeGroup);
+          return;
+        } else {
+          state.selectedAppGroupId = null;
+        }
+      }
+
+      toolbar.style.display = "flex";
+      renderPathOverview(groups);
+    }
+
+    // --- Vue 1 : Vue d'ensemble par chapitres (1 carte par application) ---
+    function renderPathOverview(groups) {
+      const container = document.getElementById("path-container");
+      const allChapters = state.catalogue?.chapitres || [];
+
+      if (groups.length === 0) {
         container.innerHTML = `
           <div class="empty-state">
             Aucune activité disponible pour ce filtre pour le moment.
@@ -1288,18 +1606,16 @@
         return;
       }
 
-      // Séparer les chapitres natifs du niveau et les révisions issues d'un niveau antérieur
       const levelChapters = allChapters
         .filter(c => c.niveau === state.selectedLevel)
         .sort((a, b) => (a.ordre || 99) - (b.ordre || 99));
 
       const levelChapterIds = new Set(levelChapters.map(c => c.id));
-      const revisionApps = visibleApps.filter(a => !levelChapterIds.has(a.chapitre));
+      const revisionGroups = groups.filter(g => !levelChapterIds.has(g.chapitre));
 
       let html = "";
 
-      // Bloc automatique "Révisions & Bases" si pertinent
-      if (revisionApps.length > 0) {
+      if (revisionGroups.length > 0) {
         html += renderChapterBlock(
           {
             id: "revisions",
@@ -1307,45 +1623,59 @@
             couleur: "#0ea5e9",
             icone: "ruler"
           },
-          revisionApps,
+          revisionGroups,
           "Automatismes transversaux recommandés pour ce niveau"
         );
       }
 
-      // Chapitres du niveau
       for (const chap of levelChapters) {
-        const chapApps = visibleApps
-          .filter(a => a.chapitre === chap.id)
-          .sort((a, b) => (a.ordre || 99) - (b.ordre || 99));
-        if (chapApps.length > 0) {
-          html += renderChapterBlock(chap, chapApps);
+        const chapGroups = groups.filter(g => g.chapitre === chap.id);
+        if (chapGroups.length > 0) {
+          html += renderChapterBlock(chap, chapGroups);
         }
       }
 
       container.innerHTML = html;
 
-      // Attacher les événements de lancement
+      // Clic sur "Ouvrir l'application" (pour les applications multi-niveaux)
+      container.querySelectorAll("[data-open-group]").forEach(el => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const gid = el.getAttribute("data-open-group");
+          state.selectedAppGroupId = gid;
+          renderMainView();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      // Clic direct sur "Démarrer" (pour les applications à niveau unique)
       container.querySelectorAll("[data-launch-id]").forEach(btn => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
           const appId = btn.getAttribute("data-launch-id");
-          const app = allApps.find(a => a.id === appId);
+          const app = getNormalizedSteps().find(a => a.id === appId);
           if (app) launchApp(app);
         });
       });
     }
 
-    function renderChapterBlock(chap, apps, customSubtitle = null) {
-      const trackedApps = apps.filter(a => a.suiviActif !== false);
-      const doneCount = trackedApps.filter(a => {
+    function renderChapterBlock(chap, groups, customSubtitle = null) {
+      // Compter le total des étapes validées dans ce chapitre
+      const allTrackedSteps = groups.flatMap(g => g.steps).filter(a => a.suiviActif !== false);
+      const doneCount = allTrackedSteps.filter(a => {
         const sc = state.bestScores[a.id]?.bestScore;
         return getMedalForApp(a, sc) !== null;
       }).length;
 
-      const pct = trackedApps.length > 0 ? Math.round((doneCount / trackedApps.length) * 100) : 0;
+      const pct = allTrackedSteps.length > 0 ? Math.round((doneCount / allTrackedSteps.length) * 100) : 0;
       const color = chap.couleur || "#2563eb";
       const icon = ICONS[chap.icone] || ICONS.default;
 
-      const cardsHtml = apps.map(app => renderAppCard(app)).join("");
+      const cardsHtml = groups.map(grp => {
+        return grp.steps.length > 1
+          ? renderGroupSummaryCard(grp)
+          : renderSingleStepCard(grp.steps[0], false);
+      }).join("");
 
       return `
         <article class="chapter-section">
@@ -1355,12 +1685,12 @@
               <div class="chapter-icon" style="background: ${color}">${icon}</div>
               <div>
                 <h2 class="chapter-title">${escapeHtml(chap.titre)}</h2>
-                <div class="chapter-subtitle">${customSubtitle || `${apps.length} activité${apps.length > 1 ? "s" : ""}`}</div>
+                <div class="chapter-subtitle">${customSubtitle || `${groups.length} application${groups.length > 1 ? "s" : ""}`}</div>
               </div>
             </div>
-            ${trackedApps.length > 0 ? `
+            ${allTrackedSteps.length > 0 ? `
               <div class="chapter-progress">
-                <span>${doneCount}/${trackedApps.length} validées</span>
+                <span>${doneCount}/${allTrackedSteps.length} étape${allTrackedSteps.length > 1 ? "s" : ""} validée${doneCount > 1 ? "s" : ""}</span>
                 <div class="mini-bar">
                   <div class="mini-bar-fill" style="width: ${pct}%; background: ${color}"></div>
                 </div>
@@ -1372,7 +1702,180 @@
       `;
     }
 
-    function renderAppCard(app) {
+    // Carte compacte unique pour une application contenant plusieurs niveaux/étapes
+    function renderGroupSummaryCard(group) {
+      const steps = group.steps;
+      const totalSteps = steps.length;
+      let validatedSteps = 0;
+      let totalPossibleXp = 0;
+      let earnedXp = 0;
+      let bestStreakMax = 0;
+      let totalSeries = 0;
+      const medalsIcons = [];
+      let hasNew = false;
+
+      for (const st of steps) {
+        if (isNewApp(st.datePublication)) hasNew = true;
+        const baseXp = Number(st.xp ?? state.catalogue?.reglesParDefaut?.xpBase ?? 100);
+        totalPossibleXp += baseXp;
+
+        const rec = state.bestScores[st.id];
+        if (rec) {
+          totalSeries += rec.attempts || 0;
+          const d = rec.lastDetails || {};
+          if (typeof d.record_serie === "number" && d.record_serie > bestStreakMax) {
+            bestStreakMax = d.record_serie;
+          }
+          const m = getMedalForApp(st, rec.bestScore);
+          if (m) {
+            validatedSteps++;
+            if (m === "or") {
+              medalsIcons.push("🥇");
+              earnedXp += baseXp + (rec.bestScore === 100 ? 25 : 0);
+            } else if (m === "argent") {
+              medalsIcons.push("🥈");
+              earnedXp += Math.round(baseXp * 0.7);
+            } else if (m === "bronze") {
+              medalsIcons.push("🥉");
+              earnedXp += Math.round(baseXp * 0.4);
+            }
+          }
+        }
+      }
+
+      const pct = Math.round((validatedSteps / totalSteps) * 100);
+      const borderClass = validatedSteps === totalSteps
+        ? " medal-or"
+        : validatedSteps > 0
+        ? " medal-argent"
+        : "";
+
+      const summaryChips = [];
+      if (totalSeries > 0) summaryChips.push(`↻ ${totalSeries} série${totalSeries > 1 ? "s" : ""}`);
+      if (bestStreakMax > 0) summaryChips.push(`🔥 Record : ${bestStreakMax}`);
+
+      return `
+        <div class="app-card clickable-card${borderClass}" data-open-group="${escapeHtml(group.groupId)}">
+          <div>
+            <div class="card-top">
+              <div class="badges-row">
+                <span class="badge badge-levels">📚 ${totalSteps} niveaux</span>
+                ${hasNew ? `<span class="badge badge-new">✨ Nouveau</span>` : ""}
+              </div>
+              <div class="medal-badge" title="Médailles obtenues dans cette application">
+                ${medalsIcons.join("")}
+              </div>
+            </div>
+
+            <h3 class="app-title">${group.icone ? group.icone + " " : ""}${escapeHtml(group.titre)}</h3>
+            <p class="app-desc">${escapeHtml(group.description)}</p>
+
+            <div class="group-progress-wrap">
+              <div class="group-progress-head">
+                <span>Progression</span>
+                <span>${validatedSteps} / ${totalSteps} niveaux validés</span>
+              </div>
+              <div class="group-bar-bg">
+                <div class="group-bar-fill" style="width: ${pct}%"></div>
+              </div>
+            </div>
+
+            ${summaryChips.length > 0 ? `
+              <div class="details-chips">
+                ${summaryChips.map(c => `<span class="detail-chip">${escapeHtml(c)}</span>`).join("")}
+              </div>
+            ` : ""}
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="app-meta">
+              <span>XP gagnés : <span class="score-pill">${earnedXp} / ${totalPossibleXp} XP</span></span>
+              <span>${pct} %</span>
+            </div>
+
+            <button class="launch-btn" data-open-group="${escapeHtml(group.groupId)}">
+              📂 Choisir un niveau (${totalSteps})
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- Vue 2 : Détail d'une application choisie (affiche ses différents niveaux) ---
+    function renderAppDetailView(group) {
+      const container = document.getElementById("path-container");
+      const allChapters = state.catalogue?.chapitres || [];
+      const chap = allChapters.find(c => c.id === group.chapitre);
+
+      let validated = 0;
+      let earnedXp = 0;
+      const medals = [];
+
+      for (const st of group.steps) {
+        const rec = state.bestScores[st.id];
+        const m = getMedalForApp(st, rec?.bestScore);
+        const baseXp = Number(st.xp ?? state.catalogue?.reglesParDefaut?.xpBase ?? 100);
+        if (m) {
+          validated++;
+          if (m === "or") { medals.push("🥇"); earnedXp += baseXp + (rec.bestScore === 100 ? 25 : 0); }
+          if (m === "argent") { medals.push("🥈"); earnedXp += Math.round(baseXp * 0.7); }
+          if (m === "bronze") { medals.push("🥉"); earnedXp += Math.round(baseXp * 0.4); }
+        }
+      }
+
+      const stepsHtml = group.steps.map(step => renderSingleStepCard(step, true)).join("");
+
+      container.innerHTML = `
+        <section class="app-detail-view">
+          <div class="detail-nav-bar">
+            <button class="btn" id="btn-back-to-path">← Retour au parcours</button>
+            ${chap ? `<span class="badge">${escapeHtml(chap.titre)}</span>` : ""}
+          </div>
+
+          <div class="detail-hero">
+            <div>
+              <h2>${group.icone ? group.icone + " " : ""}${escapeHtml(group.titre)}</h2>
+              <p>${escapeHtml(group.description)}</p>
+            </div>
+
+            <div class="detail-stats-box">
+              <div class="detail-stat-item">
+                <strong>${validated} / ${group.steps.length}</strong>
+                <span>Niveaux validés</span>
+              </div>
+              <div class="detail-stat-item">
+                <strong>${earnedXp} XP</strong>
+                <span>Gagnés</span>
+              </div>
+              <div class="detail-stat-item">
+                <strong>${medals.length > 0 ? medals.join(" ") : "—"}</strong>
+                <span>Médailles</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="path-grid" style="padding-left: 0;">
+            ${stepsHtml}
+          </div>
+        </section>
+      `;
+
+      document.getElementById("btn-back-to-path").onclick = () => {
+        state.selectedAppGroupId = null;
+        renderMainView();
+      };
+
+      container.querySelectorAll("[data-launch-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const appId = btn.getAttribute("data-launch-id");
+          const app = getNormalizedSteps().find(a => a.id === appId);
+          if (app) launchApp(app);
+        });
+      });
+    }
+
+    // Carte d'un niveau individuel (utilisée dans la vue détail d'une appli, ou directement si appli à 1 niveau)
+    function renderSingleStepCard(app, isInsideGroupView = false) {
       const record = state.bestScores[app.id];
       const medal = app.suiviActif !== false ? getMedalForApp(app, record?.bestScore) : null;
       const prereqCheck = checkPrerequisites(app);
@@ -1397,6 +1900,7 @@
           <div>
             <div class="card-top">
               <div class="badges-row">
+                ${isInsideGroupView && app.ordre ? `<span class="badge badge-levels">Étape ${app.ordre}</span>` : ""}
                 <span class="badge">${TYPE_LABELS[app.type] || "📘 Activité"}</span>
                 ${app.dureeEstimeeMin ? `<span class="badge">⏱ ${app.dureeEstimeeMin} min</span>` : ""}
                 ${isNewApp(app.datePublication) ? `<span class="badge badge-new">✨ Nouveau</span>` : ""}
@@ -1407,6 +1911,7 @@
 
             <h3 class="app-title">${escapeHtml(app.titre)}</h3>
             <p class="app-desc">${escapeHtml(app.description || "")}</p>
+            ${renderDetailsChips(record)}
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -1428,9 +1933,49 @@
       `;
     }
 
+    function renderDetailsChips(record) {
+      if (!record) return "";
+      const d = record.lastDetails || {};
+      const chips = [];
+
+      if (record.attempts > 1) {
+        chips.push(`↻ ${record.attempts} séries`);
+      }
+      if (typeof d.record_serie === "number" && d.record_serie > 0) {
+        chips.push(`🔥 Record : ${d.record_serie}`);
+      }
+      if (typeof d.succes_count === "number" && d.succes_count > 0) {
+        chips.push(`🏆 ${d.succes_count} succès`);
+      }
+      if (Array.isArray(d.paliers_debloques) && d.paliers_debloques.length > 0) {
+        chips.push(`🎯 Paliers : ${d.paliers_debloques.join(", ")}`);
+      }
+      if (d.enroulement_etendu === true) {
+        chips.push(`🌀 Enroulement étendu`);
+      }
+      if (typeof d.bonnes_brutes === "string") {
+        chips.push(`✅ Dernière : ${d.bonnes_brutes}`);
+      }
+      if (typeof d.aides_utilisees === "number") {
+        chips.push(`💡 Aides : ${d.aides_utilisees}`);
+      }
+
+      if (chips.length === 0) return "";
+      return `
+        <div class="details-chips">
+          ${chips.map(c => `<span class="detail-chip">${escapeHtml(c)}</span>`).join("")}
+        </div>
+      `;
+    }
+
     function launchApp(app) {
       const sep = app.url.includes("?") ? "&" : "?";
-      const targetUrl = `${app.url}${sep}code=${encodeURIComponent(state.studentCode)}`;
+      let targetUrl = `${app.url}${sep}code=${encodeURIComponent(state.studentCode)}`;
+
+      // Bascule automatique en mode Seconde sur Trigo Master si l'élève est sur l'onglet Seconde
+      if (state.selectedLevel === "2nde" && (app.id.startsWith("trigo-") || app.groupe === "trigo-master")) {
+        targetUrl += "&mode=seconde";
+      }
 
       if (app.modeOuverture === "iframe") {
         document.getElementById("iframe-title").textContent = app.titre;
@@ -1444,6 +1989,11 @@
 
     // --- Événements ---
     function bindEvents() {
+      document.getElementById("brand-home").onclick = () => {
+        state.selectedAppGroupId = null;
+        renderMainView();
+      };
+
       document.getElementById("btn-change-code").onclick = () => {
         document.getElementById("input-student-code").value = state.studentCode;
         document.getElementById("code-modal").classList.add("open");
@@ -1454,11 +2004,13 @@
         const val = document.getElementById("input-student-code").value.trim().toUpperCase();
         if (!val) return;
         document.getElementById("code-modal").classList.remove("open");
+        state.selectedAppGroupId = null;
         setStudentCode(val, true);
       };
 
       document.getElementById("btn-demo-code").onclick = () => {
         document.getElementById("code-modal").classList.remove("open");
+        state.selectedAppGroupId = null;
         setStudentCode("TEST-TRIGO", true);
       };
 
@@ -1470,12 +2022,12 @@
 
       document.getElementById("filter-type").onchange = (e) => {
         state.filterType = e.target.value;
-        renderPath();
+        renderMainView();
       };
 
       document.getElementById("filter-search").oninput = (e) => {
         state.searchQuery = e.target.value;
-        renderPath();
+        renderMainView();
       };
 
       document.getElementById("btn-close-iframe").onclick = async () => {
@@ -1493,17 +2045,23 @@
         const sc = Number(data.score) || 0;
         const prev = state.bestScores[data.app_id];
         if (!prev) {
-          state.bestScores[data.app_id] = { bestScore: sc, lastScore: sc, attempts: 1 };
+          state.bestScores[data.app_id] = {
+            bestScore: sc,
+            lastScore: sc,
+            attempts: 1,
+            lastDetails: data.details || {}
+          };
         } else {
           prev.attempts += 1;
           prev.lastScore = sc;
+          if (data.details) prev.lastDetails = data.details;
           if (sc > prev.bestScore) prev.bestScore = sc;
         }
         renderAll();
         showToast(`🎉 Résultat enregistré : ${sc} % !`);
       });
 
-      // Resynchronisation automatique quand l'élève revient d'un onglet externe (ex: Trigo Master)
+      // Resynchronisation automatique quand l'élève revient d'un onglet externe
       document.addEventListener("visibilitychange", async () => {
         if (!document.hidden && state.studentCode) {
           await syncScoresFromSupabase();
