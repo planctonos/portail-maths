@@ -94,6 +94,11 @@
       "titre": "Équilibr'Algèbre — Résoudre une équation",
       "description": "Du premier plateau au Grand Maître : tester une solution, manipuler les plateaux, gérer les signes négatifs et résoudre sans balance.",
       "icone": "⚖️"
+    },
+    "equations-droites": {
+      "titre": "Équations de droites",
+      "description": "De la pente par pas unitaire jusqu'au tracé complet y = ax + b.",
+      "icone": "🤖"
     }
   },
   "apps": [
