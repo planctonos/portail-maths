@@ -22,6 +22,18 @@
     { "id": "1ere-techno", "label": "Première Technologique", "ordre": 4, "couleur": "#0d9488", "actif": true },
     { "id": "term-es", "label": "Terminale Ens. Sci.", "ordre": 5, "couleur": "#d97706", "actif": false }
   ],
+  "groupes": {
+    "trigo-master": {
+      "titre": "Trigo Master — Cercle trigonométrique",
+      "description": "Maîtrise progressivement le cercle trigonométrique : placement des radians, valeurs remarquables, angles associés et défis chronométrés.",
+      "icone": "🧭"
+    },
+    "equilibr-algebre": {
+      "titre": "Équilibr'Algèbre — Résoudre une équation",
+      "description": "Du premier plateau au Grand Maître : tester une solution, manipuler les plateaux, gérer les signes négatifs et résoudre sans balance.",
+      "icone": "⚖️"
+    }
+  },
 
   "chapitres": [
     {
@@ -202,6 +214,119 @@
       "seuilsPerso": null,
       "statut": "brouillon",
       "datePublication": null
+    },
+    {
+      "id": "equilibre-1-testeur",
+      "groupe": "equilibr-algebre",
+      "titre": "1. Le Testeur",
+      "description": "Ajuster la valeur de x à l'aide du curseur pour équilibrer les deux plateaux de la balance.",
+      "chapitre": "2nde-algebre",
+      "niveaux": ["2nde"],
+      "type": "automatisme",
+      "motsCles": ["équation", "tester", "balance", "solution"],
+      "url": "./apps/equilibralgebre/?tab=p1",
+      "modeOuverture": "iframe",
+      "suiviActif": true,
+      "ordre": 1,
+      "difficulte": 1,
+      "dureeEstimeeMin": 5,
+      "prerequis": [],
+      "xp": 100,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-16"
+    },
+    {
+      "id": "equilibre-2-plateaux",
+      "groupe": "equilibr-algebre",
+      "titre": "2. Les Plateaux",
+      "description": "Ajouter, retirer ou diviser des quantités identiques des deux côtés pour isoler x.",
+      "chapitre": "2nde-algebre",
+      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "type": "entrainement",
+      "motsCles": ["équation", "balance", "opérations", "isoler"],
+      "url": "./apps/equilibralgebre/?tab=p2",
+      "modeOuverture": "iframe",
+      "suiviActif": true,
+      "ordre": 2,
+      "difficulte": 1,
+      "dureeEstimeeMin": 8,
+      "prerequis": [
+        { "appId": "equilibre-1-testeur", "scoreMin": 75 }
+      ],
+      "xp": 110,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-16"
+    },
+    {
+      "id": "equilibre-3-ballons",
+      "groupe": "equilibr-algebre",
+      "titre": "3. Ballons & Paires nulles",
+      "description": "Manipuler les termes négatifs et simplifier les paires nulles (+ et −) sur les plateaux.",
+      "chapitre": "2nde-algebre",
+      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "type": "entrainement",
+      "motsCles": ["équation", "négatifs", "paires nulles", "opposé"],
+      "url": "./apps/equilibralgebre/?tab=p3",
+      "modeOuverture": "iframe",
+      "suiviActif": true,
+      "ordre": 3,
+      "difficulte": 2,
+      "dureeEstimeeMin": 8,
+      "prerequis": [
+        { "appId": "equilibre-2-plateaux", "scoreMin": 75 }
+      ],
+      "xp": 120,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-16"
+    },
+    {
+      "id": "equilibre-4-abstrait",
+      "groupe": "equilibr-algebre",
+      "titre": "4. Vol sans instruments",
+      "description": "Résoudre en colonne sans la balance en écrivant chaque étape et en gardant les fractions exactes.",
+      "chapitre": "2nde-algebre",
+      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "type": "entrainement",
+      "motsCles": ["équation", "rédaction", "fractions", "méthode"],
+      "url": "./apps/equilibralgebre/?tab=p4",
+      "modeOuverture": "iframe",
+      "suiviActif": true,
+      "ordre": 4,
+      "difficulte": 2,
+      "dureeEstimeeMin": 10,
+      "prerequis": [
+        { "appId": "equilibre-3-ballons", "scoreMin": 75 }
+      ],
+      "xp": 130,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-16"
+    },
+    {
+      "id": "equilibre-5-multiplier",
+      "groupe": "equilibr-algebre",
+      "titre": "5. Multiplier pour libérer x",
+      "description": "Utiliser la multiplication pour reconstituer une inconnue entière à partir d'un coefficient fractionnaire.",
+      "chapitre": "2nde-algebre",
+      "niveaux": ["2nde", "1ere-techno", "1ere-generale"],
+      "type": "defi",
+      "motsCles": ["équation", "fractions", "multiplication", "grand maître"],
+      "url": "./apps/equilibralgebre/?tab=p5",
+      "modeOuverture": "iframe",
+      "suiviActif": true,
+      "ordre": 5,
+      "difficulte": 3,
+      "dureeEstimeeMin": 10,
+      "prerequis": [
+        { "appId": "equilibre-4-abstrait", "scoreMin": 75 }
+      ],
+      "xp": 150,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-16"
     }
   ]
 }
