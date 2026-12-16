@@ -41,6 +41,14 @@
       "icone": "scale"
     },
     {
+      "id": "2nde-python",
+      "niveau": "2nde",
+      "titre": "Algorithmique et Python",
+      "ordre": 3,
+      "couleur": "#10915f",
+      "icone": "code"
+    },
+    {
       "id": "1ere-trigo",
       "niveau": "1ere-spe",
       "titre": "Trigonométrie",
@@ -52,14 +60,25 @@
 
   "apps": [
     {
-  "id": "ile-aux-nombres",
-  "title": "L'Île aux Nombres (Python)",
-  "description": "6 missions progressives pour passer de Pyrates à Python : variables, boucles for, conditionnelles et boucles while.",
-  "level": "Seconde",
-  "category": "Algorithmique & Python",
-  "url": "./apps/ile-aux-nombres/index.html",
-  "icon": "🏴‍☠️"
-},
+      "id": "ile-aux-nombres",
+      "titre": "L'Île aux Nombres (Python)",
+      "description": "6 missions progressives pour passer de Pyrates à Python : variables, boucles for, conditionnelles et boucles while.",
+      "chapitre": "2nde-python",
+      "niveaux": ["2nde"],
+      "type": "entrainement",
+      "motsCles": ["python", "boucles", "conditions", "algorithmique"],
+      "url": "./apps/ile-aux-nombres/",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "ordre": 1,
+      "difficulte": 1,
+      "dureeEstimeeMin": 30,
+      "prerequis": [],
+      "xp": 150,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-16"
+    },
     {
       "id": "trigo-1-angles",
       "titre": "1. Angles & Radians",
