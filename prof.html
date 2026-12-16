@@ -37,6 +37,165 @@
       min-height: 100vh;
     }
 
+    /* Écran de verrouillage par mot de passe */
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at 20% 20%, #1e293b 0%, #0f172a 65%, #020617 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .lock-overlay.hidden {
+      display: none;
+    }
+
+    .lock-card {
+      background: #ffffff;
+      color: #0f172a;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 20px;
+      padding: 30px 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px); }
+      40%, 80% { transform: translateX(7px); }
+    }
+
+    .lock-card.shake {
+      animation: shake 0.35s ease;
+    }
+
+    .lock-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.3);
+    }
+
+    .lock-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .lock-card p {
+      margin: 0 0 20px;
+      font-size: 0.86rem;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .pwd-field-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .pwd-input {
+      width: 100%;
+      padding: 12px 44px 12px 14px;
+      border-radius: 11px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: border-color 0.15s ease;
+    }
+
+    .pwd-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      background: #ffffff;
+    }
+
+    .pwd-toggle-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 1.05rem;
+      color: #64748b;
+      padding: 4px;
+    }
+
+    .lock-error {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 9px;
+      margin-bottom: 12px;
+    }
+
+    .lock-error.visible {
+      display: block;
+    }
+
+    .lock-submit {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 11px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .lock-submit:hover {
+      background: #1d4ed8;
+    }
+
+    .lock-footer-link {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    .lock-footer-link a {
+      color: #2563eb;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .lock-footer-link a:hover {
+      text-decoration: underline;
+    }
+
+    /* Conteneur global masqué tant que verrouillé */
+    #app-shell.locked {
+      display: none;
+    }
+
     /* En-tête professeur */
     header {
       position: sticky;
@@ -566,7 +725,7 @@
       border: 1px solid #bfdbfe;
     }
 
-    /* Modales (Fiche Élève & SQL Maintenance) */
+    /* Modales (Fiche Élève & SQL / Paramètres) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -623,7 +782,7 @@
       gap: 10px;
     }
 
-    /* Blocs SQL dans la pop-up de maintenance */
+    /* Blocs SQL & Mot de passe dans la pop-up de maintenance */
     .sql-intro {
       font-size: 0.85rem;
       color: var(--text-muted);
@@ -644,6 +803,11 @@
     .sql-block-danger {
       border-color: #fecaca;
       background: #fef2f2;
+    }
+
+    .sql-block-auth {
+      border-color: #bfdbfe;
+      background: #eff6ff;
     }
 
     .sql-block-head {
@@ -671,6 +835,11 @@
       text-transform: uppercase;
       width: 135px;
       color: #0f172a;
+    }
+
+    .sql-inline-input.normal-case {
+      text-transform: none;
+      width: 190px;
     }
 
     .sql-code-box {
@@ -711,128 +880,167 @@
 </head>
 <body>
 
-  <header>
-    <div class="header-inner">
-      <div class="brand">
-        <div class="brand-badge">📊</div>
-        <div>
-          <h1>Espace Professeur — Suivi & Automatismes</h1>
-          <span id="csv-status-label">Aucun fichier eleves.csv chargé (affichage par codes anonymes)</span>
+  <!-- Écran de verrouillage -->
+  <div class="lock-overlay" id="lock-screen">
+    <div class="lock-card" id="lock-card">
+      <div class="lock-icon">🔒</div>
+      <h2>Espace Professeur verrouillé</h2>
+      <p>
+        Saisissez le mot de passe enseignant pour accéder au suivi des classes et aux bilans détaillés.
+      </p>
+      <form id="lock-form">
+        <div class="pwd-field-wrap">
+          <input
+            type="password"
+            id="lock-pwd-input"
+            class="pwd-input"
+            placeholder="Mot de passe..."
+            autocomplete="current-password"
+            required
+          />
+          <button type="button" class="pwd-toggle-btn" id="btn-toggle-pwd" title="Afficher / masquer le mot de passe">
+            👁️
+          </button>
         </div>
-      </div>
-
-      <div class="header-actions">
-        <div class="status-pill" id="supabase-pill">
-          <span class="dot" id="sync-dot"></span>
-          <span id="sync-text">Connexion...</span>
-        </div>
-
-        <input type="file" id="csv-file-input" accept=".csv,.txt" style="display: none;" />
-        <button class="btn btn-dark" id="btn-load-csv" title="Associer les noms en local (jamais envoyé en ligne)">
-          📂 Charger eleves.csv
-        </button>
-        <button class="btn btn-dark" id="btn-clear-csv" style="display: none;" title="Retirer la liste des noms de la mémoire">
-          ✕
-        </button>
-
-        <button class="btn btn-dark" id="btn-projection" title="Masquer les noms pour projeter au tableau en classe">
-          📽️ Mode Projection
-        </button>
-
-        <button class="btn btn-dark" id="btn-sql-help" title="Afficher les requêtes SQL de réinitialisation pour Supabase">
-          🗄️ SQL Supabase
-        </button>
-
-        <button class="btn btn-dark" id="btn-refresh">
-          ↻ Actualiser
-        </button>
-
-        <button class="btn btn-primary" id="btn-export-csv">
-          📥 Exporter bilan (.csv)
-        </button>
+        <div class="lock-error" id="lock-error">Mot de passe incorrect.</div>
+        <button type="submit" class="lock-submit">Déverrouiller le tableau de bord</button>
+      </form>
+      <div class="lock-footer-link">
+        <span>Accès réservé</span>
+        <a href="./index.html">← Retour au portail élève</a>
       </div>
     </div>
-  </header>
-
-  <div class="projection-banner" id="projection-banner">
-    📽️ MODE PROJECTION ACTIF — Les noms et prénoms des élèves sont masqués à l'écran (codes anonymes uniquement).
   </div>
 
-  <main class="container">
-    <!-- Indicateurs clés -->
-    <section class="kpi-grid">
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-label">Élèves suivis</div>
-          <div class="kpi-value" id="kpi-students">0</div>
-          <div class="kpi-sub" id="kpi-students-sub">0 actif sur le portail</div>
+  <!-- Contenu principal de l'application (masqué tant que verrouillé) -->
+  <div id="app-shell" class="locked">
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-badge">📊</div>
+          <div>
+            <h1>Espace Professeur — Suivi & Automatismes</h1>
+            <span id="csv-status-label">Aucun fichier eleves.csv chargé (affichage par codes anonymes)</span>
+          </div>
         </div>
-        <div class="kpi-icon" style="background: #eff6ff; color: #2563eb;">👥</div>
-      </div>
 
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-label">Séries enregistrées</div>
-          <div class="kpi-value" id="kpi-attempts">0</div>
-          <div class="kpi-sub" id="kpi-attempts-sub">Sur la sélection en cours</div>
+        <div class="header-actions">
+          <div class="status-pill" id="supabase-pill">
+            <span class="dot" id="sync-dot"></span>
+            <span id="sync-text">Connexion...</span>
+          </div>
+
+          <input type="file" id="csv-file-input" accept=".csv,.txt" style="display: none;" />
+          <button class="btn btn-dark" id="btn-load-csv" title="Associer les noms en local (jamais envoyé en ligne)">
+            📂 Charger eleves.csv
+          </button>
+          <button class="btn btn-dark" id="btn-clear-csv" style="display: none;" title="Retirer la liste des noms de la mémoire">
+            ✕
+          </button>
+
+          <button class="btn btn-dark" id="btn-projection" title="Masquer les noms pour projeter au tableau en classe">
+            📽️ Mode Projection
+          </button>
+
+          <button class="btn btn-dark" id="btn-sql-help" title="Requêtes SQL Supabase et personnalisation du mot de passe">
+            ⚙️ Maintenance & SQL
+          </button>
+
+          <button class="btn btn-dark" id="btn-refresh">
+            ↻ Actualiser
+          </button>
+
+          <button class="btn btn-primary" id="btn-export-csv">
+            📥 Exporter bilan (.csv)
+          </button>
+
+          <button class="btn btn-dark" id="btn-lock-now" title="Verrouiller immédiatement l'accès à cette page">
+            🔒 Verrouiller
+          </button>
         </div>
-        <div class="kpi-icon" style="background: #f5f3ff; color: #7c3aed;">⚡</div>
       </div>
+    </header>
 
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-label">Score moyen (meilleurs)</div>
-          <div class="kpi-value" id="kpi-avg">—</div>
-          <div class="kpi-sub" id="kpi-avg-sub">Calculé sur les activités tentées</div>
+    <div class="projection-banner" id="projection-banner">
+      📽️ MODE PROJECTION ACTIF — Les noms et prénoms des élèves sont masqués à l'écran (codes anonymes uniquement).
+    </div>
+
+    <main class="container">
+      <!-- Indicateurs clés -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Élèves suivis</div>
+            <div class="kpi-value" id="kpi-students">0</div>
+            <div class="kpi-sub" id="kpi-students-sub">0 actif sur le portail</div>
+          </div>
+          <div class="kpi-icon" style="background: #eff6ff; color: #2563eb;">👥</div>
         </div>
-        <div class="kpi-icon" style="background: #ecfdf5; color: #059669;">🎯</div>
-      </div>
 
-      <div class="kpi-card">
-        <div>
-          <div class="kpi-label">Élèves à accompagner</div>
-          <div class="kpi-value" id="kpi-alert">0</div>
-          <div class="kpi-sub">Aucune activité ou moyenne &lt; 50 %</div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Séries enregistrées</div>
+            <div class="kpi-value" id="kpi-attempts">0</div>
+            <div class="kpi-sub" id="kpi-attempts-sub">Sur la sélection en cours</div>
+          </div>
+          <div class="kpi-icon" style="background: #f5f3ff; color: #7c3aed;">⚡</div>
         </div>
-        <div class="kpi-icon" style="background: #fef2f2; color: #dc2626;">🛟</div>
-      </div>
-    </section>
 
-    <!-- Barre d'onglets et de filtres -->
-    <section class="controls-bar">
-      <div class="view-tabs">
-        <button class="view-tab active" data-view="matrix">📋 Suivi par classe (Matrice)</button>
-        <button class="view-tab" data-view="apps">📈 Analyse par activité</button>
-        <button class="view-tab" data-view="feed">🕒 Journal en direct</button>
-      </div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Score moyen (meilleurs)</div>
+            <div class="kpi-value" id="kpi-avg">—</div>
+            <div class="kpi-sub" id="kpi-avg-sub">Calculé sur les activités tentées</div>
+          </div>
+          <div class="kpi-icon" style="background: #ecfdf5; color: #059669;">🎯</div>
+        </div>
 
-      <div class="filters-row">
-        <select class="select-input" id="filter-classe">
-          <option value="TOUTES">Toutes les classes</option>
-        </select>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Élèves à accompagner</div>
+            <div class="kpi-value" id="kpi-alert">0</div>
+            <div class="kpi-sub">Aucune activité ou moyenne &lt; 50 %</div>
+          </div>
+          <div class="kpi-icon" style="background: #fef2f2; color: #dc2626;">🛟</div>
+        </div>
+      </section>
 
-        <select class="select-input" id="filter-niveau">
-          <option value="TOUS">Tous les niveaux</option>
-        </select>
+      <!-- Barre d'onglets et de filtres -->
+      <section class="controls-bar">
+        <div class="view-tabs">
+          <button class="view-tab active" data-view="matrix">📋 Suivi par classe (Matrice)</button>
+          <button class="view-tab" data-view="apps">📈 Analyse par activité</button>
+          <button class="view-tab" data-view="feed">🕒 Journal en direct</button>
+        </div>
 
-        <select class="select-input" id="filter-chapitre">
-          <option value="TOUS">Tous les chapitres</option>
-        </select>
+        <div class="filters-row">
+          <select class="select-input" id="filter-classe">
+            <option value="TOUTES">Toutes les classes</option>
+          </select>
 
-        <input
-          type="search"
-          class="text-input"
-          id="filter-search"
-          placeholder="Rechercher un élève ou code..."
-        />
-      </div>
-    </section>
+          <select class="select-input" id="filter-niveau">
+            <option value="TOUS">Tous les niveaux</option>
+          </select>
 
-    <!-- Contenu dynamique selon l'onglet actif -->
-    <section class="panel" id="main-panel">
-      <div class="empty-box">Chargement des données depuis Supabase...</div>
-    </section>
-  </main>
+          <select class="select-input" id="filter-chapitre">
+            <option value="TOUS">Tous les chapitres</option>
+          </select>
+
+          <input
+            type="search"
+            class="text-input"
+            id="filter-search"
+            placeholder="Rechercher un élève ou code..."
+          />
+        </div>
+      </section>
+
+      <!-- Contenu dynamique selon l'onglet actif -->
+      <section class="panel" id="main-panel">
+        <div class="empty-box">Chargement des données depuis Supabase...</div>
+      </section>
+    </main>
+  </div>
 
   <!-- Modale Fiche Détaillée Élève -->
   <div class="modal-backdrop" id="student-modal">
@@ -848,19 +1056,34 @@
     </div>
   </div>
 
-  <!-- Modale Requêtes SQL de Maintenance Supabase -->
+  <!-- Modale Maintenance : Requêtes SQL & Changement de mot de passe -->
   <div class="modal-backdrop" id="sql-modal">
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <strong style="font-size: 1.05rem;">🗄️ Requêtes SQL de réinitialisation (Supabase)</strong>
-          <div style="font-size: 0.78rem; color: #94a3b8;">À coller dans Supabase → SQL Editor → New query → Run</div>
+          <strong style="font-size: 1.05rem;">⚙️ Maintenance SQL & Mot de passe professeur</strong>
+          <div style="font-size: 0.78rem; color: #94a3b8;">Outils d'administration locale et requêtes Supabase</div>
         </div>
         <button class="btn btn-dark" id="btn-close-sql-modal">✕ Fermer</button>
       </div>
       <div class="modal-body">
+        <!-- Bloc changement de mot de passe -->
+        <div class="sql-block sql-block-auth">
+          <div class="sql-block-head">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="sql-block-title" style="color:#1e3a8a;">🔑 Personnaliser le mot de passe professeur :</span>
+              <input type="text" id="new-pwd-generator" class="sql-inline-input normal-case" placeholder="Nouveau mot de passe..." />
+            </div>
+            <button class="btn btn-copy-sql" data-target="generated-hash-line">📋 Copier la ligne</button>
+          </div>
+          <div style="font-size:0.79rem; color:#1e40af; line-height:1.4;">
+            Saisissez votre mot de passe ci-dessus puis collez la ligne générée dans votre fichier <code>shared/config.js</code> (à l'intérieur de <code>window.PORTAIL_CONFIG = { ... }</code>) :
+          </div>
+          <pre class="sql-code-box" id="generated-hash-line">PROF_PASSWORD_HASH: "70823454ea40d1f1b682cb61f009f2df007af86bfdf56152d2432e0cfb9048e4",</pre>
+        </div>
+
         <p class="sql-intro">
-          Par sécurité, la suppression des données depuis l'interface web est bloquée. Copiez l'une des commandes ci-dessous et exécutez-la dans l'éditeur SQL de votre projet Supabase :
+          <strong>Requêtes SQL de réinitialisation</strong> (à coller dans <em>Supabase → SQL Editor → New query → Run</em>) :
         </p>
 
         <!-- Requête 1 : Code élève personnalisable -->
@@ -913,6 +1136,162 @@
   </div>
 
   <script>
+    // Empreinte SHA-256 par défaut (correspond à "maths2026").
+    // Peut être surchargée dans shared/config.js via PROF_PASSWORD_HASH.
+    const DEFAULT_PASSWORD_HASH = "70823454ea40d1f1b682cb61f009f2df007af86bfdf56152d2432e0cfb9048e4";
+    const SESSION_UNLOCK_KEY = "portail_prof_unlocked_hash";
+    const SESSION_CSV_KEY = "portail_prof_eleves_csv";
+
+    function getActivePasswordHash() {
+      const custom = window.PORTAIL_CONFIG?.PROF_PASSWORD_HASH;
+      if (typeof custom === "string" && custom.trim().length === 64) {
+        return custom.trim().toLowerCase();
+      }
+      return DEFAULT_PASSWORD_HASH;
+    }
+
+    // Calcul SHA-256 (Web Crypto API avec repli JS pur pour compatibilité file://)
+    async function sha256Hex(message) {
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const msgBuffer = new TextEncoder().encode(message);
+          const hashBuffer = await window.crypto.subtle.digest("SHA-256", msgBuffer);
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+        } catch (e) {
+          // Bascule sur l'implémentation JS pure ci-dessous
+        }
+      }
+      return sha256Fallback(message);
+    }
+
+    function sha256Fallback(ascii) {
+      function rightRotate(value, amount) {
+        return (value >>> amount) | (value << (32 - amount));
+      }
+      const mathPow = Math.pow;
+      const maxWord = mathPow(2, 32);
+      let result = "";
+      const words = [];
+      const asciiBitLength = ascii.length * 8;
+      const hash = [];
+      const k = [];
+      let primeCounter = 0;
+      const isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += "\x80";
+      while ((ascii.length % 64) - 56) ascii += "\x00";
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        words[i >> 2] |= j << (((3 - i) % 4) * 8);
+      }
+      words[words.length] = (asciiBitLength / maxWord) | 0;
+      words[words.length] = asciiBitLength;
+      for (let j = 0; j < words.length; ) {
+        const w = words.slice(j, (j += 16));
+        const oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+            ((e & hash[5]) ^ (~e & hash[6])) + k[i] +
+            (w[i] = i < 16 ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+              w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((temp1 + temp2) | 0);
+          hash[4] = (hash[4] + temp1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result += (b < 16 ? 0 : "") + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    // Encodage UTF-8 avant hachage pour gérer les accents dans le repli JS
+    async function hashPasswordUtf8(pwd) {
+      if (window.crypto && window.crypto.subtle) {
+        return sha256Hex(pwd);
+      }
+      const utf8Bytes = unescape(encodeURIComponent(pwd));
+      return sha256Fallback(utf8Bytes);
+    }
+
+    let dashboardInitialized = false;
+
+    function setupLockScreen() {
+      const targetHash = getActivePasswordHash();
+      const savedHash = sessionStorage.getItem(SESSION_UNLOCK_KEY);
+
+      if (savedHash === targetHash) {
+        unlockDashboard();
+        return;
+      }
+
+      const pwdInput = document.getElementById("lock-pwd-input");
+      const errBox = document.getElementById("lock-error");
+      const lockCard = document.getElementById("lock-card");
+
+      setTimeout(() => pwdInput.focus(), 50);
+
+      document.getElementById("btn-toggle-pwd").onclick = () => {
+        pwdInput.type = pwdInput.type === "password" ? "text" : "password";
+        pwdInput.focus();
+      };
+
+      document.getElementById("lock-form").onsubmit = async (e) => {
+        e.preventDefault();
+        const typed = pwdInput.value;
+        const hash = await hashPasswordUtf8(typed);
+
+        if (hash === getActivePasswordHash()) {
+          sessionStorage.setItem(SESSION_UNLOCK_KEY, hash);
+          errBox.classList.remove("visible");
+          pwdInput.value = "";
+          unlockDashboard();
+        } else {
+          errBox.classList.add("visible");
+          lockCard.classList.remove("shake");
+          void lockCard.offsetWidth;
+          lockCard.classList.add("shake");
+          pwdInput.select();
+        }
+      };
+    }
+
+    function unlockDashboard() {
+      document.getElementById("lock-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("locked");
+      if (!dashboardInitialized) {
+        dashboardInitialized = true;
+        initDashboard();
+      }
+    }
+
+    function lockDashboardNow() {
+      sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+      document.getElementById("app-shell").classList.add("locked");
+      document.getElementById("lock-screen").classList.remove("hidden");
+      const pwdInput = document.getElementById("lock-pwd-input");
+      pwdInput.value = "";
+      pwdInput.type = "password";
+      document.getElementById("lock-error").classList.remove("visible");
+      setTimeout(() => pwdInput.focus(), 50);
+    }
+
+    // --- Logique du tableau de bord ---
     const FALLBACK_CATALOGUE = {
       reglesParDefaut: { seuils: { bronze: 50, argent: 75, or: 90 }, xpBase: 100 },
       niveaux: [
@@ -934,8 +1313,6 @@
       ]
     };
 
-    const SESSION_CSV_KEY = "portail_prof_eleves_csv";
-
     let state = {
       catalogue: null,
       rows: [],              // Lignes brutes de Supabase
@@ -949,8 +1326,7 @@
       connectionError: null
     };
 
-    // --- Initialisation ---
-    async function init() {
+    async function initDashboard() {
       restoreSessionRoster();
       await loadCatalogue();
       await fetchSupabaseResults();
@@ -993,7 +1369,6 @@
         }
       }
 
-      // Ajouter dynamiquement d'éventuels app_id présents dans Supabase mais absents du catalogue
       for (const r of state.rows) {
         if (r.app_id && !seenIds.has(r.app_id)) {
           seenIds.add(r.app_id);
@@ -1131,16 +1506,13 @@
       return "Non classé";
     }
 
-    // --- Construction de la liste consolidée des élèves ---
     function getAllStudents() {
       const map = new Map();
 
-      // 1. D'abord les élèves du CSV local (même ceux qui n'ont pas encore joué)
       for (const [code, info] of state.rosterMap.entries()) {
         map.set(code, { ...info, inCsv: true });
       }
 
-      // 2. Ensuite les codes présents dans Supabase mais absents du CSV
       for (const r of state.rows) {
         const code = String(r.student_code || "ANONYME").trim().toUpperCase();
         if (!map.has(code)) {
@@ -1179,7 +1551,6 @@
       return `${st.classe} • Code non associé`;
     }
 
-    // --- Filtres ---
     function populateFilterSelects() {
       const allStudents = getAllStudents();
       const classes = Array.from(new Set(allStudents.map(s => s.classe))).sort((a, b) => a.localeCompare(b, "fr"));
@@ -1235,7 +1606,6 @@
       return "low";
     }
 
-    // --- Rendu Global ---
     function render() {
       if (state.connectionError) {
         document.getElementById("main-panel").innerHTML =
@@ -1325,7 +1695,6 @@
       document.getElementById("kpi-alert").textContent = alertCount;
     }
 
-    // --- Vue 1 : Matrice Élèves × Activités ---
     function renderMatrixView(students, apps, bestMap) {
       const panel = document.getElementById("main-panel");
 
@@ -1418,7 +1787,6 @@
       });
     }
 
-    // --- Vue 2 : Analyse par activité ---
     function renderAppsAnalysisView(students, apps, bestMap, filteredRows) {
       const panel = document.getElementById("main-panel");
 
@@ -1510,7 +1878,6 @@
       `;
     }
 
-    // --- Vue 3 : Journal en direct ---
     function renderFeedView(filteredRows) {
       const panel = document.getElementById("main-panel");
       const appsMap = new Map(getNormalizedApps().map(a => [a.id, a]));
@@ -1580,7 +1947,6 @@
       return `<div class="chips-row">${list.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("")}</div>`;
     }
 
-    // --- Modale Fiche Détaillée d'un Élève ---
     function openStudentModal(code) {
       const st = getAllStudents().find(s => s.code === code) || { code, nom: "", prenom: "", classe: "" };
       const appsMap = new Map(getNormalizedApps().map(a => [a.id, a]));
@@ -1614,7 +1980,6 @@
       document.getElementById("student-modal").classList.add("open");
     }
 
-    // --- Export CSV Bilan ---
     function exportSummaryCsv() {
       const students = getFilteredStudents();
       const apps = getFilteredApps();
@@ -1658,7 +2023,6 @@
       URL.revokeObjectURL(url);
     }
 
-    // --- Copie presse-papiers pour les requêtes SQL ---
     async function copyTextToClipboard(text, btn) {
       try {
         await navigator.clipboard.writeText(text);
@@ -1679,8 +2043,9 @@
       }, 2000);
     }
 
-    // --- Événements ---
     function bindEvents() {
+      document.getElementById("btn-lock-now").onclick = lockDashboardNow;
+
       document.getElementById("btn-load-csv").onclick = () => {
         document.getElementById("csv-file-input").click();
       };
@@ -1711,7 +2076,6 @@
         render();
       };
 
-      // Ouverture / fermeture de la pop-up SQL Supabase
       document.getElementById("btn-sql-help").onclick = () => {
         document.getElementById("sql-modal").classList.add("open");
       };
@@ -1724,6 +2088,13 @@
         if (e.target.id === "sql-modal") {
           document.getElementById("sql-modal").classList.remove("open");
         }
+      };
+
+      document.getElementById("new-pwd-generator").oninput = async (e) => {
+        const pwd = e.target.value || "maths2026";
+        const h = await hashPasswordUtf8(pwd);
+        document.getElementById("generated-hash-line").textContent =
+          `PROF_PASSWORD_HASH: "${h}",`;
       };
 
       document.getElementById("sql-custom-code").oninput = (e) => {
@@ -1816,7 +2187,8 @@
         .replace(/"/g, "&quot;");
     }
 
-    init();
+    // Démarrage par la vérification du mot de passe avant tout chargement de données
+    setupLockScreen();
   </script>
 </body>
 </html>
