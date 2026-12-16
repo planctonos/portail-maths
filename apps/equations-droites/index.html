@@ -1,1 +1,2205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Robot - Équations de droites</title>
+    <!-- Tailwind CSS pour une mise en page moderne -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Connexion au Portail Maths (silencieux si ouvert en autonome) -->
+    <script src="../../shared/config.js" onerror="console.log('config.js absent (mode autonome)')"></script>
+    <script src="../../shared/tracker.js" onerror="console.log('tracker.js absent (mode autonome)')"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Share+Tech+Mono&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+        }
+        
+        .font-mono-arcade {
+            font-family: 'Share Tech Mono', monospace;
+        }
 
+        /* --- STYLES FRACTIONS MATHÉMATIQUES --- */
+        .fraction-input {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            gap: 2px;
+        }
+        .fraction-line {
+            width: 52px;
+            height: 2px;
+            background-color: #94a3b8;
+        }
+
+        .fraction-display {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            font-size: 0.9em;
+            line-height: 1.0;
+            margin: 0 4px;
+        }
+        .fraction-display span {
+            display: block;
+            text-align: center;
+            padding: 0 3px;
+        }
+        .fraction-display hr {
+            width: 100%;
+            height: 1.5px;
+            background-color: currentColor;
+            border: none;
+            margin: 1px 0;
+        }
+
+        /* Animations */
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); opacity: 0.9; box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
+            50% { transform: scale(1.03); opacity: 1; box-shadow: 0 0 25px rgba(59, 130, 246, 0.8); }
+        }
+        .active-glow {
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+
+        @keyframes slide-in-top {
+            0% { transform: translateY(-20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slide-in-top 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Dimensionnement explicite et robuste du graphique */
+        #gridCanvas {
+            width: min(100%, calc(100vh - 80px));
+            height: min(100%, calc(100vh - 80px));
+            aspect-ratio: 1 / 1;
+            display: block;
+        }
+    </style>
+</head>
+<body class="text-slate-100 h-screen max-h-screen overflow-hidden flex flex-col justify-between p-1.5 md:p-2.5 select-none">
+
+    <!-- Bannière de notification de déblocage (remplace alert()) -->
+    <div id="unlock-toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-full max-w-md px-4"></div>
+
+    <!-- Header Compact Tout-en-un -->
+    <header class="max-w-7xl mx-auto w-full shrink-0 mb-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 px-3 py-1 rounded-xl backdrop-blur-md shadow-xl">
+            <div class="flex items-center gap-2">
+                <span class="text-xl">🤖</span>
+                <div>
+                    <h1 class="text-xs md:text-sm font-extrabold tracking-tight bg-gradient-to-r from-blue-400 via-indigo-400 to-emerald-400 bg-clip-text text-transparent leading-tight">
+                        MISSION : ÉQUATIONS DE DROITES
+                    </h1>
+                </div>
+            </div>
+            
+            <!-- Sélecteur des 5 modes pédagogiques -->
+            <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800/80 gap-1 overflow-x-auto max-w-full">
+                <button id="btn-mode-1" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 whitespace-nowrap bg-blue-600 text-white" onclick="switchMethod(1)">
+                    1. Δx = 1 (Pas)
+                </button>
+                <button id="btn-mode-2" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-500 cursor-not-allowed whitespace-nowrap" onclick="switchMethod(2)" disabled>
+                    2. Δy = a × Δx 🔒
+                </button>
+                <button id="btn-mode-3" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-500 cursor-not-allowed whitespace-nowrap" onclick="switchMethod(3)" disabled>
+                    3. y = ax + b (Guidé) 🔒
+                </button>
+                <button id="btn-mode-4" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-500 cursor-not-allowed whitespace-nowrap" onclick="switchMethod(4)" disabled>
+                    4. Lire y = ax + b 🔒
+                </button>
+                <button id="btn-mode-5" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-500 cursor-not-allowed whitespace-nowrap" onclick="switchMethod(5)" disabled>
+                    5. Tracer y = ax + b 🔒
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Zone Principale Sans Scroll (Graphique 100% hauteur à gauche, Contrôles à droite) -->
+    <main class="max-w-7xl mx-auto w-full flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+        
+        <!-- Colonne Gauche : Graphique plein format -->
+        <div class="lg:col-span-7 flex flex-col min-h-0 h-full">
+            <div class="flex-1 min-h-0 flex items-center justify-center bg-slate-950 border-2 border-slate-800 rounded-2xl p-1.5 relative overflow-hidden shadow-inner">
+                <canvas id="gridCanvas" width="720" height="720" class="rounded-xl cursor-crosshair shadow-2xl"></canvas>
+                
+                <!-- Overlay de Tutoriel Explicatif Spatial (masqué après 2 succès) -->
+                <div id="tutorial-overlay" class="absolute bottom-3 left-3 right-3 bg-slate-900/95 border border-blue-500/40 px-3 py-2 rounded-xl text-xs backdrop-blur-md shadow-2xl transition-all duration-300 pointer-events-auto">
+                    <div class="flex justify-between items-center gap-2">
+                        <p id="tut-text" class="text-slate-200 leading-snug">Configurez le pas vertical de sorte que la trajectoire en escaliers relie le point A au point B.</p>
+                        <button onclick="closeTutorial()" class="text-slate-400 hover:text-white font-extrabold px-1.5 text-sm shrink-0">×</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne Droite : Niveaux, Aides Visuelles, Progression, Afficheur d'Équation & Saisie -->
+        <div class="lg:col-span-5 flex flex-col justify-between gap-1.5 min-h-0 h-full overflow-y-auto pr-0.5">
+            
+            <!-- 0. Sélecteur de Niveaux, Aides Visuelles & Outils -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 shadow-lg space-y-1.5 shrink-0">
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button id="btn-lvl-1" class="px-2 py-1 rounded-lg text-xs font-bold border-2 border-emerald-500 bg-emerald-500/10 text-emerald-400 transition-all duration-200 text-center truncate" onclick="changeLevel(1)">
+                        Niv. 1 (Entiers)
+                    </button>
+                    <button id="btn-lvl-2" class="px-2 py-1 rounded-lg text-xs font-bold border border-slate-800 bg-slate-950 text-slate-500 cursor-not-allowed transition-all duration-200 text-center truncate" onclick="changeLevel(2)" disabled>
+                        Niv. 2 (Décimaux) 🔒
+                    </button>
+                    <button id="btn-lvl-3" class="px-2 py-1 rounded-lg text-xs font-bold border border-slate-800 bg-slate-950 text-slate-500 cursor-not-allowed transition-all duration-200 text-center truncate" onclick="changeLevel(3)" disabled>
+                        Niv. 3 (Fractions) 🔒
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-slate-800/80">
+                    <span id="scaffolding-badge" class="px-2 py-0.5 rounded-lg text-[11px] font-bold border border-blue-500/40 bg-blue-500/10 text-blue-300">
+                        💡 Aides visuelles : Actives (0/2)
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <span id="student-badge" class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-slate-950 border border-slate-700 text-indigo-300" title="Code élève Portail Maths">
+                            👤 ANONYME
+                        </span>
+                        <label class="inline-flex items-center gap-1 cursor-pointer bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800 text-[11px] font-semibold text-rose-400 hover:border-rose-500/40 transition-colors">
+                            <input type="checkbox" id="testModeCheck" onchange="toggleTestMode()" class="rounded border-slate-800 text-rose-600 focus:ring-rose-500 bg-slate-950">
+                            Test 🛠️
+                        </label>
+                        <button id="soundToggleBtn" onclick="toggleMute()" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-[11px] font-bold transition-all" title="Couper/Activer le son">
+                            🔊
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1. Progression Pédagogique & Score -->
+            <div class="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-xl p-2.5 shadow-lg space-y-1.5 shrink-0">
+                <div class="flex justify-between items-center border-b border-slate-800/80 pb-1">
+                    <span class="text-[11px] text-slate-400 tracking-wider uppercase font-bold">Progression Pédagogique</span>
+                    <span id="info-question" class="text-xs font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-md font-bold">Mission 1 / 10</span>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-1.5">
+                    <div class="bg-slate-950/70 border border-slate-800/60 px-2 py-1 rounded-lg text-center">
+                        <span class="block text-[9px] text-slate-500 uppercase font-bold">Essai actuel</span>
+                        <span id="info-pts" class="text-xs md:text-sm font-bold text-amber-400 font-mono-arcade">10 pts</span>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800/60 px-2 py-1 rounded-lg text-center">
+                        <span class="block text-[9px] text-slate-500 uppercase font-bold">Réussites Niveau</span>
+                        <span id="info-level-wins" class="text-xs md:text-sm font-bold text-blue-400 font-mono-arcade">0 / 3</span>
+                    </div>
+                    <div class="bg-slate-950/70 border border-slate-800/60 px-2 py-1 rounded-lg text-center">
+                        <span class="block text-[9px] text-slate-500 uppercase font-bold">Score Total</span>
+                        <span id="info-score" class="text-xs md:text-sm font-bold text-emerald-400 font-mono-arcade">0 pts</span>
+                    </div>
+                </div>
+
+                <!-- Barre de progression visuelle pour débloquer le prochain niveau/mode -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[10px] text-slate-300">
+                        <span id="next-unlock-desc" class="truncate">🎯 Objectif : <b>3 réussites</b> ou <b>30 pts</b> → Décimaux & Mode 2</span>
+                        <span id="progress-percent" class="font-mono font-bold text-emerald-400 shrink-0 ml-1">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden border border-slate-800">
+                        <div id="progress-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full w-0 transition-all duration-300"></div>
+                    </div>
+                    <div class="flex justify-between text-[9px] text-slate-500 font-mono">
+                        <span id="badge-30">30p: Déc/M2</span>
+                        <span id="badge-60">60p: Mode 3</span>
+                        <span id="badge-90">90p: Frac/Lire</span>
+                        <span id="badge-120">120p: Tracer</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. AFFICHEUR GRAND FORMAT : ÉQUATION DE LA DROITE / FORMULE ACTIVE -->
+            <div class="bg-slate-950 border-2 border-indigo-500/50 rounded-xl p-2 shadow-xl text-center flex flex-col justify-center shrink-0 relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-indigo-500/10 to-emerald-500/5 pointer-events-none"></div>
+                <span id="main-equation-label" class="text-[10px] uppercase tracking-widest font-extrabold text-indigo-300 mb-0.5 relative z-10">
+                    📐 Relation mathématique active
+                </span>
+                <div id="main-equation-banner" class="font-mono-arcade text-xl md:text-2xl font-extrabold text-emerald-400 py-1 px-2 bg-slate-900/90 rounded-lg border border-slate-800 shadow-inner min-h-[2.4rem] flex items-center justify-center relative z-10">
+                    Δy = 0
+                </div>
+            </div>
+
+            <!-- 3. Console de Saisie Mathématique & Boutons d'Action -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 shadow-xl flex-1 flex flex-col justify-between shrink-0">
+                <div class="space-y-2">
+                    <h3 class="text-[11px] font-extrabold text-slate-300 tracking-wider uppercase border-b border-slate-800 pb-1 flex items-center justify-between">
+                        <span id="console-title">⚙️ PARAMÈTRES DE LA TRAJECTOIRE</span>
+                        <span class="h-2 w-2 rounded-full bg-blue-500 animate-ping"></span>
+                    </h3>
+
+                    <!-- METHODE 1 : PAS UNITAIRE -->
+                    <div id="method1-inputs" class="space-y-1.5">
+                        <div id="single-input-container" class="flex items-center justify-between gap-2 bg-slate-950/80 p-2 rounded-xl border border-slate-800">
+                            <label for="stepInput" class="text-xs font-semibold text-slate-300 leading-snug">
+                                Déplacement vertical Δ<i>y</i> pour Δ<i>x</i> = 1 :
+                            </label>
+                            <input type="number" id="stepInput" step="1" value="0" oninput="updateLiveFormula()" class="w-24 bg-slate-900 border-2 border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-2 py-1 font-mono-arcade text-lg text-blue-400 text-center">
+                        </div>
+
+                        <div id="fraction-input-container" class="hidden bg-slate-950/80 p-2 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
+                            <p class="text-xs font-semibold text-slate-300">Pente fractionnaire (Δ<i>y</i> / Δ<i>x</i>) :</p>
+                            <div class="fraction-input">
+                                <input type="number" id="numInput" placeholder="Δy" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-center font-mono text-sm text-emerald-400 focus:border-emerald-500 focus:outline-none">
+                                <div class="fraction-line"></div>
+                                <input type="number" id="denInput" placeholder="Δx" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-center font-mono text-sm text-emerald-400 focus:border-emerald-500 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- METHODE 2 : PROPORTIONNALITE -->
+                    <div id="method2-inputs" class="hidden space-y-1.5">
+                        <div class="bg-slate-950/80 p-2 rounded-xl border border-slate-800 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="m2XInput" class="text-xs font-semibold text-slate-300">Écart horizontal choisi (Δ<i>x</i>) :</label>
+                                <input type="number" id="m2XInput" min="1" value="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center font-mono text-sm text-blue-400">
+                            </div>
+
+                            <div id="m2-single-coef" class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
+                                <label for="m2AInput" class="text-xs font-semibold text-slate-300">Coefficient directeur (<i>a</i>) :</label>
+                                <input type="number" id="m2AInput" step="1" value="0" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center font-mono text-sm text-emerald-400">
+                            </div>
+
+                            <div id="m2-fraction-coef" class="hidden flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
+                                <span class="text-xs font-semibold text-slate-300">Coefficient fractionnaire (<i>a</i>) :</span>
+                                <div class="fraction-input">
+                                    <input type="number" id="m2NumInput" placeholder="Δy" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
+                                    <div class="fraction-line"></div>
+                                    <input type="number" id="m2DenInput" placeholder="Δx" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- METHODE 3 : EQUATION DE DROITE GUIDEE (b donné) -->
+                    <div id="method3-inputs" class="hidden space-y-1.5">
+                        <div class="bg-slate-950/80 p-2 rounded-xl border border-slate-800 space-y-1.5">
+                            <div class="flex justify-between items-center text-xs text-slate-300 pb-1 border-b border-slate-800">
+                                <span>Ordonnée à l'origine connue (<i>b</i>) :</span>
+                                <span id="m3-b-display" class="font-mono text-sm text-amber-400 font-bold">0</span>
+                            </div>
+
+                            <div id="m3-single-coef" class="flex items-center justify-between gap-2">
+                                <label for="m3AInput" class="text-xs font-semibold text-slate-300">Pente / Coefficient directeur (<i>a</i>) :</label>
+                                <input type="number" id="m3AInput" step="1" value="0" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center font-mono text-sm text-emerald-400">
+                            </div>
+
+                            <div id="m3-fraction-coef" class="hidden flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold text-slate-300">Pente fractionnaire (<i>a</i> = Δ<i>y</i>/Δ<i>x</i>) :</span>
+                                <div class="fraction-input">
+                                    <input type="number" id="m3NumInput" placeholder="Δy" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
+                                    <div class="fraction-line"></div>
+                                    <input type="number" id="m3DenInput" placeholder="Δx" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- METHODE 4 : LIRE L'EQUATION SUR LE GRAPHIQUE (Trouver a ET b) -->
+                    <div id="method4-inputs" class="hidden space-y-1.5">
+                        <div class="bg-slate-950/80 p-2 rounded-xl border border-slate-800 space-y-1.5">
+                            <div id="m4-single-coef" class="flex items-center justify-between gap-2">
+                                <label for="m4AInput" class="text-xs font-semibold text-slate-300">1. Coefficient directeur (<i>a</i>) :</label>
+                                <input type="number" id="m4AInput" step="1" value="0" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1 text-center font-mono text-sm text-emerald-400">
+                            </div>
+
+                            <div id="m4-fraction-coef" class="hidden flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold text-slate-300">1. Pente fractionnaire (<i>a</i>) :</span>
+                                <div class="fraction-input">
+                                    <input type="number" id="m4NumInput" placeholder="Δy" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
+                                    <div class="fraction-line"></div>
+                                    <input type="number" id="m4DenInput" placeholder="Δx" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800">
+                                <label for="m4BInput" class="text-xs font-semibold text-slate-300">2. Ordonnée à l'origine (<i>b</i>) :</label>
+                                <input type="number" id="m4BInput" step="1" value="0" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-lg px-2 py-1 text-center font-mono text-sm text-amber-400">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- METHODE 5 : TRACER LA DROITE A PARTIR DE L'EQUATION -->
+                    <div id="method5-inputs" class="hidden space-y-1.5">
+                        <div class="bg-slate-950/80 p-2 rounded-xl border border-slate-800 space-y-1.5 text-xs">
+                            <p class="text-slate-300 leading-tight text-[11px]">
+                                1️⃣ Cliquez sur l'axe vertical (<i>x</i> = 0) pour placer <b>P₁(0 ; <i>b</i>)</b>.<br>
+                                2️⃣ Cliquez sur la grille pour placer un second point <b>P₂(<i>x</i> ; <i>y</i>)</b>.
+                            </p>
+                            <div class="grid grid-cols-2 gap-1.5 font-mono">
+                                <div class="bg-slate-900 p-1.5 rounded-lg border border-slate-800">
+                                    <span class="block text-[9px] text-amber-400 uppercase">Point 1 (Axe y)</span>
+                                    <span id="m5-p1-status" class="text-slate-400 text-[11px]">À placer</span>
+                                </div>
+                                <div class="bg-slate-900 p-1.5 rounded-lg border border-slate-800">
+                                    <span class="block text-[9px] text-emerald-400 uppercase">Point 2 (Droite)</span>
+                                    <span id="m5-p2-status" class="text-slate-400 text-[11px]">À placer</span>
+                                </div>
+                            </div>
+                            <button type="button" onclick="resetMode5Points()" class="w-full py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-bold transition-colors">
+                                🗑️ Réinitialiser les points placés
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Zone de Message & Boutons d'Action -->
+                <div class="space-y-1.5 pt-2">
+                    <div id="message" class="text-center text-xs font-bold min-h-[1.75rem] px-2 py-1 flex items-center justify-center rounded-lg transition-all"></div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <button id="launchBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl transition-all shadow-lg active-glow text-sm">
+                            🚀 Lancer et vérifier la trajectoire
+                        </button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="retryBtn" class="col-span-2 bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 rounded-xl transition-all hidden text-sm">
+                                🔄 Réessayer (Repositionner le Robot)
+                            </button>
+                            <button id="nextBtn" class="col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl transition-all hidden text-sm">
+                                ➡️ Mission Suivante
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+<script>
+    // =========================================================================
+    // INTÉGRATION PORTAIL MATHS (code élève, ?tab=, ?mode=seconde, Supabase)
+    // =========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const STUDENT_CODE = (
+        urlParams.get('code') ||
+        localStorage.getItem('portail_maths_student_code') ||
+        'ANONYME'
+    ).trim().toUpperCase();
+    const MODE_SECONDE = urlParams.get('mode') === 'seconde';
+    const TAB_PARAM = urlParams.get('tab');
+    const STORAGE_KEY = `mission_robot_droites_save_${STUDENT_CODE}`;
+
+    const sessionStartTime = Date.now();
+    let seriesStartTime = Date.now();
+    let seriesScore = 0;
+    let seriesCorrectFirstTry = 0;
+    let seriesCorrectCount = 0;
+    let currentStreak = 0;
+    let bestStreak = 0;
+
+    document.getElementById('student-badge').innerText = `👤 ${STUDENT_CODE}`;
+
+    function getAppId() {
+        return `equations-droites-m${currentMethod}`;
+    }
+
+    function saveProgressLocal() {
+        try {
+            const payload = {
+                score,
+                level2Unlocked,
+                level3Unlocked,
+                method2Unlocked,
+                method3Unlocked,
+                method4Unlocked,
+                method5Unlocked,
+                successCounterMap,
+                bestStreak
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {
+            console.warn('Sauvegarde locale impossible :', e);
+        }
+    }
+
+    function loadProgressLocal() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return;
+            const p = JSON.parse(raw);
+            if (typeof p.score === 'number') score = p.score;
+            if (p.level2Unlocked) level2Unlocked = true;
+            if (p.level3Unlocked) level3Unlocked = true;
+            if (p.method2Unlocked) method2Unlocked = true;
+            if (p.method3Unlocked) method3Unlocked = true;
+            if (p.method4Unlocked) method4Unlocked = true;
+            if (p.method5Unlocked) method5Unlocked = true;
+            if (p.successCounterMap && typeof p.successCounterMap === 'object') {
+                successCounterMap = p.successCounterMap;
+            }
+            if (typeof p.bestStreak === 'number') bestStreak = p.bestStreak;
+            infoScore.innerText = `${score} pts`;
+        } catch (e) {
+            console.warn('Lecture sauvegarde locale impossible :', e);
+        }
+    }
+
+    async function sendResultToPortal(scorePct, isSeriesEnd = false) {
+        const appId = getAppId();
+        const durationSec = Math.max(1, Math.round((Date.now() - (isSeriesEnd ? seriesStartTime : sessionStartTime)) / 1000));
+        const paliersDebloques = [];
+        if (level2Unlocked) paliersDebloques.push('Décimaux');
+        if (level3Unlocked) paliersDebloques.push('Fractions');
+        if (method2Unlocked) paliersDebloques.push('M2');
+        if (method3Unlocked) paliersDebloques.push('M3');
+        if (method4Unlocked) paliersDebloques.push('M4');
+        if (method5Unlocked) paliersDebloques.push('M5');
+
+        const details = {
+            bonnes_brutes: isSeriesEnd ? `${seriesCorrectCount}/${totalQuestions}` : `${getCurrentSuccessCount()} réussites`,
+            aides_utilisees: areVisualAidsActive() ? 1 : 0,
+            paliers_debloques: paliersDebloques,
+            paliers_travailles: [`M${currentMethod}-N${currentLevel}`],
+            record_serie: bestStreak,
+            succes_count: getCurrentSuccessCount(),
+            mode_seconde: MODE_SECONDE
+        };
+
+        // 1. Envoi postMessage au portail parent (iframe)
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+                type: 'MATH_RESULT',
+                app_id: appId,
+                score: Math.round(Math.max(0, Math.min(100, scorePct))),
+                duration_sec: durationSec,
+                details
+            }, '*');
+        }
+
+        // 2. Envoi direct Supabase (via tracker.js si présent, sinon fetch REST conforme)
+        if (window.PortailTracker && typeof window.PortailTracker.sendResult === 'function') {
+            try {
+                await window.PortailTracker.sendResult(appId, Math.round(scorePct), durationSec, details);
+                return;
+            } catch (e) {
+                console.warn('Erreur PortailTracker.sendResult :', e);
+            }
+        }
+
+        const cfg = window.PORTAIL_CONFIG;
+        if (!cfg || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || STUDENT_CODE === 'ANONYME') return;
+
+        const headers = {
+            'Content-Type': 'application/json',
+            'apikey': cfg.SUPABASE_ANON_KEY,
+            'Prefer': 'return=minimal'
+        };
+        if (cfg.SUPABASE_ANON_KEY.startsWith('eyJ')) {
+            headers['Authorization'] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
+        }
+
+        try {
+            await fetch(`${cfg.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/resultats`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    student_code: STUDENT_CODE,
+                    app_id: appId,
+                    score: Math.round(Math.max(0, Math.min(100, scorePct))),
+                    duration_sec: durationSec,
+                    details
+                })
+            });
+        } catch (e) {
+            console.warn('Échec envoi Supabase :', e);
+        }
+    }
+
+    // =========================================================================
+    // AUDIO & NOTIFICATIONS
+    // =========================================================================
+    let isMuted = false;
+    let audioCtx = null;
+
+    function getAudioContext() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        return audioCtx;
+    }
+
+    function toggleMute() {
+        isMuted = !isMuted;
+        const btn = document.getElementById('soundToggleBtn');
+        btn.innerText = isMuted ? '🔇' : '🔊';
+        btn.classList.toggle('bg-rose-950', isMuted);
+        btn.classList.toggle('text-rose-300', isMuted);
+    }
+
+    function playBeep(freq, type, duration, vol = 0.1) {
+        if (isMuted) return;
+        try {
+            const ctx = getAudioContext();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            osc.type = type;
+            osc.frequency.value = freq;
+            
+            gain.gain.setValueAtTime(vol, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+            
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            osc.start();
+            osc.stop(ctx.currentTime + duration);
+        } catch (e) {
+            console.log("Audio non initialisé : ", e);
+        }
+    }
+
+    function playSuccessTune() {
+        setTimeout(() => playBeep(523.25, 'sine', 0.15), 0);
+        setTimeout(() => playBeep(659.25, 'sine', 0.15), 150);
+        setTimeout(() => playBeep(783.99, 'sine', 0.15), 300);
+        setTimeout(() => playBeep(1046.50, 'sine', 0.3, 0.15), 450);
+    }
+
+    function playErrorTune() {
+        setTimeout(() => playBeep(293.66, 'sawtooth', 0.2, 0.1), 0);
+        setTimeout(() => playBeep(220.00, 'sawtooth', 0.4, 0.1), 180);
+    }
+
+    function playEngineHum() {
+        playBeep(110.00, 'triangle', 0.08, 0.08);
+    }
+
+    function playUnlockTune() {
+        setTimeout(() => playBeep(440.00, 'square', 0.1), 0);
+        setTimeout(() => playBeep(554.37, 'square', 0.1), 100);
+        setTimeout(() => playBeep(659.25, 'square', 0.1), 200);
+        setTimeout(() => playBeep(880.00, 'square', 0.4), 300);
+    }
+
+    function showUnlockToast(title, subtitle) {
+        const container = document.getElementById('unlock-toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast-enter pointer-events-auto bg-slate-900/95 border-2 border-emerald-500 text-slate-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3 backdrop-blur-md';
+        toast.innerHTML = `
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">🎉</span>
+                <div>
+                    <p class="text-xs font-extrabold text-emerald-400 uppercase tracking-wider">${title}</p>
+                    <p class="text-xs text-slate-300">${subtitle}</p>
+                </div>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white font-bold text-lg px-2">×</button>
+        `;
+        container.appendChild(toast);
+        setTimeout(() => {
+            if (toast.parentElement) {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }
+        }, 5500);
+    }
+
+    // =========================================================================
+    // RÉFÉRENCES DOM & ÉTAT DU JEU
+    // =========================================================================
+    const canvas = document.getElementById('gridCanvas');
+    const ctx = canvas.getContext('2d');
+    const launchBtn = document.getElementById('launchBtn');
+    const retryBtn = document.getElementById('retryBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    
+    const stepInput = document.getElementById('stepInput');
+    const numInput = document.getElementById('numInput');
+    const denInput = document.getElementById('denInput');
+    
+    const m2XInput = document.getElementById('m2XInput');
+    const m2AInput = document.getElementById('m2AInput');
+    const m2NumInput = document.getElementById('m2NumInput');
+    const m2DenInput = document.getElementById('m2DenInput');
+
+    const m3AInput = document.getElementById('m3AInput');
+    const m3NumInput = document.getElementById('m3NumInput');
+    const m3DenInput = document.getElementById('m3DenInput');
+
+    const m4AInput = document.getElementById('m4AInput');
+    const m4NumInput = document.getElementById('m4NumInput');
+    const m4DenInput = document.getElementById('m4DenInput');
+    const m4BInput = document.getElementById('m4BInput');
+
+    const mainEquationLabel = document.getElementById('main-equation-label');
+    const mainEquationBanner = document.getElementById('main-equation-banner');
+    const m5P1Status = document.getElementById('m5-p1-status');
+    const m5P2Status = document.getElementById('m5-p2-status');
+
+    const messageDiv = document.getElementById('message');
+    const infoQuestion = document.getElementById('info-question');
+    const infoPts = document.getElementById('info-pts');
+    const infoScore = document.getElementById('info-score');
+    const infoLevelWins = document.getElementById('info-level-wins');
+
+    const gridSize = 10;
+    const padding = 68; 
+    let cellSize = (canvas.width - 2 * padding) / gridSize;
+
+    let yMinGrid = 0;
+    let yMaxGrid = 10;
+
+    let currentMethod = 1;
+    let currentLevel = 1;
+    let currentQuestion = 1;
+    let score = 0;
+    let currentQuestionPoints = 10;
+    const totalQuestions = 10;
+
+    let level2Unlocked = false;
+    let level3Unlocked = false;
+    let method2Unlocked = false;
+    let method3Unlocked = false;
+    let method4Unlocked = false;
+    let method5Unlocked = false;
+
+    let successCounterMap = {};
+
+    let pointA = { x: 0, y: 0 };
+    let pointB = { x: 0, y: 0 };
+    let targetSlope = 1;
+    let targetSlopeNum = 1;
+    let targetSlopeDen = 1;
+    let targetInterceptB = 0;
+    let lastGeneratedSlope = null;
+
+    let placedP1 = null;
+    let placedP2 = null;
+    let hoverMathPoint = null;
+    
+    let currentMathX = 0;
+    let currentMathY = 0;
+    let robotX = 0;
+    let robotY = 0;
+
+    let unitScaleX = 1; 
+    let unitScaleY = 1;
+
+    let animationPhase = 'idle'; 
+    let startX = 0, startY = 0;
+    let targetX = 0, targetY = 0;
+    let progress = 0;
+    let duration = 22; 
+    
+    let trajectoryPoints = [];
+    let timeoutId = null;
+    let animationFrameId = null;
+    
+    let stepXSize = 1; 
+    let userSlope = 0; 
+    let userInterceptB = 0;
+
+    let showDisplacement = false;
+    let showGlobalDisplacement = false;
+
+    function getSuccessKey() {
+        return `m${currentMethod}_l${currentLevel}`;
+    }
+
+    function getCurrentSuccessCount() {
+        return successCounterMap[getSuccessKey()] || 0;
+    }
+
+    function areVisualAidsActive() {
+        return getCurrentSuccessCount() < 2;
+    }
+
+    function updateScaffoldingUI() {
+        const scCount = getCurrentSuccessCount();
+        const badge = document.getElementById('scaffolding-badge');
+        const tutOverlay = document.getElementById('tutorial-overlay');
+        if (infoLevelWins) {
+            infoLevelWins.innerText = `${Math.min(3, scCount)} / 3`;
+        }
+
+        if (scCount < 2) {
+            badge.className = "px-2 py-0.5 rounded-lg text-[11px] font-bold border border-blue-500/40 bg-blue-500/10 text-blue-300";
+            badge.innerText = `💡 Aides visuelles : Actives (${scCount}/2)`;
+            tutOverlay.classList.remove('hidden', 'translate-y-24', 'opacity-0');
+        } else {
+            badge.className = "px-2 py-0.5 rounded-lg text-[11px] font-bold border border-amber-500/40 bg-amber-500/10 text-amber-300";
+            badge.innerText = `🦅 Mode Autonomie`;
+            tutOverlay.classList.add('hidden');
+        }
+    }
+
+    function formatNumber(val) {
+        return Number(Number(val).toFixed(2));
+    }
+
+    function drawLabel(ctx, text, x, y, bgColor, textColor, strokeColor) {
+        ctx.save();
+        ctx.font = 'bold 16px "Share Tech Mono", monospace';
+        const width = ctx.measureText(text).width + 18;
+        const height = 28;
+        ctx.fillStyle = bgColor;
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 2;
+        
+        const rx = x - width / 2;
+        const ry = y - height / 2;
+        ctx.beginPath();
+        ctx.moveTo(rx + 6, ry);
+        ctx.lineTo(rx + width - 6, ry);
+        ctx.arcTo(rx + width, ry, rx + width, ry + height, 6);
+        ctx.lineTo(rx + width, ry + height - 6);
+        ctx.arcTo(rx + width, ry + height, rx, ry + height, 6);
+        ctx.lineTo(rx + 6, ry + height);
+        ctx.arcTo(rx, ry + height, rx, ry, 6);
+        ctx.lineTo(rx, ry + 6);
+        ctx.arcTo(rx, ry, rx + width, ry, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y + 1);
+        ctx.restore();
+    }
+
+    function updateTutorialText() {
+        const tutText = document.getElementById('tut-text');
+        const coordA = `A(${formatNumber(pointA.x)} ; ${formatNumber(pointA.y)})`;
+        const coordB = `B(${formatNumber(pointB.x)} ; ${formatNumber(pointB.y)})`;
+
+        if (currentMethod === 1) {
+            tutText.innerHTML = `🚩 <b>Mode 1 (Pas unitaire) :</b> Le robot avance de Δx = 1 vers la droite à chaque étape. Entrez la variation verticale Δy pour relier <span class="text-blue-400 font-bold">${coordA}</span> à <span class="text-rose-400 font-bold">${coordB}</span>.`;
+        } else if (currentMethod === 2) {
+            tutText.innerHTML = `🚩 <b>Mode 2 (Proportionnalité) :</b> Choisissez l'écart horizontal Δx et déterminez la pente <i>a</i> telle que Δy = <i>a</i> × Δx entre <span class="text-blue-400 font-bold">${coordA}</span> et <span class="text-rose-400 font-bold">${coordB}</span>.`;
+        } else if (currentMethod === 3) {
+            tutText.innerHTML = `🚩 <b>Mode 3 (Équation guidée) :</b> Le robot part de l'ordonnée à l'origine <span class="text-blue-400 font-bold">${coordA}</span>. Calculez la pente <i>a</i> pour atteindre <span class="text-rose-400 font-bold">${coordB}</span>.`;
+        } else if (currentMethod === 4) {
+            tutText.innerHTML = `🚩 <b>Mode 4 (Lire une équation) :</b> Observez la droite passant par <span class="text-blue-400 font-bold">${coordA}</span> et <span class="text-rose-400 font-bold">${coordB}</span>. Lisez l'ordonnée à l'origine <i>b</i> (en x = 0) et calculez la pente <i>a</i>.`;
+        } else if (currentMethod === 5) {
+            tutText.innerHTML = `🚩 <b>Mode 5 (Tracer une droite) :</b> Cliquez d'abord sur l'axe vertical (x = 0) pour placer l'ordonnée à l'origine <b>P₁(0 ; b)</b>, puis cliquez sur un second point <b>P₂(x ; y)</b> à l'aide de la pente <i>a</i>.`;
+        }
+    }
+
+    function closeTutorial() {
+        document.getElementById('tutorial-overlay').classList.add('translate-y-24', 'opacity-0');
+        setTimeout(() => document.getElementById('tutorial-overlay').classList.add('hidden'), 300);
+    }
+
+    function refreshMethodButtonsUI() {
+        const isTestModeActive = document.getElementById('testModeCheck').checked;
+        const buttons = [
+            { id: 1, el: document.getElementById('btn-mode-1'), unlocked: true, label: "1. Δx = 1 (Pas)" },
+            { id: 2, el: document.getElementById('btn-mode-2'), unlocked: method2Unlocked || isTestModeActive, label: "2. Δy = a × Δx" },
+            { id: 3, el: document.getElementById('btn-mode-3'), unlocked: method3Unlocked || isTestModeActive, label: "3. y = ax + b (Guidé)" },
+            { id: 4, el: document.getElementById('btn-mode-4'), unlocked: method4Unlocked || isTestModeActive, label: "4. Lire y = ax + b" },
+            { id: 5, el: document.getElementById('btn-mode-5'), unlocked: method5Unlocked || isTestModeActive, label: "5. Tracer y = ax + b" }
+        ];
+
+        buttons.forEach(b => {
+            b.el.disabled = !b.unlocked;
+            b.el.innerText = b.unlocked ? b.label : `${b.label} 🔒`;
+            if (!b.unlocked) {
+                b.el.className = 'px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-500 cursor-not-allowed whitespace-nowrap';
+            } else if (currentMethod === b.id) {
+                b.el.className = 'px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 whitespace-nowrap bg-blue-600 text-white shadow-md';
+            } else {
+                b.el.className = 'px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800 whitespace-nowrap';
+            }
+        });
+    }
+
+    function refreshLevelButtonsUI() {
+        const isTestModeActive = document.getElementById('testModeCheck').checked;
+        const l1Btn = document.getElementById('btn-lvl-1');
+        const l2Btn = document.getElementById('btn-lvl-2');
+        const l3Btn = document.getElementById('btn-lvl-3');
+
+        const l2Available = level2Unlocked || isTestModeActive;
+        const l3Available = level3Unlocked || isTestModeActive;
+
+        l2Btn.disabled = !l2Available;
+        l2Btn.innerText = l2Available ? "Niv. 2 (Décimaux)" : "Niv. 2 (Décimaux) 🔒";
+
+        l3Btn.disabled = !l3Available;
+        l3Btn.innerText = l3Available ? "Niv. 3 (Fractions)" : "Niv. 3 (Fractions) 🔒";
+
+        [
+            { btn: l1Btn, id: 1, avail: true },
+            { btn: l2Btn, id: 2, avail: l2Available },
+            { btn: l3Btn, id: 3, avail: l3Available }
+        ].forEach(({ btn, id, avail }) => {
+            if (!avail) {
+                btn.className = 'px-2 py-1 rounded-lg text-xs font-bold border border-slate-800 bg-slate-950 text-slate-500 cursor-not-allowed transition-all duration-200 text-center truncate';
+            } else if (currentLevel === id) {
+                btn.className = 'px-2 py-1 rounded-lg text-xs font-bold border-2 border-emerald-500 bg-emerald-500/10 text-emerald-400 transition-all duration-200 shadow-sm text-center truncate';
+            } else {
+                btn.className = 'px-2 py-1 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:text-white hover:border-emerald-500/50 transition-all duration-200 text-center truncate';
+            }
+        });
+    }
+
+    function switchMethod(method, forceBypassLock = false) {
+        const isTestModeActive = document.getElementById('testModeCheck').checked;
+        if (!forceBypassLock) {
+            if (method === 2 && !method2Unlocked && !isTestModeActive) return;
+            if (method === 3 && !method3Unlocked && !isTestModeActive) return;
+            if (method === 4 && !method4Unlocked && !isTestModeActive) return;
+            if (method === 5 && !method5Unlocked && !isTestModeActive) return;
+        }
+
+        currentMethod = method;
+        currentQuestion = 1;
+        seriesScore = 0;
+        seriesCorrectCount = 0;
+        seriesCorrectFirstTry = 0;
+        seriesStartTime = Date.now();
+        
+        refreshMethodButtonsUI();
+        
+        ['method1-inputs', 'method2-inputs', 'method3-inputs', 'method4-inputs', 'method5-inputs'].forEach((id, idx) => {
+            document.getElementById(id).classList.toggle('hidden', idx + 1 !== method);
+        });
+
+        const consoleTitle = document.getElementById('console-title');
+        if (method === 4) {
+            consoleTitle.innerText = "🔎 IDENTIFIER L'ÉQUATION DE LA DROITE";
+        } else if (method === 5) {
+            consoleTitle.innerText = "📍 PLACER 2 POINTS SUR LE GRAPHIQUE";
+        } else {
+            consoleTitle.innerText = "⚙️ PARAMÈTRES DE LA TRAJECTOIRE";
+        }
+
+        updateInputVisibility();
+        initQuestion();
+    }
+
+    function updateInputVisibility() {
+        const isFraction = (currentLevel === 3);
+
+        document.getElementById('single-input-container').classList.toggle('hidden', isFraction);
+        document.getElementById('fraction-input-container').classList.toggle('hidden', !isFraction);
+
+        document.getElementById('m2-single-coef').classList.toggle('hidden', isFraction);
+        document.getElementById('m2-fraction-coef').classList.toggle('hidden', !isFraction);
+
+        document.getElementById('m3-single-coef').classList.toggle('hidden', isFraction);
+        document.getElementById('m3-fraction-coef').classList.toggle('hidden', !isFraction);
+
+        document.getElementById('m4-single-coef').classList.toggle('hidden', isFraction);
+        document.getElementById('m4-fraction-coef').classList.toggle('hidden', !isFraction);
+
+        const stepVal = currentLevel === 1 ? "1" : "0.05";
+        stepInput.step = stepVal;
+        m2AInput.step = stepVal;
+        m3AInput.step = stepVal;
+        m4AInput.step = stepVal;
+        m4BInput.step = currentLevel === 2 ? "0.5" : "1";
+        
+        updateLiveFormula();
+    }
+
+    function formatBString(bVal) {
+        const bClean = formatNumber(bVal);
+        if (bClean === 0) return "+ 0";
+        return bClean > 0 ? `+ ${bClean}` : `- ${formatNumber(Math.abs(bClean))}`;
+    }
+
+    function formatTargetEquationHTML() {
+        const bClean = formatNumber(targetInterceptB);
+        const bPart = bClean === 0 ? "" : (bClean > 0 ? ` + ${bClean}` : ` - ${formatNumber(Math.abs(bClean))}`);
+
+        if (currentLevel === 3) {
+            const sign = targetSlopeNum < 0 ? "-" : "";
+            const absNum = Math.abs(targetSlopeNum);
+            return `y = ${sign}<div class="fraction-display"><span>${absNum}</span><hr><span>${targetSlopeDen}</span></div>x${bPart}`;
+        } else {
+            let aPart = "";
+            if (targetSlope === 1) aPart = "x";
+            else if (targetSlope === -1) aPart = "-x";
+            else aPart = `${formatNumber(targetSlope)}x`;
+            return `y = ${aPart}${bPart}`;
+        }
+    }
+
+    function updateLiveFormula() {
+        if (currentMethod === 1) {
+            mainEquationLabel.innerText = "📐 Variation verticale par pas unitaire (Δx = 1)";
+            if (currentLevel === 3) {
+                let num = parseFloat(numInput.value);
+                let den = parseFloat(denInput.value);
+                if (isNaN(num) || isNaN(den) || den === 0) {
+                    mainEquationBanner.innerHTML = `Δy = <div class="fraction-display"><span>?</span><hr><span>?</span></div>`;
+                } else {
+                    mainEquationBanner.innerHTML = `Δy = <div class="fraction-display"><span>${num}</span><hr><span>${den}</span></div> ≈ ${formatNumber(num / den)}`;
+                }
+            } else {
+                let stepVal = parseFloat(stepInput.value) || 0;
+                mainEquationBanner.innerText = `Pour Δx = 1  ⇒  Δy = ${stepVal >= 0 ? '+' : ''}${formatNumber(stepVal)}`;
+            }
+        } else if (currentMethod === 2) {
+            mainEquationLabel.innerText = "📐 Relation de proportionnalité des accroissements";
+            let x = parseFloat(m2XInput.value);
+            if (isNaN(x) || x <= 0) {
+                mainEquationBanner.innerHTML = "Choisissez un écart Δx > 0";
+            } else if (currentLevel === 3) {
+                let num = parseFloat(m2NumInput.value);
+                let den = parseFloat(m2DenInput.value);
+                if (isNaN(num) || isNaN(den) || den === 0) {
+                    mainEquationBanner.innerHTML = `Δy = <div class="fraction-display"><span>?</span><hr><span>?</span></div> × ${x}`;
+                } else {
+                    let y = (num / den) * x;
+                    mainEquationBanner.innerHTML = `Δy = <div class="fraction-display"><span>${num}</span><hr><span>${den}</span></div> × ${x} = ${formatNumber(y)}`;
+                }
+            } else {
+                let a = parseFloat(m2AInput.value) || 0;
+                let y = a * x;
+                mainEquationBanner.innerText = `Δy = ${formatNumber(a)} × ${formatNumber(x)} = ${formatNumber(y)}`;
+            }
+        } else if (currentMethod === 3) {
+            mainEquationLabel.innerText = "📐 Équation réduite de la droite (y = ax + b)";
+            let bStr = formatBString(pointA.y);
+            if (currentLevel === 3) {
+                let num = parseFloat(m3NumInput.value);
+                let den = parseFloat(m3DenInput.value);
+                if (isNaN(num) || isNaN(den) || den === 0) {
+                    mainEquationBanner.innerHTML = `y = <div class="fraction-display"><span>?</span><hr><span>?</span></div>x ${bStr}`;
+                } else {
+                    mainEquationBanner.innerHTML = `y = <div class="fraction-display"><span>${num}</span><hr><span>${den}</span></div>x ${bStr}`;
+                }
+            } else {
+                let a = parseFloat(m3AInput.value) || 0;
+                mainEquationBanner.innerHTML = `y = ${formatNumber(a)}x ${bStr}`;
+            }
+        } else if (currentMethod === 4) {
+            mainEquationLabel.innerText = "🔎 Équation de droite proposée (y = ax + b)";
+            let bVal = parseFloat(m4BInput.value);
+            let bStr = isNaN(bVal) ? "+ ?" : formatBString(bVal);
+
+            if (currentLevel === 3) {
+                let num = parseFloat(m4NumInput.value);
+                let den = parseFloat(m4DenInput.value);
+                if (isNaN(num) || isNaN(den) || den === 0) {
+                    mainEquationBanner.innerHTML = `y = <div class="fraction-display"><span>?</span><hr><span>?</span></div>x ${bStr}`;
+                } else {
+                    mainEquationBanner.innerHTML = `y = <div class="fraction-display"><span>${num}</span><hr><span>${den}</span></div>x ${bStr}`;
+                }
+            } else {
+                let a = parseFloat(m4AInput.value);
+                let aStr = isNaN(a) ? "?" : formatNumber(a);
+                mainEquationBanner.innerHTML = `y = ${aStr}x ${bStr}`;
+            }
+        } else if (currentMethod === 5) {
+            mainEquationLabel.innerText = "🎯 ÉQUATION CIBLE À TRACER SUR LE GRAPHIQUE";
+            mainEquationBanner.innerHTML = formatTargetEquationHTML();
+        }
+        
+        drawGrid(); 
+        drawRobot(robotX, robotY);
+    }
+
+    function getUserCoefficient() {
+        if (currentMethod === 1) {
+            if (currentLevel === 3) {
+                const num = parseFloat(numInput.value);
+                const den = parseFloat(denInput.value);
+                return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
+            }
+            return parseFloat(stepInput.value);
+        } else if (currentMethod === 2) {
+            if (currentLevel === 3) {
+                const num = parseFloat(m2NumInput.value);
+                const den = parseFloat(m2DenInput.value);
+                return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
+            }
+            return parseFloat(m2AInput.value);
+        } else if (currentMethod === 3) {
+            if (currentLevel === 3) {
+                const num = parseFloat(m3NumInput.value);
+                const den = parseFloat(m3DenInput.value);
+                return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
+            }
+            return parseFloat(m3AInput.value);
+        } else if (currentMethod === 4) {
+            if (currentLevel === 3) {
+                const num = parseFloat(m4NumInput.value);
+                const den = parseFloat(m4DenInput.value);
+                return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
+            }
+            return parseFloat(m4AInput.value);
+        }
+        return 0;
+    }
+
+    function toggleTestMode() {
+        const isTestModeActive = document.getElementById('testModeCheck').checked;
+        if (!isTestModeActive) {
+            if (!level2Unlocked && currentLevel === 2) currentLevel = 1;
+            if (!level3Unlocked && currentLevel === 3) currentLevel = 1;
+            if (!method2Unlocked && currentMethod === 2) currentMethod = 1;
+            if (!method3Unlocked && currentMethod === 3) currentMethod = 1;
+            if (!method4Unlocked && currentMethod === 4) currentMethod = 1;
+            if (!method5Unlocked && currentMethod === 5) currentMethod = 1;
+        }
+        refreshLevelButtonsUI();
+        refreshMethodButtonsUI();
+        updateInputVisibility();
+        updateProgressBar();
+        initQuestion();
+    }
+
+    function updateProgressBar() {
+        const isTestModeActive = document.getElementById('testModeCheck').checked;
+
+        document.getElementById('badge-30').className = (level2Unlocked || score >= 30 || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
+        document.getElementById('badge-60').className = (method3Unlocked || score >= 60 || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
+        document.getElementById('badge-90').className = (method4Unlocked || score >= 90 || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
+        document.getElementById('badge-120').className = (method5Unlocked || score >= 120 || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
+
+        if (isTestModeActive) {
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('progress-percent').innerText = '100%';
+            document.getElementById('next-unlock-desc').innerHTML = `🛠️ <b>Mode Test Actif</b> — Tous les niveaux et modes sont ouverts`;
+            return;
+        }
+
+        let nextUnlockScore = 30;
+        let nextUnlockName = "Niv. 2 (Décimaux) & Mode 2";
+        let prevUnlockScore = 0;
+
+        if (!level2Unlocked) {
+            nextUnlockScore = 30;
+            nextUnlockName = "Niv. 2 (Décimaux) & Mode 2";
+            prevUnlockScore = 0;
+        } else if (!method3Unlocked) {
+            nextUnlockScore = 60;
+            nextUnlockName = "Mode 3 (y = ax + b guidé)";
+            prevUnlockScore = 30;
+        } else if (!method4Unlocked) {
+            nextUnlockScore = 90;
+            nextUnlockName = "Niv. 3 (Fractions) & Mode 4 (Lire)";
+            prevUnlockScore = 60;
+        } else if (!method5Unlocked) {
+            nextUnlockScore = 120;
+            nextUnlockName = "Mode 5 (Tracer y = ax + b)";
+            prevUnlockScore = 90;
+        } else {
+            nextUnlockScore = 120;
+            prevUnlockScore = 120;
+        }
+
+        const scWins = getCurrentSuccessCount();
+        const winRatio = Math.min(1, scWins / 3);
+        const range = nextUnlockScore - prevUnlockScore;
+        const scoreRatio = range > 0 ? Math.min(1, Math.max(0, (score - prevUnlockScore) / range)) : 1;
+        const pPercent = method5Unlocked ? 100 : Math.min(100, Math.floor(Math.max(winRatio, scoreRatio) * 100));
+        
+        document.getElementById('progress-bar').style.width = pPercent + '%';
+        document.getElementById('progress-percent').innerText = pPercent + '%';
+        
+        const descEl = document.getElementById('next-unlock-desc');
+        if (method5Unlocked && level3Unlocked) {
+            descEl.innerHTML = `🌟 <b>Tous les modes et niveaux sont débloqués !</b> (${score} pts)`;
+        } else {
+            descEl.innerHTML = `🎯 Déblocage : <b>3 réussites</b> (${Math.min(3, scWins)}/3) ou <b>${nextUnlockScore} pts</b> → ${nextUnlockName}`;
+        }
+    }
+
+    function checkUnlocks() {
+        const isTestModeActive = document.getElementById('testModeCheck').checked;
+        if (isTestModeActive) return;
+
+        let unlockedSomething = false;
+        const currentWins = getCurrentSuccessCount();
+
+        if ((score >= 30 || currentWins >= 3) && (!level2Unlocked || !method2Unlocked)) {
+            level2Unlocked = true;
+            method2Unlocked = true;
+            unlockedSomething = true;
+            showUnlockToast("Niveau 2 & Mode 2 Débloqués !", "Les nombres décimaux et la proportionnalité (Δy = a × Δx) sont disponibles.");
+        }
+
+        if ((score >= 60 || (level2Unlocked && currentWins >= 3 && (currentLevel >= 2 || currentMethod >= 2))) && !method3Unlocked) {
+            method3Unlocked = true;
+            unlockedSomething = true;
+            showUnlockToast("Mode 3 Débloqué !", "Découvrez l'équation de droite guidée (y = ax + b).");
+        }
+
+        if ((score >= 90 || (method3Unlocked && currentWins >= 3 && currentMethod >= 3)) && (!level3Unlocked || !method4Unlocked)) {
+            level3Unlocked = true;
+            method4Unlocked = true;
+            unlockedSomething = true;
+            showUnlockToast("Fractions & Mode 4 Débloqués !", "Le Niveau 3 (Fractions) et la lecture d'équation sur graphique sont ouverts.");
+        }
+
+        if ((score >= 120 || (method4Unlocked && currentWins >= 3 && currentMethod >= 4)) && !method5Unlocked) {
+            method5Unlocked = true;
+            unlockedSomething = true;
+            showUnlockToast("Mode 5 Ultime Débloqué !", "Tracez vous-même une droite à partir de son équation y = ax + b.");
+        }
+
+        if (unlockedSomething) {
+            playUnlockTune();
+            refreshLevelButtonsUI();
+            refreshMethodButtonsUI();
+        }
+    }
+
+    function toCanvasCoords(mathX, mathY) {
+        return {
+            x: padding + (mathX / unitScaleX) * cellSize,
+            y: canvas.height - padding - ((mathY / unitScaleY) - yMinGrid) * cellSize
+        };
+    }
+
+    function fromCanvasCoordsToSnappedMath(px, py) {
+        const rawGridX = (px - padding) / cellSize;
+        const rawGridY = yMinGrid + (canvas.height - padding - py) / cellSize;
+
+        const gX = Math.max(0, Math.min(gridSize, Math.round(rawGridX)));
+        const gY = Math.max(yMinGrid, Math.min(yMaxGrid, Math.round(rawGridY)));
+
+        return {
+            x: formatNumber(gX * unitScaleX),
+            y: formatNumber(gY * unitScaleY),
+            gridX: gX,
+            gridY: gY
+        };
+    }
+
+    function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateProblem() {
+        let valid = false;
+        let attempts = 0;
+
+        if (currentMethod >= 4) {
+            yMinGrid = -5;
+            yMaxGrid = 5;
+        } else {
+            yMinGrid = 0;
+            yMaxGrid = 10;
+        }
+
+        while (!valid && attempts < 500) {
+            attempts++;
+
+            if (currentMethod <= 3) {
+                if (currentLevel === 1) {
+                    const steepSlopes = [-5, -4, -3, -2, 2, 3, 4, 5];
+                    const unitSlopes = [-1, 1];
+                    let pool = (Math.random() < 0.85) ? steepSlopes : unitSlopes;
+                    let filtered = pool.filter(s => s !== lastGeneratedSlope);
+                    if (filtered.length === 0) filtered = pool;
+                    let s = pickRandom(filtered);
+
+                    unitScaleX = (currentMethod === 1) ? 1 : pickRandom([1, 1, 2]);
+                    let absS = Math.abs(s);
+                    let validScalesY = [];
+                    [1, 2, 5].forEach(sy => {
+                        let minSteps = (currentMethod === 1) ? 2 : 1;
+                        if ((minSteps * unitScaleX * absS) % sy === 0 && (minSteps * unitScaleX * absS) / sy <= 8) {
+                            validScalesY.push(sy);
+                        }
+                    });
+                    if (validScalesY.length === 0) validScalesY = [1];
+                    unitScaleY = pickRandom(validScalesY);
+
+                    let possibleGridDx = [];
+                    let minGridDx = (currentMethod === 1) ? 2 : 1;
+                    for (let gDx = minGridDx; gDx <= 8; gDx++) {
+                        let dyMath = s * gDx * unitScaleX;
+                        if (dyMath % unitScaleY === 0) {
+                            let gDy = Math.abs(dyMath / unitScaleY);
+                            if (gDy >= 1 && gDy <= 8) possibleGridDx.push(gDx);
+                        }
+                    }
+                    if (possibleGridDx.length === 0) continue;
+
+                    let gDx = pickRandom(possibleGridDx);
+                    let gDy = (s * gDx * unitScaleX) / unitScaleY;
+                    let gXA = (currentMethod === 3) ? 0 : (Math.floor(Math.random() * Math.min(4, 9 - gDx)) + 1);
+                    let gXB = gXA + gDx;
+
+                    let minGYA = Math.max(1, 1 - gDy);
+                    let maxGYA = Math.min(9, 9 - gDy);
+                    if (minGYA > maxGYA) continue;
+
+                    let gYA = Math.floor(Math.random() * (maxGYA - minGYA + 1)) + minGYA;
+                    let gYB = gYA + gDy;
+
+                    pointA = { x: gXA * unitScaleX, y: gYA * unitScaleY };
+                    pointB = { x: gXB * unitScaleX, y: gYB * unitScaleY };
+                    targetSlope = s;
+                    targetSlopeNum = s;
+                    targetSlopeDen = 1;
+                    targetInterceptB = pointA.y - s * pointA.x;
+                    lastGeneratedSlope = s;
+                    valid = true;
+
+                } else if (currentLevel === 2) {
+                    const decCandidates = [
+                        { s: 0.5, stepG: 2, sy: 1 }, { s: -0.5, stepG: 2, sy: 1 },
+                        { s: 1.5, stepG: 2, sy: 1 }, { s: -1.5, stepG: 2, sy: 1 },
+                        { s: 2.5, stepG: 2, sy: 1 }, { s: -2.5, stepG: 2, sy: 1 },
+                        { s: 3.5, stepG: 2, sy: 1 }, { s: -3.5, stepG: 2, sy: 1 },
+                        { s: 0.25, stepG: 4, sy: 1 }, { s: -0.25, stepG: 4, sy: 1 },
+                        { s: 0.75, stepG: 4, sy: 1 }, { s: -0.75, stepG: 4, sy: 1 },
+                        { s: 1.25, stepG: 4, sy: 1 }, { s: -1.25, stepG: 4, sy: 1 },
+                        { s: 0.2, stepG: 5, sy: 1 }, { s: -0.2, stepG: 5, sy: 1 },
+                        { s: 0.4, stepG: 5, sy: 1 }, { s: -0.4, stepG: 5, sy: 1 },
+                        { s: 0.6, stepG: 5, sy: 1 }, { s: -0.6, stepG: 5, sy: 1 },
+                        { s: 0.8, stepG: 5, sy: 1 }, { s: -0.8, stepG: 5, sy: 1 },
+                        { s: 1.2, stepG: 5, sy: 1 }, { s: -1.2, stepG: 5, sy: 1 }
+                    ];
+                    let pool = decCandidates.filter(c => c.s !== lastGeneratedSlope);
+                    let chosen = pickRandom(pool);
+
+                    unitScaleX = 1;
+                    unitScaleY = chosen.sy;
+
+                    let possibleMult = [];
+                    for (let m = 1; m * chosen.stepG <= 8; m++) {
+                        let gDx = m * chosen.stepG;
+                        let gDy = Math.round((chosen.s * gDx) / unitScaleY);
+                        if (Math.abs(gDy) >= 1 && Math.abs(gDy) <= 8) possibleMult.push(gDx);
+                    }
+                    if (possibleMult.length === 0) continue;
+
+                    let gDx = pickRandom(possibleMult);
+                    let gDy = Math.round((chosen.s * gDx) / unitScaleY);
+                    let gXA = (currentMethod === 3) ? 0 : (Math.floor(Math.random() * Math.min(3, 9 - gDx)) + 1);
+                    let gXB = gXA + gDx;
+
+                    let minGYA = Math.max(1, 1 - gDy);
+                    let maxGYA = Math.min(9, 9 - gDy);
+                    if (minGYA > maxGYA) continue;
+
+                    let gYA = Math.floor(Math.random() * (maxGYA - minGYA + 1)) + minGYA;
+                    let gYB = gYA + gDy;
+
+                    pointA = { x: gXA * unitScaleX, y: gYA * unitScaleY };
+                    pointB = { x: gXB * unitScaleX, y: gYB * unitScaleY };
+                    targetSlope = chosen.s;
+                    targetInterceptB = pointA.y - chosen.s * pointA.x;
+                    lastGeneratedSlope = chosen.s;
+                    valid = true;
+
+                } else if (currentLevel === 3) {
+                    const fracCandidates = [
+                        { num: 1, den: 3 }, { num: -1, den: 3 },
+                        { num: 2, den: 3 }, { num: -2, den: 3 },
+                        { num: 4, den: 3 }, { num: -4, den: 3 },
+                        { num: 5, den: 3 }, { num: -5, den: 3 },
+                        { num: 1, den: 6 }, { num: -1, den: 6 },
+                        { num: 5, den: 6 }, { num: -5, den: 6 },
+                        { num: 1, den: 7 }, { num: -1, den: 7 },
+                        { num: 2, den: 7 }, { num: -2, den: 7 },
+                        { num: 3, den: 7 }, { num: -3, den: 7 },
+                        { num: 3, den: 4 }, { num: -3, den: 4 },
+                        { num: 2, den: 5 }, { num: -2, den: 5 },
+                        { num: 3, den: 5 }, { num: -3, den: 5 }
+                    ];
+                    let pool = fracCandidates.filter(f => (f.num / f.den) !== lastGeneratedSlope);
+                    let chosen = pickRandom(pool);
+
+                    unitScaleX = 1;
+                    unitScaleY = 1;
+
+                    let possibleMult = [];
+                    for (let m = 1; m * chosen.den <= 8; m++) {
+                        let gDx = m * chosen.den;
+                        let gDy = m * chosen.num;
+                        if (Math.abs(gDy) >= 1 && Math.abs(gDy) <= 8) possibleMult.push({ gDx, gDy });
+                    }
+                    if (possibleMult.length === 0) continue;
+
+                    let mult = pickRandom(possibleMult);
+                    let gXA = (currentMethod === 3) ? 0 : (Math.floor(Math.random() * Math.min(3, 9 - mult.gDx)) + 1);
+                    let gXB = gXA + mult.gDx;
+
+                    let minGYA = Math.max(1, 1 - mult.gDy);
+                    let maxGYA = Math.min(9, 9 - mult.gDy);
+                    if (minGYA > maxGYA) continue;
+
+                    let gYA = Math.floor(Math.random() * (maxGYA - minGYA + 1)) + minGYA;
+                    let gYB = gYA + mult.gDy;
+
+                    pointA = { x: gXA, y: gYA };
+                    pointB = { x: gXB, y: gYB };
+                    targetSlope = chosen.num / chosen.den;
+                    targetSlopeNum = chosen.num;
+                    targetSlopeDen = chosen.den;
+                    targetInterceptB = pointA.y - targetSlope * pointA.x;
+                    lastGeneratedSlope = targetSlope;
+                    valid = true;
+                }
+            } else {
+                unitScaleX = 1;
+                unitScaleY = 1;
+
+                const bPool = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+                const negBPool = [-4, -3, -2, -1];
+                let bChosen = (Math.random() < 0.55) ? pickRandom(negBPool) : pickRandom(bPool);
+
+                if (currentLevel === 1) {
+                    const steepSlopes = [-4, -3, -2, 2, 3, 4];
+                    const unitSlopes = [-1, 1];
+                    let pool = (Math.random() < 0.85) ? steepSlopes : unitSlopes;
+                    let filtered = pool.filter(s => s !== lastGeneratedSlope);
+                    let s = pickRandom(filtered.length ? filtered : pool);
+
+                    let validXBs = [];
+                    for (let xB = 1; xB <= 9; xB++) {
+                        let yB = bChosen + s * xB;
+                        if (yB >= -4 && yB <= 4) validXBs.push({ x: xB, y: yB });
+                    }
+                    if (validXBs.length === 0) continue;
+
+                    let chosenB = pickRandom(validXBs);
+                    pointA = { x: 0, y: bChosen };
+                    pointB = { x: chosenB.x, y: chosenB.y };
+                    targetSlope = s;
+                    targetSlopeNum = s;
+                    targetSlopeDen = 1;
+                    targetInterceptB = bChosen;
+                    lastGeneratedSlope = s;
+                    valid = true;
+
+                } else if (currentLevel === 2) {
+                    const decCandidates = [
+                        { s: 0.5, stepX: 2 }, { s: -0.5, stepX: 2 },
+                        { s: 1.5, stepX: 2 }, { s: -1.5, stepX: 2 },
+                        { s: 2.5, stepX: 2 }, { s: -2.5, stepX: 2 },
+                        { s: 0.25, stepX: 4 }, { s: -0.25, stepX: 4 },
+                        { s: 0.75, stepX: 4 }, { s: -0.75, stepX: 4 },
+                        { s: 1.25, stepX: 4 }, { s: -1.25, stepX: 4 },
+                        { s: 0.2, stepX: 5 }, { s: -0.2, stepX: 5 },
+                        { s: 0.4, stepX: 5 }, { s: -0.4, stepX: 5 },
+                        { s: 0.6, stepX: 5 }, { s: -0.6, stepX: 5 },
+                        { s: 0.8, stepX: 5 }, { s: -0.8, stepX: 5 }
+                    ];
+                    let pool = decCandidates.filter(c => c.s !== lastGeneratedSlope);
+                    let chosen = pickRandom(pool);
+
+                    let validXBs = [];
+                    for (let m = 1; m * chosen.stepX <= 9; m++) {
+                        let xB = m * chosen.stepX;
+                        let yB = bChosen + chosen.s * xB;
+                        if (Number.isInteger(yB) && yB >= -4 && yB <= 4) {
+                            validXBs.push({ x: xB, y: yB });
+                        }
+                    }
+                    if (validXBs.length === 0) continue;
+
+                    let chosenB = pickRandom(validXBs);
+                    pointA = { x: 0, y: bChosen };
+                    pointB = { x: chosenB.x, y: chosenB.y };
+                    targetSlope = chosen.s;
+                    targetSlopeNum = chosen.s * chosen.stepX;
+                    targetSlopeDen = chosen.stepX;
+                    targetInterceptB = bChosen;
+                    lastGeneratedSlope = chosen.s;
+                    valid = true;
+
+                } else if (currentLevel === 3) {
+                    const fracCandidates = [
+                        { num: 1, den: 3 }, { num: -1, den: 3 },
+                        { num: 2, den: 3 }, { num: -2, den: 3 },
+                        { num: 4, den: 3 }, { num: -4, den: 3 },
+                        { num: 5, den: 3 }, { num: -5, den: 3 },
+                        { num: 3, den: 4 }, { num: -3, den: 4 },
+                        { num: 1, den: 4 }, { num: -1, den: 4 },
+                        { num: 2, den: 5 }, { num: -2, den: 5 },
+                        { num: 3, den: 5 }, { num: -3, den: 5 },
+                        { num: 4, den: 5 }, { num: -4, den: 5 },
+                        { num: 1, den: 6 }, { num: -1, den: 6 },
+                        { num: 5, den: 6 }, { num: -5, den: 6 },
+                        { num: 2, den: 7 }, { num: -2, den: 7 }
+                    ];
+                    let pool = fracCandidates.filter(f => (f.num / f.den) !== lastGeneratedSlope);
+                    let chosen = pickRandom(pool);
+
+                    let validXBs = [];
+                    for (let m = 1; m * chosen.den <= 9; m++) {
+                        let xB = m * chosen.den;
+                        let yB = bChosen + m * chosen.num;
+                        if (yB >= -4 && yB <= 4) {
+                            validXBs.push({ x: xB, y: yB });
+                        }
+                    }
+                    if (validXBs.length === 0) continue;
+
+                    let chosenB = pickRandom(validXBs);
+                    pointA = { x: 0, y: bChosen };
+                    pointB = { x: chosenB.x, y: chosenB.y };
+                    targetSlope = chosen.num / chosen.den;
+                    targetSlopeNum = chosen.num;
+                    targetSlopeDen = chosen.den;
+                    targetInterceptB = bChosen;
+                    lastGeneratedSlope = targetSlope;
+                    valid = true;
+                }
+            }
+        }
+
+        if (!valid) {
+            unitScaleX = 1; unitScaleY = 1;
+            if (currentMethod >= 4) {
+                pointA = { x: 0, y: -2 }; pointB = { x: 3, y: 4 };
+                targetSlope = 2; targetSlopeNum = 2; targetSlopeDen = 1; targetInterceptB = -2;
+            } else {
+                pointA = { x: 1, y: 2 }; pointB = { x: 4, y: 8 };
+                targetSlope = 2; targetSlopeNum = 2; targetSlopeDen = 1; targetInterceptB = 0;
+            }
+        }
+
+        document.getElementById('m3-b-display').innerText = formatNumber(pointA.y);
+    }
+
+    function drawFullLineAcrossGrid(slope, interceptB, strokeStyle, lineWidth = 2.5, dashArray = []) {
+        const xMinMath = 0;
+        const xMaxMath = gridSize * unitScaleX;
+        const yMinMath = yMinGrid * unitScaleY;
+        const yMaxMath = yMaxGrid * unitScaleY;
+
+        let pts = [];
+        let yAt0 = interceptB;
+        if (yAt0 >= yMinMath - 1e-6 && yAt0 <= yMaxMath + 1e-6) pts.push({ x: xMinMath, y: yAt0 });
+
+        let yAtMax = slope * xMaxMath + interceptB;
+        if (yAtMax >= yMinMath - 1e-6 && yAtMax <= yMaxMath + 1e-6) pts.push({ x: xMaxMath, y: yAtMax });
+
+        if (Math.abs(slope) > 1e-9) {
+            let xAtBottom = (yMinMath - interceptB) / slope;
+            if (xAtBottom > xMinMath + 1e-6 && xAtBottom < xMaxMath - 1e-6) pts.push({ x: xAtBottom, y: yMinMath });
+
+            let xAtTop = (yMaxMath - interceptB) / slope;
+            if (xAtTop > xMinMath + 1e-6 && xAtTop < xMaxMath - 1e-6) pts.push({ x: xAtTop, y: yMaxMath });
+        }
+
+        if (pts.length >= 2) {
+            pts.sort((a, b) => a.x - b.x);
+            const p1 = toCanvasCoords(pts[0].x, pts[0].y);
+            const p2 = toCanvasCoords(pts[pts.length - 1].x, pts[pts.length - 1].y);
+
+            ctx.save();
+            ctx.strokeStyle = strokeStyle;
+            ctx.lineWidth = lineWidth;
+            ctx.setLineDash(dashArray);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    function drawGrid() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const aidsActive = areVisualAidsActive();
+        
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.strokeStyle = '#1e293b'; 
+        ctx.lineWidth = 1.25;
+        const origin = toCanvasCoords(0, 0);
+
+        for (let i = 0; i <= gridSize; i++) {
+            const posV = padding + i * cellSize;
+            ctx.beginPath(); ctx.moveTo(posV, padding); ctx.lineTo(posV, canvas.height - padding); ctx.stroke();
+        }
+        for (let i = 0; i <= gridSize; i++) {
+            const posH = canvas.height - padding - i * cellSize;
+            ctx.beginPath(); ctx.moveTo(padding, posH); ctx.lineTo(canvas.width - padding, posH); ctx.stroke();
+        }
+
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(padding, origin.y); ctx.lineTo(canvas.width - padding, origin.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(origin.x, padding); ctx.lineTo(origin.x, canvas.height - padding); ctx.stroke();
+
+        ctx.save();
+        ctx.font = 'bold 17px "Share Tech Mono", monospace';
+        ctx.lineJoin = 'round';
+
+        for (let i = 0; i <= gridSize; i++) {
+            const posV = padding + i * cellSize;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(posV, origin.y - 5);
+            ctx.lineTo(posV, origin.y + 5);
+            ctx.stroke();
+
+            if (i !== 0 || yMinGrid === 0) {
+                const labelXVal = String(formatNumber(i * unitScaleX));
+                const labelYPos = (yMinGrid < 0) ? (origin.y + 24) : (canvas.height - padding + 26);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 5;
+                ctx.strokeText(labelXVal, posV, labelYPos);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(labelXVal, posV, labelYPos);
+            }
+        }
+
+        for (let i = 0; i <= gridSize; i++) {
+            const gY = yMinGrid + i;
+            const posH = canvas.height - padding - i * cellSize;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(origin.x - 5, posH);
+            ctx.lineTo(origin.x + 5, posH);
+            ctx.stroke();
+
+            const labelYVal = String(formatNumber(gY * unitScaleY));
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 5;
+            ctx.strokeText(labelYVal, padding - 12, posH);
+            ctx.fillStyle = gY < 0 ? '#fda4af' : '#ffffff';
+            ctx.fillText(labelYVal, padding - 12, posH);
+        }
+
+        ctx.font = 'extrabold 18px "Inter", sans-serif';
+        ctx.fillStyle = '#38bdf8';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('x', canvas.width - padding + 14, origin.y);
+        ctx.textAlign = 'center';
+        ctx.fillText('y', origin.x, padding - 22);
+        ctx.restore();
+
+        if (currentMethod === 4) {
+            drawFullLineAcrossGrid(targetSlope, targetInterceptB, '#6366f1', 3.5);
+        }
+
+        const activeCoef = getUserCoefficient();
+        if (aidsActive && currentMethod <= 4 && activeCoef !== null && !isNaN(activeCoef) && animationPhase === 'idle' && !showGlobalDisplacement) {
+            if (currentMethod === 4) {
+                const bUser = parseFloat(m4BInput.value) || 0;
+                drawFullLineAcrossGrid(activeCoef, bUser, 'rgba(59, 130, 246, 0.55)', 2.5, [6, 6]);
+            } else {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(59, 130, 246, 0.5)';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                
+                let pStart = toCanvasCoords(pointA.x, pointA.y);
+                ctx.moveTo(pStart.x, pStart.y);
+
+                if (currentMethod === 3) {
+                    let projX = pointB.x;
+                    let projY = pointA.y + (activeCoef * (pointB.x - pointA.x));
+                    let pProj = toCanvasCoords(projX, projY);
+                    ctx.lineTo(pProj.x, pProj.y);
+                } else {
+                    let projX = pointA.x;
+                    let projY = pointA.y;
+                    let stepSize = currentMethod === 1 ? 1 : (parseFloat(m2XInput.value) || 1);
+                    if (stepSize <= 0) stepSize = 1;
+                    
+                    let guard = 0;
+                    while (projX < pointB.x - 1e-6 && guard < 50) {
+                        guard++;
+                        let nextX = Math.min(pointB.x, projX + stepSize);
+                        let actualStep = nextX - projX;
+                        projX = nextX;
+                        let p1 = toCanvasCoords(projX, projY);
+                        ctx.lineTo(p1.x, p1.y);
+                        projY += activeCoef * actualStep;
+                        let p2 = toCanvasCoords(projX, projY);
+                        ctx.lineTo(p2.x, p2.y);
+                    }
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        if (currentMethod === 5) {
+            if (placedP1 && placedP2 && Math.abs(placedP2.x - placedP1.x) > 1e-6) {
+                const sUser = (placedP2.y - placedP1.y) / (placedP2.x - placedP1.x);
+                const bUser = placedP1.y - sUser * placedP1.x;
+                drawFullLineAcrossGrid(sUser, bUser, '#10b981', 3);
+            }
+
+            if (placedP1) {
+                const cp1 = toCanvasCoords(placedP1.x, placedP1.y);
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath(); ctx.arc(cp1.x, cp1.y, 8, 0, Math.PI * 2); ctx.fill();
+                if (aidsActive) {
+                    drawLabel(ctx, `P₁(${formatNumber(placedP1.x)} ; ${formatNumber(placedP1.y)})`, Math.max(85, cp1.x), cp1.y - 26, 'rgba(15, 23, 42, 0.95)', '#fbbf24', '#f59e0b');
+                }
+            }
+
+            if (placedP2) {
+                const cp2 = toCanvasCoords(placedP2.x, placedP2.y);
+                ctx.fillStyle = '#10b981';
+                ctx.beginPath(); ctx.arc(cp2.x, cp2.y, 8, 0, Math.PI * 2); ctx.fill();
+                if (aidsActive) {
+                    drawLabel(ctx, `P₂(${formatNumber(placedP2.x)} ; ${formatNumber(placedP2.y)})`, Math.min(canvas.width - 85, cp2.x), cp2.y - 26, 'rgba(15, 23, 42, 0.95)', '#34d399', '#10b981');
+                }
+            }
+
+            if (hoverMathPoint && animationPhase === 'idle') {
+                const ch = toCanvasCoords(hoverMathPoint.x, hoverMathPoint.y);
+                ctx.strokeStyle = !placedP1 ? '#f59e0b' : '#10b981';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(ch.x, ch.y, 10, 0, Math.PI * 2); ctx.stroke();
+                if (aidsActive) {
+                    drawLabel(ctx, `(${formatNumber(hoverMathPoint.x)} ; ${formatNumber(hoverMathPoint.y)})`, Math.min(canvas.width - 80, Math.max(80, ch.x)), ch.y + 28, 'rgba(15, 23, 42, 0.95)', '#f8fafc', '#64748b');
+                }
+            }
+        }
+
+        if (showDisplacement) {
+            if (currentMethod >= 3) {
+                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                let pStart = toCanvasCoords(startX, startY);
+                ctx.moveTo(pStart.x, pStart.y);
+                let pRobot = toCanvasCoords(robotX, robotY);
+                ctx.lineTo(pRobot.x, pRobot.y);
+                ctx.stroke();
+            } else {
+                ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                let pStart = toCanvasCoords(pointA.x, pointA.y);
+                ctx.moveTo(pStart.x, pStart.y);
+                
+                for (let i = 1; i < trajectoryPoints.length; i++) {
+                    let prev = trajectoryPoints[i-1]; let curr = trajectoryPoints[i];
+                    ctx.lineTo(toCanvasCoords(curr.x, prev.y).x, toCanvasCoords(curr.x, prev.y).y);
+                    ctx.lineTo(toCanvasCoords(curr.x, curr.y).x, toCanvasCoords(curr.x, curr.y).y);
+                }
+                
+                if (animationPhase === 'horizontal') {
+                    ctx.lineTo(toCanvasCoords(robotX, robotY).x, toCanvasCoords(robotX, robotY).y);
+                } else if (animationPhase === 'vertical') {
+                    ctx.lineTo(toCanvasCoords(targetX, startY).x, toCanvasCoords(targetX, startY).y);
+                    ctx.lineTo(toCanvasCoords(robotX, robotY).x, toCanvasCoords(robotX, robotY).y);
+                }
+                ctx.stroke(); ctx.setLineDash([]);
+
+                ctx.save();
+                ctx.font = 'bold 14px "Share Tech Mono", monospace';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 4;
+                ctx.fillStyle = '#fbbf24';
+                for (let i = 1; i < trajectoryPoints.length; i++) {
+                    let prev = trajectoryPoints[i-1]; let curr = trajectoryPoints[i];
+                    let pPrev = toCanvasCoords(prev.x, prev.y);
+                    let pCorner = toCanvasCoords(curr.x, prev.y);
+                    let pCurr = toCanvasCoords(curr.x, curr.y);
+                    
+                    ctx.textAlign = 'center';
+                    let dxVal = curr.x - prev.x;
+                    let dxTxt = `+${formatNumber(dxVal)}`;
+                    ctx.strokeText(dxTxt, (pPrev.x + pCorner.x) / 2, pCorner.y - 8);
+                    ctx.fillText(dxTxt, (pPrev.x + pCorner.x) / 2, pCorner.y - 8);
+
+                    ctx.textAlign = 'left';
+                    let dyVal = curr.y - prev.y;
+                    let dyTxt = dyVal > 0 ? `+${formatNumber(dyVal)}` : `${formatNumber(dyVal)}`;
+                    ctx.strokeText(dyTxt, pCorner.x + 8, (pCorner.y + pCurr.y) / 2 + 4);
+                    ctx.fillText(dyTxt, pCorner.x + 8, (pCorner.y + pCurr.y) / 2 + 4);
+                }
+                ctx.restore();
+            }
+        }
+
+        if (showGlobalDisplacement && currentMethod <= 4) {
+            ctx.save();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+            let pStart = toCanvasCoords(pointA.x, pointA.y);
+            let pEnd = toCanvasCoords(currentMathX, currentMathY);
+            let deltaX_Y = Math.min(canvas.height - 26, Math.max(pStart.y, pEnd.y) + 32);
+            let deltaY_X = Math.min(canvas.width - 95, Math.max(pStart.x, pEnd.x) + 28);
+
+            ctx.beginPath(); ctx.moveTo(pStart.x, deltaX_Y); ctx.lineTo(pEnd.x, deltaX_Y); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.font = 'bold 15px "Share Tech Mono", monospace';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 4;
+            ctx.fillStyle = '#e879f9';
+            ctx.textAlign = 'center';
+            const dxGlobalTxt = `Δx = ${formatNumber(currentMathX - pointA.x)}`;
+            ctx.strokeText(dxGlobalTxt, (pStart.x + pEnd.x) / 2, deltaX_Y + 18);
+            ctx.fillText(dxGlobalTxt, (pStart.x + pEnd.x) / 2, deltaX_Y + 18);
+
+            ctx.textAlign = 'left';
+            let gDy = currentMathY - pointA.y;
+            const dyGlobalTxt = `Δy = ${gDy >= 0 ? '+' : ''}${formatNumber(gDy)}`;
+            ctx.strokeText(dyGlobalTxt, deltaY_X + 10, (pStart.y + pEnd.y) / 2 + 5);
+            ctx.fillText(dyGlobalTxt, deltaY_X + 10, (pStart.y + pEnd.y) / 2 + 5);
+            ctx.restore();
+        }
+
+        if (currentMethod <= 4) {
+            const pA = toCanvasCoords(pointA.x, pointA.y);
+            ctx.fillStyle = '#3b82f6';
+            ctx.beginPath(); ctx.arc(pA.x, pA.y, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(pA.x, pA.y, 12, 0, Math.PI * 2); ctx.stroke();
+
+            if (aidsActive) {
+                const labelA = `A(${formatNumber(pointA.x)} ; ${formatNumber(pointA.y)})`;
+                drawLabel(ctx, labelA, Math.max(85, pA.x), pA.y - 28, 'rgba(15, 23, 42, 0.95)', '#93c5fd', '#3b82f6');
+            } else {
+                drawLabel(ctx, `A`, pA.x + 22, pA.y - 18, 'rgba(15, 23, 42, 0.95)', '#93c5fd', '#3b82f6');
+            }
+
+            const pB = toCanvasCoords(pointB.x, pointB.y);
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.arc(pB.x, pB.y, 15, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🔋', pB.x, pB.y + 5);
+
+            if (aidsActive) {
+                const labelB = `B(${formatNumber(pointB.x)} ; ${formatNumber(pointB.y)})`;
+                drawLabel(ctx, labelB, Math.min(canvas.width - 85, pB.x), pB.y - 32, 'rgba(15, 23, 42, 0.95)', '#fca5a5', '#ef4444');
+            } else {
+                drawLabel(ctx, `B`, pB.x + 24, pB.y - 22, 'rgba(15, 23, 42, 0.95)', '#fca5a5', '#ef4444');
+            }
+        }
+
+        if (currentMethod < 3) {
+            trajectoryPoints.forEach(p => {
+                const cp = toCanvasCoords(p.x, p.y);
+                ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.arc(cp.x, cp.y, 5, 0, Math.PI * 2); ctx.fill();
+            });
+        }
+    }
+
+    function drawRobot(x, y) {
+        const cp = toCanvasCoords(x, y);
+        
+        ctx.save();
+        ctx.translate(cp.x, cp.y);
+
+        let pulseIntensity = (Math.sin(Date.now() / 150) + 1) / 2;
+        ctx.shadowColor = '#10b981';
+        ctx.shadowBlur = 10 + pulseIntensity * 8;
+
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 5;
+        ctx.beginPath();
+        ctx.arc(-5, -2, 3, 0, Math.PI * 2);
+        ctx.arc(5, -2, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#047857';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-8, 5);
+        ctx.lineTo(8, 5);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function smoothAnimationLoop() {
+        if (animationPhase === 'idle') return;
+        progress += 1;
+        let t = progress / duration; if (t > 1) t = 1;
+
+        robotX = startX + (targetX - startX) * t;
+        robotY = startY + (targetY - startY) * t;
+        
+        playEngineHum();
+        drawGrid(); 
+        drawRobot(robotX, robotY);
+
+        if (t < 1) { 
+            animationFrameId = requestAnimationFrame(smoothAnimationLoop); 
+        } else { 
+            handlePhaseEnd(); 
+        }
+    }
+
+    function handlePhaseEnd() {
+        progress = 0;
+        if (animationPhase === 'diagonal') {
+            currentMathX = targetX;
+            currentMathY = targetY;
+            animationPhase = 'idle';
+            showGlobalDisplacement = true;
+            checkArrival();
+        } else if (animationPhase === 'horizontal') {
+            currentMathX = targetX;
+            animationPhase = 'vertical';
+            let actualStepX = currentMathX - startX;
+            startX = robotX; startY = robotY; targetX = currentMathX;
+            targetY = currentMathY + (userSlope * actualStepX);
+            timeoutId = setTimeout(() => { if (animationPhase !== 'idle') animationFrameId = requestAnimationFrame(smoothAnimationLoop); }, 70);
+        } else if (animationPhase === 'vertical') {
+            currentMathY = targetY;
+            trajectoryPoints.push({ x: currentMathX, y: currentMathY });
+
+            if (currentMathX < pointB.x && Math.abs(currentMathX - pointB.x) > 0.01) {
+                animationPhase = 'horizontal';
+                startX = robotX; startY = robotY;
+                targetX = Math.min(pointB.x, currentMathX + stepXSize);
+                targetY = currentMathY;
+                timeoutId = setTimeout(() => { if (animationPhase !== 'idle') animationFrameId = requestAnimationFrame(smoothAnimationLoop); }, 70);
+            } else {
+                animationPhase = 'idle'; showGlobalDisplacement = true; checkArrival();
+            }
+        }
+    }
+
+    function checkArrival() {
+        drawGrid(); drawRobot(robotX, robotY);
+        
+        let isSuccess = false;
+        if (currentMethod === 4) {
+            isSuccess = Math.abs(userSlope - targetSlope) < 0.01 && Math.abs(userInterceptB - targetInterceptB) < 0.01;
+        } else if (currentMethod === 5) {
+            const p1Ok = placedP1 && Math.abs(placedP1.x) < 0.01 && Math.abs(placedP1.y - targetInterceptB) < 0.01;
+            const p2Ok = placedP2 && Math.abs(placedP2.x) > 0.01 && Math.abs(placedP2.y - (targetSlope * placedP2.x + targetInterceptB)) < 0.01;
+            isSuccess = Boolean(p1Ok && p2Ok);
+        } else {
+            isSuccess = Math.abs(currentMathY - pointB.y) < 0.02 && Math.abs(currentMathX - pointB.x) < 0.02;
+        }
+
+        if (isSuccess) {
+            playSuccessTune();
+            
+            const key = getSuccessKey();
+            const prevSuccess = successCounterMap[key] || 0;
+            successCounterMap[key] = prevSuccess + 1;
+            updateScaffoldingUI();
+
+            seriesCorrectCount++;
+            if (currentQuestionPoints === 10) seriesCorrectFirstTry++;
+            seriesScore += currentQuestionPoints;
+            currentStreak++;
+            if (currentStreak > bestStreak) bestStreak = currentStreak;
+
+            if (prevSuccess === 1 && successCounterMap[key] === 2) {
+                showUnlockToast("Mode Autonomie Activé !", "Après 2 succès, les aides visuelles sont masquées pour valider votre lecture autonome.");
+            }
+
+            messageDiv.className = 'text-emerald-300 bg-emerald-950/90 border border-emerald-700 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
+            messageDiv.innerText = `🎯 Mission réussie ! +${currentQuestionPoints} points.`;
+            score += currentQuestionPoints; 
+            infoScore.innerText = `${score} pts`;
+            
+            checkUnlocks();
+            updateProgressBar();
+            saveProgressLocal();
+
+            launchBtn.classList.add('hidden'); retryBtn.classList.add('hidden'); nextBtn.classList.remove('hidden');
+        } else {
+            playErrorTune();
+            currentStreak = 0;
+            messageDiv.className = 'text-rose-300 bg-rose-950/90 border border-rose-700 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
+            currentQuestionPoints = Math.max(0, currentQuestionPoints - 2);
+            infoPts.innerText = `${currentQuestionPoints} pts`;
+            
+            launchBtn.classList.add('hidden');
+            if (currentQuestionPoints > 0) {
+                if (currentMethod === 4) {
+                    messageDiv.innerText = `❌ Équation incorrecte : vérifiez l'ordonnée à l'origine b (en x=0) et la pente a = Δy/Δx.`;
+                } else if (currentMethod === 5) {
+                    const p1Ok = placedP1 && Math.abs(placedP1.x) < 0.01 && Math.abs(placedP1.y - targetInterceptB) < 0.01;
+                    messageDiv.innerText = !p1Ok
+                        ? `❌ L'ordonnée à l'origine P₁(0 ; ${formatNumber(placedP1.y)}) ne correspond pas à b = ${formatNumber(targetInterceptB)}.`
+                        : `❌ Le point P₂(${formatNumber(placedP2.x)} ; ${formatNumber(placedP2.y)}) ne vérifie pas l'équation.`;
+                } else {
+                    messageDiv.innerText = `❌ Trajectoire imprécise : arrivée en (${formatNumber(currentMathX)} ; ${formatNumber(currentMathY)}) au lieu de B(${formatNumber(pointB.x)} ; ${formatNumber(pointB.y)}).`;
+                }
+                retryBtn.classList.remove('hidden');
+            } else {
+                messageDiv.innerText = `❌ Énergie épuisée pour cette balise. Passez à la cible suivante.`; 
+                nextBtn.classList.remove('hidden');
+            }
+        }
+    }
+
+    function resetMode5Points() {
+        placedP1 = null;
+        placedP2 = null;
+        m5P1Status.innerText = "À placer (x = 0)";
+        m5P1Status.className = "text-slate-400 text-[11px]";
+        m5P2Status.innerText = "À placer (x > 0)";
+        m5P2Status.className = "text-slate-400 text-[11px]";
+        robotX = 0;
+        robotY = 0;
+        drawGrid();
+        drawRobot(robotX, robotY);
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+        if (currentMethod !== 5 || animationPhase !== 'idle') return;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const px = (e.clientX - rect.left) * scaleX;
+        const py = (e.clientY - rect.top) * scaleY;
+
+        let snapped = fromCanvasCoordsToSnappedMath(px, py);
+        if (!placedP1) {
+            snapped.x = 0;
+            snapped.gridX = 0;
+        }
+        hoverMathPoint = snapped;
+        drawGrid();
+        drawRobot(robotX, robotY);
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+        if (currentMethod !== 5) return;
+        hoverMathPoint = null;
+        drawGrid();
+        drawRobot(robotX, robotY);
+    });
+
+    canvas.addEventListener('click', (e) => {
+        if (currentMethod !== 5 || animationPhase !== 'idle') return;
+        getAudioContext();
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const px = (e.clientX - rect.left) * scaleX;
+        const py = (e.clientY - rect.top) * scaleY;
+
+        let snapped = fromCanvasCoordsToSnappedMath(px, py);
+
+        if (!placedP1) {
+            placedP1 = { x: 0, y: snapped.y };
+            robotX = 0;
+            robotY = snapped.y;
+            playBeep(700, 'sine', 0.08);
+            m5P1Status.innerText = `P₁(0 ; ${formatNumber(placedP1.y)})`;
+            m5P1Status.className = "text-amber-400 font-bold text-[11px]";
+        } else {
+            if (snapped.x === 0) {
+                placedP1 = { x: 0, y: snapped.y };
+                robotX = 0;
+                robotY = snapped.y;
+                playBeep(700, 'sine', 0.08);
+                m5P1Status.innerText = `P₁(0 ; ${formatNumber(placedP1.y)})`;
+            } else {
+                placedP2 = { x: snapped.x, y: snapped.y };
+                playBeep(920, 'sine', 0.1);
+                m5P2Status.innerText = `P₂(${formatNumber(placedP2.x)} ; ${formatNumber(placedP2.y)})`;
+                m5P2Status.className = "text-emerald-400 font-bold text-[11px]";
+            }
+        }
+        drawGrid();
+        drawRobot(robotX, robotY);
+    });
+
+    function initQuestion() {
+        clearTimeout(timeoutId); cancelAnimationFrame(animationFrameId);
+        generateProblem();
+
+        updateScaffoldingUI();
+        updateTutorialText();
+
+        currentMathX = pointA.x; currentMathY = pointA.y;
+        robotX = pointA.x; robotY = pointA.y;
+        trajectoryPoints = [{ x: pointA.x, y: pointA.y }];
+        
+        animationPhase = 'idle'; progress = 0; messageDiv.innerText = '';
+        messageDiv.className = 'text-center text-xs font-bold min-h-[1.75rem] px-2 py-1 flex items-center justify-center rounded-lg transition-all';
+        showDisplacement = false; showGlobalDisplacement = false;
+        
+        currentQuestionPoints = 10;
+        infoQuestion.innerText = `Mission ${currentQuestion} / ${totalQuestions}`;
+        infoPts.innerText = `${currentQuestionPoints} pts`;
+        
+        launchBtn.classList.remove('hidden'); retryBtn.classList.add('hidden'); nextBtn.classList.add('hidden');
+        
+        stepInput.value = 0; numInput.value = ''; denInput.value = '';
+        m2AInput.value = 0; m2NumInput.value = ''; m2DenInput.value = '';
+        m3AInput.value = 0; m3NumInput.value = ''; m3DenInput.value = '';
+        m4AInput.value = 0; m4NumInput.value = ''; m4DenInput.value = ''; m4BInput.value = 0;
+
+        if (currentMethod === 2) {
+            m2XInput.max = pointB.x - pointA.x;
+            m2XInput.value = pointB.x - pointA.x;
+        }
+
+        if (currentMethod === 5) {
+            resetMode5Points();
+        }
+
+        updateInputVisibility();
+        updateProgressBar();
+        drawGrid(); 
+        drawRobot(robotX, robotY);
+    }
+
+    function changeLevel(lvl) {
+        const isTestModeActive = document.getElementById('testModeCheck').checked;
+        if (lvl === 2 && !level2Unlocked && !isTestModeActive) return;
+        if (lvl === 3 && !level3Unlocked && !isTestModeActive) return;
+
+        currentLevel = lvl;
+        currentQuestion = 1;
+        getAudioContext();
+        playBeep(500 + (lvl * 120), 'sine', 0.1);
+
+        refreshLevelButtonsUI();
+        updateInputVisibility();
+        initQuestion();
+    }
+
+    launchBtn.addEventListener('click', () => {
+        getAudioContext();
+        
+        if (currentMethod === 5) {
+            if (!placedP1 || !placedP2) {
+                messageDiv.className = 'text-rose-300 bg-rose-950/90 border border-rose-800 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
+                messageDiv.innerText = "❌ Placez d'abord P₁ sur l'axe vertical (x = 0) puis un second point P₂ sur la grille.";
+                return;
+            }
+            showDisplacement = true; showGlobalDisplacement = false;
+            launchBtn.classList.add('hidden');
+            animationPhase = 'diagonal';
+            startX = placedP1.x; startY = placedP1.y;
+            targetX = placedP2.x; targetY = placedP2.y;
+            progress = 0;
+            animationFrameId = requestAnimationFrame(smoothAnimationLoop);
+            return;
+        }
+
+        const slope = getUserCoefficient();
+        if (slope === null || isNaN(slope)) {
+            messageDiv.className = 'text-rose-300 bg-rose-950/90 border border-rose-800 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
+            messageDiv.innerText = "❌ Veuillez saisir une valeur valide pour la pente.";
+            return;
+        }
+        
+        userSlope = slope;
+
+        if (currentMethod === 1) {
+            stepXSize = 1; 
+        } else if (currentMethod === 2) {
+            let inputX = parseFloat(m2XInput.value);
+            if (isNaN(inputX) || inputX <= 0) {
+                messageDiv.className = 'text-rose-300 bg-rose-950/90 border border-rose-800 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
+                messageDiv.innerText = "❌ Écart horizontal Δx invalide.";
+                return;
+            }
+            stepXSize = inputX;
+        } else if (currentMethod === 3) {
+            stepXSize = pointB.x - pointA.x; 
+        } else if (currentMethod === 4) {
+            const bVal = parseFloat(m4BInput.value);
+            if (isNaN(bVal)) {
+                messageDiv.className = 'text-rose-300 bg-rose-950/90 border border-rose-800 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
+                messageDiv.innerText = "❌ Veuillez saisir une valeur pour l'ordonnée à l'origine b.";
+                return;
+            }
+            userInterceptB = bVal;
+            stepXSize = pointB.x - pointA.x;
+        }
+
+        showDisplacement = true; showGlobalDisplacement = false;
+        launchBtn.classList.add('hidden');
+        
+        if (currentMethod === 3) {
+            animationPhase = 'diagonal';
+            startX = pointA.x; startY = pointA.y;
+            targetX = pointB.x;
+            targetY = pointA.y + (userSlope * stepXSize); 
+            progress = 0;
+            animationFrameId = requestAnimationFrame(smoothAnimationLoop);
+        } else if (currentMethod === 4) {
+            animationPhase = 'diagonal';
+            startX = 0; startY = userInterceptB;
+            robotX = startX; robotY = startY;
+            targetX = pointB.x;
+            targetY = userInterceptB + (userSlope * pointB.x);
+            progress = 0;
+            animationFrameId = requestAnimationFrame(smoothAnimationLoop);
+        } else {
+            animationPhase = 'horizontal';
+            startX = robotX; startY = robotY;
+            targetX = Math.min(pointB.x, currentMathX + stepXSize);
+            targetY = currentMathY;
+            progress = 0;
+            animationFrameId = requestAnimationFrame(smoothAnimationLoop);
+        }
+    });
+
+    retryBtn.addEventListener('click', () => {
+        if (currentMethod === 5) {
+            robotX = placedP1 ? placedP1.x : 0;
+            robotY = placedP1 ? placedP1.y : 0;
+        } else {
+            currentMathX = pointA.x; currentMathY = pointA.y;
+            robotX = pointA.x; robotY = pointA.y;
+        }
+        trajectoryPoints = [{ x: pointA.x, y: pointA.y }];
+        animationPhase = 'idle'; progress = 0; messageDiv.innerText = '';
+        messageDiv.className = 'text-center text-xs font-bold min-h-[1.75rem] px-2 py-1 flex items-center justify-center rounded-lg transition-all';
+        showDisplacement = false; showGlobalDisplacement = false;
+        launchBtn.classList.remove('hidden'); retryBtn.classList.add('hidden');
+        drawGrid(); drawRobot(robotX, robotY);
+    });
+
+    nextBtn.addEventListener('click', () => {
+        if (currentQuestion < totalQuestions) { 
+            currentQuestion++; 
+            initQuestion(); 
+        } else {
+            playUnlockTune();
+            const finalPct = Math.round((seriesScore / (totalQuestions * 10)) * 100);
+            sendResultToPortal(finalPct, true);
+            showUnlockToast(
+                "Série de 10 missions terminée !",
+                `Score de la série : ${finalPct}% (${seriesCorrectCount}/${totalQuestions}). Résultat transmis au portail !`
+            );
+            currentQuestion = 1;
+            seriesScore = 0;
+            seriesCorrectCount = 0;
+            seriesCorrectFirstTry = 0;
+            seriesStartTime = Date.now();
+            initQuestion();
+        }
+    });
+
+    // =========================================================================
+    // INITIALISATION
+    // =========================================================================
+    loadProgressLocal();
+    refreshLevelButtonsUI();
+    refreshMethodButtonsUI();
+
+    let initialMethod = 1;
+    if (TAB_PARAM) {
+        const parsedTab = parseInt(TAB_PARAM, 10);
+        if (parsedTab >= 1 && parsedTab <= 5) {
+            initialMethod = parsedTab;
+        }
+    }
+    switchMethod(initialMethod, Boolean(TAB_PARAM));
+</script>
+</body>
+</html>
