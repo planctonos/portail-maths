@@ -566,7 +566,7 @@
       border: 1px solid #bfdbfe;
     }
 
-    /* Modale Fiche Élève */
+    /* Modales (Fiche Élève & SQL Maintenance) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -608,7 +608,7 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     .history-row {
@@ -621,6 +621,84 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+    }
+
+    /* Blocs SQL dans la pop-up de maintenance */
+    .sql-intro {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .sql-block {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sql-block-danger {
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .sql-block-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sql-block-title {
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    .sql-inline-input {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      width: 135px;
+      color: #0f172a;
+    }
+
+    .sql-code-box {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      user-select: all;
+    }
+
+    .btn-copy-sql.copied {
+      background: #059669;
+      color: #ffffff;
+      border-color: #059669;
+    }
+
+    .sql-note {
+      font-size: 0.79rem;
+      color: #92400e;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      padding: 10px 12px;
+      border-radius: 10px;
+      line-height: 1.45;
     }
 
     .empty-box {
@@ -659,6 +737,10 @@
 
         <button class="btn btn-dark" id="btn-projection" title="Masquer les noms pour projeter au tableau en classe">
           📽️ Mode Projection
+        </button>
+
+        <button class="btn btn-dark" id="btn-sql-help" title="Afficher les requêtes SQL de réinitialisation pour Supabase">
+          🗄️ SQL Supabase
         </button>
 
         <button class="btn btn-dark" id="btn-refresh">
@@ -763,6 +845,70 @@
         <button class="btn btn-dark" id="btn-close-modal">✕ Fermer</button>
       </div>
       <div class="modal-body" id="modal-student-body"></div>
+    </div>
+  </div>
+
+  <!-- Modale Requêtes SQL de Maintenance Supabase -->
+  <div class="modal-backdrop" id="sql-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size: 1.05rem;">🗄️ Requêtes SQL de réinitialisation (Supabase)</strong>
+          <div style="font-size: 0.78rem; color: #94a3b8;">À coller dans Supabase → SQL Editor → New query → Run</div>
+        </div>
+        <button class="btn btn-dark" id="btn-close-sql-modal">✕ Fermer</button>
+      </div>
+      <div class="modal-body">
+        <p class="sql-intro">
+          Par sécurité, la suppression des données depuis l'interface web est bloquée. Copiez l'une des commandes ci-dessous et exécutez-la dans l'éditeur SQL de votre projet Supabase :
+        </p>
+
+        <!-- Requête 1 : Code élève personnalisable -->
+        <div class="sql-block">
+          <div class="sql-block-head">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="sql-block-title">1. Effacer les résultats d'un code précis :</span>
+              <input type="text" id="sql-custom-code" class="sql-inline-input" value="TEST-TRIGO" placeholder="Code élève" />
+            </div>
+            <button class="btn btn-copy-sql" data-target="sql-code-1">📋 Copier</button>
+          </div>
+          <pre class="sql-code-box" id="sql-code-1">DELETE FROM resultats WHERE student_code = 'TEST-TRIGO';</pre>
+        </div>
+
+        <!-- Requête 2 : Tous les codes TEST-% -->
+        <div class="sql-block">
+          <div class="sql-block-head">
+            <span class="sql-block-title">2. Effacer tous les essais de test (préfixe TEST-)</span>
+            <button class="btn btn-copy-sql" data-target="sql-code-2">📋 Copier</button>
+          </div>
+          <pre class="sql-code-box" id="sql-code-2">DELETE FROM resultats WHERE student_code LIKE 'TEST-%';</pre>
+        </div>
+
+        <!-- Requête 3 : Une classe entière -->
+        <div class="sql-block">
+          <div class="sql-block-head">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="sql-block-title">3. Effacer les résultats d'une classe (préfixe) :</span>
+              <input type="text" id="sql-custom-class" class="sql-inline-input" value="2D" placeholder="Ex : 2D" style="width:90px;" />
+            </div>
+            <button class="btn btn-copy-sql" data-target="sql-code-3">📋 Copier</button>
+          </div>
+          <pre class="sql-code-box" id="sql-code-3">DELETE FROM resultats WHERE student_code LIKE '2D-%';</pre>
+        </div>
+
+        <!-- Requête 4 : Réinitialisation complète -->
+        <div class="sql-block sql-block-danger">
+          <div class="sql-block-head">
+            <span class="sql-block-title" style="color:#991b1b;">4. Vider toute la table (remise à zéro complète)</span>
+            <button class="btn btn-copy-sql" data-target="sql-code-4">📋 Copier</button>
+          </div>
+          <pre class="sql-code-box" id="sql-code-4">TRUNCATE TABLE resultats RESTART IDENTITY;</pre>
+        </div>
+
+        <div class="sql-note">
+          💡 <strong>Rappel :</strong> après avoir vidé les lignes dans Supabase, cliquez sur <strong>↻ Actualiser</strong> sur cette page et sur le portail élève (ainsi que sur l'icône <strong>↻</strong> dans <em>Trigo Master</em> si vous testez sur le même navigateur).
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1512,6 +1658,27 @@
       URL.revokeObjectURL(url);
     }
 
+    // --- Copie presse-papiers pour les requêtes SQL ---
+    async function copyTextToClipboard(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      const prev = btn.textContent;
+      btn.textContent = "✓ Copié !";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = prev;
+        btn.classList.remove("copied");
+      }, 2000);
+    }
+
     // --- Événements ---
     function bindEvents() {
       document.getElementById("btn-load-csv").onclick = () => {
@@ -1543,6 +1710,40 @@
         banner.classList.toggle("active", state.projectionMode);
         render();
       };
+
+      // Ouverture / fermeture de la pop-up SQL Supabase
+      document.getElementById("btn-sql-help").onclick = () => {
+        document.getElementById("sql-modal").classList.add("open");
+      };
+
+      document.getElementById("btn-close-sql-modal").onclick = () => {
+        document.getElementById("sql-modal").classList.remove("open");
+      };
+
+      document.getElementById("sql-modal").onclick = (e) => {
+        if (e.target.id === "sql-modal") {
+          document.getElementById("sql-modal").classList.remove("open");
+        }
+      };
+
+      document.getElementById("sql-custom-code").oninput = (e) => {
+        const code = (e.target.value.trim().toUpperCase() || "TEST-TRIGO").replace(/'/g, "''");
+        document.getElementById("sql-code-1").textContent =
+          `DELETE FROM resultats WHERE student_code = '${code}';`;
+      };
+
+      document.getElementById("sql-custom-class").oninput = (e) => {
+        const prefix = (e.target.value.trim().toUpperCase() || "2D").replace(/'/g, "''");
+        document.getElementById("sql-code-3").textContent =
+          `DELETE FROM resultats WHERE student_code LIKE '${prefix}-%';`;
+      };
+
+      document.querySelectorAll(".btn-copy-sql").forEach(btn => {
+        btn.onclick = () => {
+          const targetEl = document.getElementById(btn.getAttribute("data-target"));
+          if (targetEl) copyTextToClipboard(targetEl.textContent, btn);
+        };
+      });
 
       document.getElementById("btn-refresh").onclick = async () => {
         await fetchSupabaseResults();
@@ -1590,6 +1791,13 @@
           document.getElementById("student-modal").classList.remove("open");
         }
       };
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          document.getElementById("student-modal").classList.remove("open");
+          document.getElementById("sql-modal").classList.remove("open");
+        }
+      });
     }
 
     function formatDateFr(iso) {
@@ -1612,3 +1820,4 @@
   </script>
 </body>
 </html>
+
