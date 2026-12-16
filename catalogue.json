@@ -474,6 +474,36 @@
       "seuilsPerso": null,
       "statut": "actif",
       "datePublication": "2026-12-16"
+    },
+    {
+      "id": "equations-droites-m1",
+      "groupe": "equations-droites",
+      "titre": "1. Δx = 1 (Pas)",
+      "description": "Calculer le pas vertical pour un décalage de 1 vers la droite",
+      "chapitre": "2nde-nombres",
+      "niveaux": [
+        "2nde",
+        "1ere-generale",
+        "1ere-spe",
+        "1ere-techno"
+      ],
+      "type": "entrainement",
+      "motsCles": [
+        "droite",
+        "équation",
+        "affine"
+      ],
+      "url": "./apps/equations-droites/index.html?tab=1",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "ordre": 13,
+      "difficulte": 1,
+      "dureeEstimeeMin": 5,
+      "prerequis": [],
+      "xp": 100,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-16"
     }
   ]
 }
