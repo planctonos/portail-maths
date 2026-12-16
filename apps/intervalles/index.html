@@ -1,1 +1,1094 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intervalles de ℝ — Exploration & Entraînement</title>
+  <!-- Script centralisé du portail -->
+  <script src="../shared/tracker.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-light: #dbeafe;
+      --secondary: #0f766e;
+      --secondary-light: #ccfbf1;
+      --accent: #d97706;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --error: #b91c1c;
+      --error-bg: #fee2e2;
+      --radius: 12px;
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* En-tête compact */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-back {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: all 0.15s;
+    }
+    .btn-back:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .student-badge {
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+    .student-badge strong {
+      color: var(--text);
+    }
+
+    /* Conteneur principal sans scroll */
+    main {
+      flex: 1;
+      padding: 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+    .view.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    /* Contrôles Explorateur */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    .control-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    select, input[type="number"] {
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    input[type="number"] {
+      width: 68px;
+      text-align: center;
+    }
+
+    .toggle-bracket {
+      padding: 5px 10px;
+      border: 1px solid var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    /* Zone Droite Graduée SVG */
+    .svg-container {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    svg {
+      width: 100%;
+      max-width: 960px;
+      height: 125px;
+      user-select: none;
+    }
+
+    /* Grille des 4 registres */
+    .registers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      flex: 1;
+    }
+
+    .register-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      border-top: 4px solid var(--primary);
+    }
+
+    .register-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .register-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text);
+      font-family: "Cambria Math", "Times New Roman", serif;
+    }
+
+    .register-phrase {
+      font-size: 1.05rem;
+      font-family: inherit;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    /* Test d'appartenance */
+    .membership-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 10px;
+      background: var(--bg);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    .badge-result {
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .badge-in { background: var(--success-bg); color: var(--success); }
+    .badge-out { background: var(--error-bg); color: var(--error); }
+
+    /* Mode Entraînement */
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .progress-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill {
+      width: 28px;
+      height: 8px;
+      border-radius: 4px;
+      background: var(--border);
+    }
+    .pill.current { background: var(--primary); }
+    .pill.ok { background: var(--success); }
+    .pill.ko { background: var(--error); }
+
+    .quiz-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .question-prompt {
+      font-size: 1.15rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .question-stimulus {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 10px 24px;
+      border-radius: 10px;
+      font-family: "Cambria Math", "Times New Roman", serif;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .option-btn {
+      padding: 12px 16px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border: 2px solid var(--border);
+      background: var(--card);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: "Cambria Math", "Times New Roman", serif;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .option-btn.correct {
+      border-color: var(--success);
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .option-btn.wrong {
+      border-color: var(--error);
+      background: var(--error-bg);
+      color: var(--error);
+    }
+
+    .feedback-zone {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 9px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #1e40af; }
+
+    /* Résultat final & Tracker */
+    .summary-box {
+      text-align: center;
+      max-width: 540px;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .score-big {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .tracker-status {
+      font-size: 0.9rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .tracker-status.saved {
+      background: var(--success-bg);
+      color: var(--success);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <a href="../../index.html" class="btn-back">← Portail</a>
+      <h1>Intervalles de ℝ</h1>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="explore">1. Explorateur (4 registres)</button>
+      <button class="tab-btn" data-tab="ops">2. Réunion & Intersection</button>
+      <button class="tab-btn" data-tab="train">3. Entraînement noté</button>
+    </div>
+
+    <div class="student-badge" id="studentDisplay">Élève : <strong>Mode libre</strong></div>
+  </header>
+
+  <main>
+    <!-- ================= VUE 1 : EXPLORATEUR ================= -->
+    <section id="view-explore" class="view active">
+      <div class="card controls-bar">
+        <div class="control-group">
+          <label for="intervalType">Type :</label>
+          <select id="intervalType">
+            <option value="bounded">Borné [a ; b]</option>
+            <option value="leftInf">Non borné à gauche ]−∞ ; b]</option>
+            <option value="rightInf">Non borné à droite [a ; +∞[</option>
+          </select>
+        </div>
+
+        <div class="control-group" id="groupA">
+          <label for="valA">Borne a :</label>
+          <input type="number" id="valA" value="-2" min="-8" max="8" step="1" />
+          <button type="button" class="toggle-bracket" id="incA">Inclus [</button>
+        </div>
+
+        <div class="control-group" id="groupB">
+          <label for="valB">Borne b :</label>
+          <input type="number" id="valB" value="4" min="-8" max="8" step="1" />
+          <button type="button" class="toggle-bracket" id="incB">Inclus ]</button>
+        </div>
+
+        <div class="membership-bar">
+          <span>Tester le réel <strong>x =</strong></span>
+          <input type="number" id="testX" value="1" min="-10" max="10" step="0.5" />
+          <span id="membershipResult" class="badge-result badge-in">1 ∈ I</span>
+        </div>
+      </div>
+
+      <div class="card svg-container">
+        <div class="register-title">Registre 1 : Représentation sur la droite graduée</div>
+        <svg id="svgExplore" viewBox="0 0 920 115"></svg>
+      </div>
+
+      <div class="registers-grid">
+        <div class="card register-box">
+          <div class="register-title">Registre 2 : Notation par crochets</div>
+          <div class="register-value" id="regBrackets">[-2 ; 4]</div>
+        </div>
+        <div class="card register-box">
+          <div class="register-title">Registre 3 : Encadrement / Inégalité</div>
+          <div class="register-value" id="regInequality">-2 ≤ x ≤ 4</div>
+        </div>
+        <div class="card register-box" style="border-top-color: var(--secondary);">
+          <div class="register-title">Registre 4 : Formulation en français</div>
+          <div class="register-phrase" id="regPhrase">Ensemble des réels x supérieurs ou égaux à -2 et inférieurs ou égaux à 4.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VUE 2 : UNION & INTERSECTION ================= -->
+    <section id="view-ops" class="view">
+      <div class="card controls-bar">
+        <div class="control-group" style="border-left: 4px solid #2563eb;">
+          <label>Intervalle I (Bleu) :</label>
+          <button type="button" class="toggle-bracket" id="opA1Inc">[</button>
+          <input type="number" id="opA1" value="-3" min="-8" max="8" />
+          <span>;</span>
+          <input type="number" id="opB1" value="2" min="-8" max="8" />
+          <button type="button" class="toggle-bracket" id="opB1Inc">]</button>
+        </div>
+
+        <div class="control-group" style="border-left: 4px solid #d97706;">
+          <label>Intervalle J (Orange) :</label>
+          <button type="button" class="toggle-bracket" id="opA2Inc">]</button>
+          <input type="number" id="opA2" value="0" min="-8" max="8" />
+          <span>;</span>
+          <input type="number" id="opB2" value="5" min="-8" max="8" />
+          <button type="button" class="toggle-bracket" id="opB2Inc">]</button>
+        </div>
+      </div>
+
+      <div class="card svg-container">
+        <div class="register-title">Superposition graphique de I (haut) et J (bas)</div>
+        <svg id="svgOps" viewBox="0 0 920 135"></svg>
+      </div>
+
+      <div class="registers-grid" style="grid-template-columns: 1fr 1fr;">
+        <div class="card register-box" style="border-top-color: #7c3aed;">
+          <div class="register-title">Intersection : I ∩ J (éléments communs aux deux)</div>
+          <div class="register-value" id="resInter">]0 ; 2]</div>
+        </div>
+        <div class="card register-box" style="border-top-color: #059669;">
+          <div class="register-title">Réunion : I ∪ J (éléments dans I ou dans J)</div>
+          <div class="register-value" id="resUnion">[-3 ; 5]</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VUE 3 : ENTRAÎNEMENT ================= -->
+    <section id="view-train" class="view">
+      <div class="card quiz-header">
+        <div>
+          <strong>Série d'entraînement</strong> — <span id="qCounter">Question 1 / 10</span>
+        </div>
+        <div class="progress-pills" id="progressPills"></div>
+        <div>Score actuel : <strong id="liveScore">0</strong> / 10</div>
+      </div>
+
+      <div class="card quiz-body" id="quizContainer">
+        <div class="question-prompt" id="qPrompt"></div>
+        <div id="qVisual"></div>
+        <div class="options-grid" id="qOptions"></div>
+        <div class="feedback-zone">
+          <span id="qFeedback"></span>
+          <button type="button" class="btn-primary" id="btnNext" style="display:none;">Question suivante →</button>
+        </div>
+      </div>
+
+      <div class="card summary-box" id="quizSummary" style="display:none;">
+        <h2>Série terminée !</h2>
+        <div class="score-big" id="finalScoreText">80 %</div>
+        <p id="finalDetailText">8 bonnes réponses sur 10 en 45 secondes.</p>
+        <div class="tracker-status" id="trackerStatus">Enregistrement du résultat...</div>
+        <div>
+          <button type="button" class="btn-primary" id="btnRestart">Recommencer une nouvelle série</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* =========================================================================
+       0. INTÉGRATION PORTAIL & TRACKER SUPABASE
+       ========================================================================= */
+    const APP_ID = "intervalles";
+
+    function getStudentCode() {
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = params.get("eleve") || params.get("code");
+      if (urlCode) {
+        localStorage.setItem("math_student_code", urlCode.trim().toUpperCase());
+      }
+      return localStorage.getItem("math_student_code") || "";
+    }
+
+    const currentStudent = getStudentCode();
+    if (currentStudent) {
+      document.getElementById("studentDisplay").innerHTML = `Élève : <strong>${currentStudent}</strong>`;
+    }
+
+    function sendProgressToPortal(scorePercent, durationSec, detailsObj) {
+      const statusEl = document.getElementById("trackerStatus");
+      if (window.MathTracker && typeof window.MathTracker.envoyerScore === "function") {
+        window.MathTracker.envoyerScore(APP_ID, scorePercent, durationSec, detailsObj)
+          .then(() => {
+            statusEl.textContent = currentStudent
+              ? `Score (${scorePercent} %) enregistré pour l'élève ${currentStudent}.`
+              : `Score (${scorePercent} %) enregistré (aucun code élève saisi).`;
+            statusEl.classList.add("saved");
+          })
+          .catch((err) => {
+            console.error("Erreur MathTracker :", err);
+            statusEl.textContent = "Erreur lors de l'envoi vers le serveur de suivi.";
+          });
+      } else {
+        statusEl.textContent = "Mode autonome : script tracker.js non détecté.";
+      }
+    }
+
+    /* =========================================================================
+       1. NAVIGATION PAR ONGLETS
+       ========================================================================= */
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`view-${btn.dataset.tab}`).classList.add("active");
+
+        if (btn.dataset.tab === "train" && quizState.questions.length === 0) {
+          startQuiz();
+        }
+      });
+    });
+
+    /* =========================================================================
+       2. OUTILS DE DESSIN SVG DE DROITE GRADUÉE & CROCHETS
+       ========================================================================= */
+    function drawGraduatedLine(svgEl, minVal = -9, maxVal = 9, axisY = 65) {
+      svgEl.innerHTML = "";
+      const leftMargin = 50;
+      const rightMargin = 870;
+      const width = rightMargin - leftMargin;
+      const step = width / (maxVal - minVal);
+
+      const toX = (v) => leftMargin + (v - minVal) * step;
+
+      // Axe principal
+      const axis = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      axis.setAttribute("x1", leftMargin - 15);
+      axis.setAttribute("y1", axisY);
+      axis.setAttribute("x2", rightMargin + 20);
+      axis.setAttribute("y2", axisY);
+      axis.setAttribute("stroke", "#64748b");
+      axis.setAttribute("stroke-width", "2");
+      svgEl.appendChild(axis);
+
+      // Flèche droite
+      const arrow = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      arrow.setAttribute("points", `${rightMargin + 26},${axisY} ${rightMargin + 16},${axisY - 5} ${rightMargin + 16},${axisY + 5}`);
+      arrow.setAttribute("fill", "#64748b");
+      svgEl.appendChild(arrow);
+
+      // Graduations
+      for (let v = minVal; v <= maxVal; v++) {
+        const x = toX(v);
+        const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        tick.setAttribute("x1", x);
+        tick.setAttribute("y1", axisY - (v === 0 ? 8 : 5));
+        tick.setAttribute("x2", x);
+        tick.setAttribute("y2", axisY + (v === 0 ? 8 : 5));
+        tick.setAttribute("stroke", v === 0 ? "#0f172a" : "#64748b");
+        tick.setAttribute("stroke-width", v === 0 ? "2.5" : "1.5");
+        svgEl.appendChild(tick);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", x);
+        label.setAttribute("y", axisY + 24);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("font-size", "13");
+        label.setAttribute("font-weight", v === 0 ? "700" : "500");
+        label.setAttribute("fill", "#334155");
+        label.textContent = v;
+        svgEl.appendChild(label);
+      }
+
+      return { toX, leftMargin, rightMargin };
+    }
+
+    function drawBracket(svgEl, x, y, side, included, color) {
+      // side: "left" (borne inf) ou "right" (borne sup)
+      // Si left & included => [ (tourné vers la droite, intérieur)
+      // Si left & !included => ] (tourné vers la gauche, extérieur)
+      const pointsRight = (side === "left" && included) || (side === "right" && !included);
+      const dir = pointsRight ? 1 : -1;
+      const h = 14;
+      const w = 7;
+
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const d = `M ${x + dir * w} ${y - h} L ${x} ${y - h} L ${x} ${y + h} L ${x + dir * w} ${y + h}`;
+      path.setAttribute("d", d);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", color);
+      path.setAttribute("stroke-width", "3.5");
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("stroke-linejoin", "round");
+      svgEl.appendChild(path);
+    }
+
+    function drawIntervalOnSvg(svgEl, interval, color = "#1d4ed8", yOffset = 65) {
+      const { toX, leftMargin, rightMargin } = drawGraduatedLine(svgEl, -9, 9, yOffset);
+      const x1 = interval.type === "leftInf" ? leftMargin - 12 : toX(interval.a);
+      const x2 = interval.type === "rightInf" ? rightMargin + 15 : toX(interval.b);
+
+      const seg = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      seg.setAttribute("x1", x1);
+      seg.setAttribute("y1", yOffset);
+      seg.setAttribute("x2", x2);
+      seg.setAttribute("y2", yOffset);
+      seg.setAttribute("stroke", color);
+      seg.setAttribute("stroke-width", "6");
+      svgEl.appendChild(seg);
+
+      if (interval.type !== "leftInf") {
+        drawBracket(svgEl, x1, yOffset, "left", interval.incA, color);
+      }
+      if (interval.type !== "rightInf") {
+        drawBracket(svgEl, x2, yOffset, "right", interval.incB, color);
+      }
+    }
+
+    /* =========================================================================
+       3. FORMATAGE DES 4 REGISTRES
+       ========================================================================= */
+    function formatInterval(inter) {
+      const { type, a, b, incA, incB } = inter;
+      let brackets = "";
+      let inequality = "";
+      let phrase = "";
+
+      if (type === "bounded") {
+        if (a === b && (!incA || !incB)) {
+          return { brackets: "∅", inequality: "Aucune solution", phrase: "Ensemble vide (aucun réel)." };
+        }
+        brackets = `${incA ? "[" : "]"}${a} ; ${b}${incB ? "]" : "["}`;
+        inequality = `${a} ${incA ? "≤" : "<"} x ${incB ? "≤" : "<"} ${b}`;
+        phrase = `Ensemble des réels x ${incA ? "supérieurs ou égaux à" : "strictement supérieurs à"} ${a} et ${incB ? "inférieurs ou égaux à" : "strictement inférieurs à"} ${b}.`;
+      } else if (type === "leftInf") {
+        brackets = `]−∞ ; ${b}${incB ? "]" : "["}`;
+        inequality = `x ${incB ? "≤" : "<"} ${b}`;
+        phrase = `Ensemble des réels x ${incB ? "inférieurs ou égaux à" : "strictement inférieurs à"} ${b}.`;
+      } else if (type === "rightInf") {
+        brackets = `${incA ? "[" : "]"}${a} ; +∞[`;
+        inequality = `x ${incA ? "≥" : ">"} ${a}`;
+        phrase = `Ensemble des réels x ${incA ? "supérieurs ou égaux à" : "strictement supérieurs à"} ${a}.`;
+      }
+
+      return { brackets, inequality, phrase };
+    }
+
+    function belongsTo(x, inter) {
+      const { type, a, b, incA, incB } = inter;
+      const okLeft = type === "leftInf" ? true : (incA ? x >= a : x > a);
+      const okRight = type === "rightInf" ? true : (incB ? x <= b : x < b);
+      return okLeft && okRight;
+    }
+
+    /* =========================================================================
+       4. LOGIQUE DE L'ONGLET 1 : EXPLORATEUR
+       ========================================================================= */
+    const exploreState = {
+      type: "bounded",
+      a: -2,
+      b: 4,
+      incA: true,
+      incB: true
+    };
+
+    function updateExplore() {
+      const typeEl = document.getElementById("intervalType");
+      const valAEl = document.getElementById("valA");
+      const valBEl = document.getElementById("valB");
+
+      exploreState.type = typeEl.value;
+      exploreState.a = Number(valAEl.value);
+      exploreState.b = Number(valBEl.value);
+
+      if (exploreState.type === "bounded" && exploreState.a > exploreState.b) {
+        exploreState.b = exploreState.a;
+        valBEl.value = exploreState.b;
+      }
+
+      document.getElementById("groupA").style.display = exploreState.type === "leftInf" ? "none" : "flex";
+      document.getElementById("groupB").style.display = exploreState.type === "rightInf" ? "none" : "flex";
+
+      document.getElementById("incA").textContent = exploreState.incA ? "Inclus [" : "Exclu ]";
+      document.getElementById("incB").textContent = exploreState.incB ? "Inclus ]" : "Exclu [";
+
+      drawIntervalOnSvg(document.getElementById("svgExplore"), exploreState);
+
+      const formatted = formatInterval(exploreState);
+      document.getElementById("regBrackets").textContent = formatted.brackets;
+      document.getElementById("regInequality").textContent = formatted.inequality;
+      document.getElementById("regPhrase").textContent = formatted.phrase;
+
+      // Test x
+      const xVal = Number(document.getElementById("testX").value);
+      const isIn = belongsTo(xVal, exploreState);
+      const resEl = document.getElementById("membershipResult");
+      resEl.textContent = isIn ? `${xVal} ∈ I` : `${xVal} ∉ I`;
+      resEl.className = `badge-result ${isIn ? "badge-in" : "badge-out"}`;
+    }
+
+    document.getElementById("intervalType").addEventListener("change", updateExplore);
+    document.getElementById("valA").addEventListener("input", updateExplore);
+    document.getElementById("valB").addEventListener("input", updateExplore);
+    document.getElementById("testX").addEventListener("input", updateExplore);
+
+    document.getElementById("incA").addEventListener("click", () => {
+      exploreState.incA = !exploreState.incA;
+      updateExplore();
+    });
+    document.getElementById("incB").addEventListener("click", () => {
+      exploreState.incB = !exploreState.incB;
+      updateExplore();
+    });
+
+    updateExplore();
+
+    /* =========================================================================
+       5. LOGIQUE DE L'ONGLET 2 : RÉUNION & INTERSECTION
+       ========================================================================= */
+    const opsState = {
+      incA1: true, incB1: true,
+      incA2: false, incB2: true
+    };
+
+    function computeUnionAndIntersection(I, J) {
+      // Intersection
+      const interLeftVal = Math.max(I.a, J.a);
+      const interLeftInc = I.a === J.a ? (I.incA && J.incA) : (I.a > J.a ? I.incA : J.incA);
+
+      const interRightVal = Math.min(I.b, J.b);
+      const interRightInc = I.b === J.b ? (I.incB && J.incB) : (I.b < J.b ? I.incB : J.incB);
+
+      let interStr = "∅";
+      if (interLeftVal < interRightVal || (interLeftVal === interRightVal && interLeftInc && interRightInc)) {
+        interStr = `${interLeftInc ? "[" : "]"}${interLeftVal} ; ${interRightVal}${interRightInc ? "]" : "["}`;
+      }
+
+      // Réunion
+      const [first, second] = I.a <= J.a ? [I, J] : [J, I];
+      const strFirst = `${first.incA ? "[" : "]"}${first.a} ; ${first.b}${first.incB ? "]" : "["}`;
+      const strSecond = `${second.incA ? "[" : "]"}${second.a} ; ${second.b}${second.incB ? "]" : "["}`;
+
+      let unionStr = "";
+      const touches = first.b > second.a || (first.b === second.a && (first.incB || second.incA));
+      if (touches) {
+        const uLeftVal = first.a;
+        const uLeftInc = first.a === second.a ? (first.incA || second.incA) : first.incA;
+        const uRightVal = Math.max(first.b, second.b);
+        const uRightInc = first.b === second.b ? (first.incB || second.incB) : (first.b > second.b ? first.incB : second.incB);
+        unionStr = `${uLeftInc ? "[" : "]"}${uLeftVal} ; ${uRightVal}${uRightInc ? "]" : "["}`;
+      } else {
+        unionStr = `${strFirst} ∪ ${strSecond}`;
+      }
+
+      return { interStr, unionStr };
+    }
+
+    function updateOps() {
+      let a1 = Number(document.getElementById("opA1").value);
+      let b1 = Number(document.getElementById("opB1").value);
+      if (a1 > b1) { b1 = a1; document.getElementById("opB1").value = b1; }
+
+      let a2 = Number(document.getElementById("opA2").value);
+      let b2 = Number(document.getElementById("opB2").value);
+      if (a2 > b2) { b2 = a2; document.getElementById("opB2").value = b2; }
+
+      document.getElementById("opA1Inc").textContent = opsState.incA1 ? "[" : "]";
+      document.getElementById("opB1Inc").textContent = opsState.incB1 ? "]" : "[";
+      document.getElementById("opA2Inc").textContent = opsState.incA2 ? "[" : "]";
+      document.getElementById("opB2Inc").textContent = opsState.incB2 ? "]" : "[";
+
+      const svg = document.getElementById("svgOps");
+      const { toX } = drawGraduatedLine(svg, -9, 9, 68);
+
+      // Dessin de I au-dessus (y=46)
+      const seg1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      seg1.setAttribute("x1", toX(a1)); seg1.setAttribute("y1", 46);
+      seg1.setAttribute("x2", toX(b1)); seg1.setAttribute("y2", 46);
+      seg1.setAttribute("stroke", "#2563eb"); seg1.setAttribute("stroke-width", "5");
+      svg.appendChild(seg1);
+      drawBracket(svg, toX(a1), 46, "left", opsState.incA1, "#2563eb");
+      drawBracket(svg, toX(b1), 46, "right", opsState.incB1, "#2563eb");
+
+      // Dessin de J en-dessous (y=106)
+      const seg2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      seg2.setAttribute("x1", toX(a2)); seg2.setAttribute("y1", 106);
+      seg2.setAttribute("x2", toX(b2)); seg2.setAttribute("y2", 106);
+      seg2.setAttribute("stroke", "#d97706"); seg2.setAttribute("stroke-width", "5");
+      svg.appendChild(seg2);
+      drawBracket(svg, toX(a2), 106, "left", opsState.incA2, "#d97706");
+      drawBracket(svg, toX(b2), 106, "right", opsState.incB2, "#d97706");
+
+      const { interStr, unionStr } = computeUnionAndIntersection(
+        { a: a1, b: b1, incA: opsState.incA1, incB: opsState.incB1 },
+        { a: a2, b: b2, incA: opsState.incA2, incB: opsState.incB2 }
+      );
+      document.getElementById("resInter").textContent = interStr;
+      document.getElementById("resUnion").textContent = unionStr;
+    }
+
+    ["opA1", "opB1", "opA2", "opB2"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateOps);
+    });
+    document.getElementById("opA1Inc").addEventListener("click", () => { opsState.incA1 = !opsState.incA1; updateOps(); });
+    document.getElementById("opB1Inc").addEventListener("click", () => { opsState.incB1 = !opsState.incB1; updateOps(); });
+    document.getElementById("opA2Inc").addEventListener("click", () => { opsState.incA2 = !opsState.incA2; updateOps(); });
+    document.getElementById("opB2Inc").addEventListener("click", () => { opsState.incB2 = !opsState.incB2; updateOps(); });
+
+    updateOps();
+
+    /* =========================================================================
+       6. LOGIQUE DE L'ONGLET 3 : ENTRAÎNEMENT & ENVOI DU SCORE
+       ========================================================================= */
+    const TOTAL_QUESTIONS = 10;
+    const quizState = {
+      questions: [],
+      index: 0,
+      score: 0,
+      startTime: 0,
+      answered: false
+    };
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateQuestion(qIdx) {
+      const types = ["bounded", "leftInf", "rightInf"];
+      const type = types[randInt(0, 2)];
+      let a = randInt(-7, 2);
+      let b = randInt(a + 1, 7);
+      const incA = Math.random() < 0.5;
+      const incB = Math.random() < 0.5;
+
+      const target = { type, a, b, incA, incB };
+      const good = formatInterval(target);
+
+      // Distracteurs ciblés (erreurs classiques d'orientation de crochets / inégalités)
+      const distractors = [
+        formatInterval({ type, a, b, incA: !incA, incB }),
+        formatInterval({ type, a, b, incA, incB: !incB }),
+        formatInterval({ type, a, b, incA: !incA, incB: !incB })
+      ];
+
+      // Mode 0 : Inégalité -> Crochets ; Mode 1 : Crochets -> Inégalité ; Mode 2 : Droite -> Crochets
+      const mode = qIdx % 3;
+      let prompt = "";
+      let stimulus = "";
+      let isSvg = false;
+      let correctAnswer = "";
+      let choices = [];
+
+      if (mode === 0) {
+        prompt = "Quelle notation par crochets correspond à l'inégalité suivante ?";
+        stimulus = good.inequality;
+        correctAnswer = good.brackets;
+        choices = [good.brackets, ...distractors.map((d) => d.brackets)];
+      } else if (mode === 1) {
+        prompt = "Quelle inégalité correspond à l'intervalle suivant ?";
+        stimulus = good.brackets;
+        correctAnswer = good.inequality;
+        choices = [good.inequality, ...distractors.map((d) => d.inequality)];
+      } else {
+        prompt = "Quel intervalle est représenté sur cette droite graduée ?";
+        isSvg = true;
+        correctAnswer = good.brackets;
+        choices = [good.brackets, ...distractors.map((d) => d.brackets)];
+      }
+
+      // Dédoublonnage sécurisé
+      choices = [...new Set(choices)];
+      while (choices.length < 4) {
+        const alt = formatInterval({ type: "bounded", a: randInt(-6, 0), b: randInt(1, 6), incA: true, incB: false });
+        const val = mode === 1 ? alt.inequality : alt.brackets;
+        if (!choices.includes(val)) choices.push(val);
+      }
+
+      // Mélange
+      choices.sort(() => Math.random() - 0.5);
+
+      return { prompt, stimulus, isSvg, target, correctAnswer, choices };
+    }
+
+    function startQuiz() {
+      quizState.questions = Array.from({ length: TOTAL_QUESTIONS }, (_, i) => generateQuestion(i));
+      quizState.index = 0;
+      quizState.score = 0;
+      quizState.startTime = Date.now();
+      quizState.answered = false;
+
+      document.getElementById("quizContainer").style.display = "flex";
+      document.getElementById("quizSummary").style.display = "none";
+      document.getElementById("liveScore").textContent = "0";
+
+      const pillsEl = document.getElementById("progressPills");
+      pillsEl.innerHTML = "";
+      for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+        const pill = document.createElement("div");
+        pill.className = "pill" + (i === 0 ? " current" : "");
+        pill.id = `pill-${i}`;
+        pillsEl.appendChild(pill);
+      }
+
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      quizState.answered = false;
+      const q = quizState.questions[quizState.index];
+      document.getElementById("qCounter").textContent = `Question ${quizState.index + 1} / ${TOTAL_QUESTIONS}`;
+      document.getElementById("qPrompt").textContent = q.prompt;
+      document.getElementById("qFeedback").textContent = "";
+      document.getElementById("btnNext").style.display = "none";
+
+      const visualEl = document.getElementById("qVisual");
+      visualEl.innerHTML = "";
+      if (q.isSvg) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 920 110");
+        svg.style.width = "760px";
+        svg.style.height = "100px";
+        visualEl.appendChild(svg);
+        drawIntervalOnSvg(svg, q.target, "#1d4ed8", 58);
+      } else {
+        const div = document.createElement("div");
+        div.className = "question-stimulus";
+        div.textContent = q.stimulus;
+        visualEl.appendChild(div);
+      }
+
+      const optsEl = document.getElementById("qOptions");
+      optsEl.innerHTML = "";
+      q.choices.forEach((choice) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.textContent = choice;
+        btn.addEventListener("click", () => handleAnswer(btn, choice));
+        optsEl.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(clickedBtn, chosenValue) {
+      if (quizState.answered) return;
+      quizState.answered = true;
+
+      const q = quizState.questions[quizState.index];
+      const isCorrect = chosenValue === q.correctAnswer;
+      const pill = document.getElementById(`pill-${quizState.index}`);
+      pill.classList.remove("current");
+
+      document.querySelectorAll(".option-btn").forEach((btn) => {
+        btn.disabled = true;
+        if (btn.textContent === q.correctAnswer) {
+          btn.classList.add("correct");
+        }
+      });
+
+      const fb = document.getElementById("qFeedback");
+      if (isCorrect) {
+        quizState.score++;
+        document.getElementById("liveScore").textContent = quizState.score;
+        pill.classList.add("ok");
+        fb.style.color = "var(--success)";
+        fb.textContent = "Exact !";
+      } else {
+        clickedBtn.classList.add("wrong");
+        pill.classList.add("ko");
+        fb.style.color = "var(--error)";
+        fb.textContent = `Incorrect — la bonne réponse était : ${q.correctAnswer}`;
+      }
+
+      const btnNext = document.getElementById("btnNext");
+      btnNext.textContent = quizState.index === TOTAL_QUESTIONS - 1 ? "Voir mon bilan →" : "Question suivante →";
+      btnNext.style.display = "inline-block";
+    }
+
+    document.getElementById("btnNext").addEventListener("click", () => {
+      quizState.index++;
+      if (quizState.index < TOTAL_QUESTIONS) {
+        document.getElementById(`pill-${quizState.index}`).classList.add("current");
+        renderQuestion();
+      } else {
+        finishQuiz();
+      }
+    });
+
+    function finishQuiz() {
+      const durationSec = Math.max(1, Math.round((Date.now() - quizState.startTime) / 1000));
+      const scorePercent = Math.round((quizState.score / TOTAL_QUESTIONS) * 100);
+
+      document.getElementById("quizContainer").style.display = "none";
+      document.getElementById("quizSummary").style.display = "flex";
+      document.getElementById("finalScoreText").textContent = `${scorePercent} %`;
+      document.getElementById("finalDetailText").textContent =
+        `${quizState.score} bonnes réponses sur ${TOTAL_QUESTIONS} en ${durationSec} secondes.`;
+
+      sendProgressToPortal(scorePercent, durationSec, {
+        bonnes_reponses: quizState.score,
+        total_questions: TOTAL_QUESTIONS
+      });
+    }
+
+    document.getElementById("btnRestart").addEventListener("click", startQuiz);
+  </script>
+</body>
+</html>
