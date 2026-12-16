@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tableau de bord Professeur — Portail Maths</title>
+  <!-- Configuration Supabase centralisée -->
+  <script src="./shared/config.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #1e40af;
+      --primary-light: #eff6ff;
+      --accent: #4f46e5;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* En-tête professeur */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #0f172a;
+      color: #f8fafc;
+      border-bottom: 1px solid #1e293b;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15);
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: white;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.76rem;
+      color: #94a3b8;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .dot.ok { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25); }
+    .dot.err { background: #f59e0b; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: #3b82f6;
+      transform: translateY(-1px);
+    }
+
+    .btn-dark {
+      background: #1e293b;
+      color: #f8fafc;
+      border-color: #334155;
+    }
+
+    .btn-dark:hover {
+      background: #334155;
+      border-color: #475569;
+    }
+
+    .btn-csv-loaded {
+      background: #065f46;
+      color: #ecfdf5;
+      border-color: #059669;
+    }
+
+    .btn-proj-active {
+      background: #d97706 !important;
+      color: #ffffff !important;
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      color: white;
+      border-color: #2563eb;
+    }
+
+    /* Bannière mode projection */
+    .projection-banner {
+      display: none;
+      background: #fef3c7;
+      border-bottom: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 8px 20px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .projection-banner.active { display: block; }
+
+    /* Conteneur principal */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Cartes KPI */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 540px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .kpi-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    /* Barre de filtres & onglets */
+    .controls-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .view-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .view-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .view-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .select-input, .text-input {
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+
+    .text-input { min-width: 190px; font-weight: 500; }
+
+    /* Panneau principal */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-soft);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 4px;
+    }
+
+    /* Tableau matrice élèves x activités */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      max-height: 68vh;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #f8fafc;
+      border-bottom: 2px solid var(--border);
+      padding: 10px 10px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    thead th.col-student {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      text-align: left;
+      min-width: 210px;
+      background: #f1f5f9;
+      border-right: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.12s ease;
+      cursor: pointer;
+    }
+
+    tbody tr:hover {
+      background: #f1f5f9;
+    }
+
+    tbody td {
+      padding: 9px 10px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    tbody td.col-student {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      background: var(--surface);
+      text-align: left;
+      border-right: 1px solid var(--border);
+    }
+
+    tbody tr:hover td.col-student {
+      background: #f1f5f9;
+    }
+
+    .student-name {
+      font-weight: 700;
+      color: var(--text);
+      display: block;
+    }
+
+    .student-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Pastilles de score dans la matrice */
+    .cell-score {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      padding: 4px 7px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      line-height: 1.15;
+    }
+
+    .cell-score small {
+      font-size: 0.66rem;
+      font-weight: 600;
+      opacity: 0.8;
+    }
+
+    .sc-or { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .sc-argent { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
+    .sc-bronze { background: #ffedd5; color: #9a3412; border: 1px solid #fb923c; }
+    .sc-low { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .sc-none { color: #cbd5e1; font-weight: 600; }
+
+    /* Vue 2 : Cartes d'analyse par application */
+    .apps-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+      padding: 18px;
+    }
+
+    .stat-app-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stat-app-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .stat-app-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+    }
+
+    .stat-bars {
+      display: flex;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+
+    .bar-seg-or { background: #f59e0b; }
+    .bar-seg-argent { background: #94a3b8; }
+    .bar-seg-bronze { background: #fb923c; }
+    .bar-seg-low { background: #ef4444; }
+
+    .mini-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+      background: var(--surface);
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .mini-metrics strong {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .mini-metrics span {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .alert-list {
+      font-size: 0.77rem;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 8px 10px;
+      border-radius: 8px;
+      line-height: 1.4;
+    }
+
+    /* Vue 3 : Journal d'activité */
+    .feed-list {
+      divide-y: 1px solid var(--border);
+    }
+
+    .feed-item {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .feed-item:hover {
+      background: var(--surface-soft);
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .chip {
+      font-size: 0.71rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    /* Modale Fiche Élève */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .history-row {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-box {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">📊</div>
+        <div>
+          <h1>Espace Professeur — Suivi & Automatismes</h1>
+          <span id="csv-status-label">Aucun fichier eleves.csv chargé (affichage par codes anonymes)</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="status-pill" id="supabase-pill">
+          <span class="dot" id="sync-dot"></span>
+          <span id="sync-text">Connexion...</span>
+        </div>
+
+        <input type="file" id="csv-file-input" accept=".csv,.txt" style="display: none;" />
+        <button class="btn btn-dark" id="btn-load-csv" title="Associer les noms en local (jamais envoyé en ligne)">
+          📂 Charger eleves.csv
+        </button>
+        <button class="btn btn-dark" id="btn-clear-csv" style="display: none;" title="Retirer la liste des noms de la mémoire">
+          ✕
+        </button>
+
+        <button class="btn btn-dark" id="btn-projection" title="Masquer les noms pour projeter au tableau en classe">
+          📽️ Mode Projection
+        </button>
+
+        <button class="btn btn-dark" id="btn-refresh">
+          ↻ Actualiser
+        </button>
+
+        <button class="btn btn-primary" id="btn-export-csv">
+          📥 Exporter bilan (.csv)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="projection-banner" id="projection-banner">
+    📽️ MODE PROJECTION ACTIF — Les noms et prénoms des élèves sont masqués à l'écran (codes anonymes uniquement).
+  </div>
+
+  <main class="container">
+    <!-- Indicateurs clés -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Élèves suivis</div>
+          <div class="kpi-value" id="kpi-students">0</div>
+          <div class="kpi-sub" id="kpi-students-sub">0 actif sur le portail</div>
+        </div>
+        <div class="kpi-icon" style="background: #eff6ff; color: #2563eb;">👥</div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Séries enregistrées</div>
+          <div class="kpi-value" id="kpi-attempts">0</div>
+          <div class="kpi-sub" id="kpi-attempts-sub">Sur la sélection en cours</div>
+        </div>
+        <div class="kpi-icon" style="background: #f5f3ff; color: #7c3aed;">⚡</div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Score moyen (meilleurs)</div>
+          <div class="kpi-value" id="kpi-avg">—</div>
+          <div class="kpi-sub" id="kpi-avg-sub">Calculé sur les activités tentées</div>
+        </div>
+        <div class="kpi-icon" style="background: #ecfdf5; color: #059669;">🎯</div>
+      </div>
+
+      <div class="kpi-card">
+        <div>
+          <div class="kpi-label">Élèves à accompagner</div>
+          <div class="kpi-value" id="kpi-alert">0</div>
+          <div class="kpi-sub">Aucune activité ou moyenne &lt; 50 %</div>
+        </div>
+        <div class="kpi-icon" style="background: #fef2f2; color: #dc2626;">🛟</div>
+      </div>
+    </section>
+
+    <!-- Barre d'onglets et de filtres -->
+    <section class="controls-bar">
+      <div class="view-tabs">
+        <button class="view-tab active" data-view="matrix">📋 Suivi par classe (Matrice)</button>
+        <button class="view-tab" data-view="apps">📈 Analyse par activité</button>
+        <button class="view-tab" data-view="feed">🕒 Journal en direct</button>
+      </div>
+
+      <div class="filters-row">
+        <select class="select-input" id="filter-classe">
+          <option value="TOUTES">Toutes les classes</option>
+        </select>
+
+        <select class="select-input" id="filter-niveau">
+          <option value="TOUS">Tous les niveaux</option>
+        </select>
+
+        <select class="select-input" id="filter-chapitre">
+          <option value="TOUS">Tous les chapitres</option>
+        </select>
+
+        <input
+          type="search"
+          class="text-input"
+          id="filter-search"
+          placeholder="Rechercher un élève ou code..."
+        />
+      </div>
+    </section>
+
+    <!-- Contenu dynamique selon l'onglet actif -->
+    <section class="panel" id="main-panel">
+      <div class="empty-box">Chargement des données depuis Supabase...</div>
+    </section>
+  </main>
+
+  <!-- Modale Fiche Détaillée Élève -->
+  <div class="modal-backdrop" id="student-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <strong id="modal-student-title" style="font-size: 1.05rem;">Fiche élève</strong>
+          <div id="modal-student-sub" style="font-size: 0.78rem; color: #94a3b8;">—</div>
+        </div>
+        <button class="btn btn-dark" id="btn-close-modal">✕ Fermer</button>
+      </div>
+      <div class="modal-body" id="modal-student-body"></div>
+    </div>
+  </div>
+
+  <script>
+    const FALLBACK_CATALOGUE = {
+      reglesParDefaut: { seuils: { bronze: 50, argent: 75, or: 90 }, xpBase: 100 },
+      niveaux: [
+        { id: "2nde", label: "Seconde" },
+        { id: "1ere-generale", label: "Première Générale" },
+        { id: "1ere-spe", label: "Première Spé Maths" },
+        { id: "1ere-techno", label: "Première Technologique" }
+      ],
+      chapitres: [
+        { id: "2nde-nombres", niveau: "2nde", titre: "Nombres et intervalles" },
+        { id: "1ere-trigo", niveau: "1ere-spe", titre: "Trigonométrie" }
+      ],
+      apps: [
+        { id: "2nde-intervalles", titre: "Intervalles de R", chapitre: "2nde-nombres", niveaux: ["2nde"], xp: 100, statut: "actif" },
+        { id: "trigo-1-angles", titre: "1. Angles & Radians", chapitre: "1ere-trigo", niveaux: ["2nde", "1ere-spe"], xp: 100, statut: "actif" },
+        { id: "trigo-2-valeurs", titre: "2. Valeurs & Équations", chapitre: "1ere-trigo", niveaux: ["1ere-spe"], xp: 120, statut: "actif" },
+        { id: "trigo-3-associes", titre: "3. Angles associés", chapitre: "1ere-trigo", niveaux: ["1ere-spe"], xp: 120, statut: "actif" },
+        { id: "trigo-4-defi", titre: "4. Sprint & Survie Trigo", chapitre: "1ere-trigo", niveaux: ["1ere-spe"], xp: 150, statut: "actif" }
+      ]
+    };
+
+    const SESSION_CSV_KEY = "portail_prof_eleves_csv";
+
+    let state = {
+      catalogue: null,
+      rows: [],              // Lignes brutes de Supabase
+      rosterMap: new Map(),  // code -> { code, nom, prenom, classe }
+      projectionMode: false,
+      activeView: "matrix",  // matrix | apps | feed
+      filterClasse: "TOUTES",
+      filterNiveau: "TOUS",
+      filterChapitre: "TOUS",
+      searchQuery: ""
+    };
+
+    // --- Initialisation ---
+    async function init() {
+      restoreSessionRoster();
+      await loadCatalogue();
+      await fetchSupabaseResults();
+      populateFilterSelects();
+      bindEvents();
+      render();
+    }
+
+    async function loadCatalogue() {
+      try {
+        const res = await fetch("./catalogue.json?t=" + Date.now());
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        state.catalogue = await res.json();
+      } catch (e) {
+        state.catalogue = FALLBACK_CATALOGUE;
+      }
+    }
+
+    function getNormalizedApps() {
+      const raw = state.catalogue?.apps || [];
+      const list = [];
+      for (const item of raw) {
+        if (item.statut === "archive") continue;
+        if (Array.isArray(item.etapes) && item.etapes.length > 0) {
+          item.etapes.forEach((st, i) => {
+            list.push({
+              ...item,
+              ...st,
+              titre: `${item.titre} — ${st.titre}`,
+              ordre: st.ordre ?? (i + 1)
+            });
+          });
+        } else {
+          list.push(item);
+        }
+      }
+      return list;
+    }
+
+    async function fetchSupabaseResults() {
+      const dot = document.getElementById("sync-dot");
+      const txt = document.getElementById("sync-text");
+      const cfg = window.PORTAIL_CONFIG;
+
+      if (!cfg || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || cfg.SUPABASE_URL.includes("VOTRE_PROJET")) {
+        dot.className = "dot err";
+        txt.textContent = "config.js non configuré";
+        return;
+      }
+
+      try {
+        const url = `${cfg.SUPABASE_URL}/rest/v1/resultats?select=id,student_code,app_id,score,duration_sec,details,created_at&order=created_at.desc&limit=5000`;
+        const headers = { "apikey": cfg.SUPABASE_ANON_KEY };
+        if (cfg.SUPABASE_ANON_KEY.startsWith("eyJ")) {
+          headers["Authorization"] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
+        }
+
+        const res = await fetch(url, { headers });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        state.rows = await res.json();
+
+        dot.className = "dot ok";
+        txt.textContent = `${state.rows.length} résultat${state.rows.length > 1 ? "s" : ""} synchronisé${state.rows.length > 1 ? "s" : ""}`;
+      } catch (err) {
+        console.error("[Prof] Erreur Supabase :", err);
+        dot.className = "dot err";
+        txt.textContent = "Erreur connexion Supabase";
+      }
+    }
+
+    // --- Gestion locale du fichier eleves.csv (mémoire session uniquement) ---
+    function restoreSessionRoster() {
+      try {
+        const saved = sessionStorage.getItem(SESSION_CSV_KEY);
+        if (saved) {
+          const arr = JSON.parse(saved);
+          for (const st of arr) {
+            state.rosterMap.set(st.code, st);
+          }
+          updateCsvHeaderStatus();
+        }
+      } catch (e) {
+        console.warn("Impossible de restaurer le CSV de session", e);
+      }
+    }
+
+    function parseCsvText(text) {
+      const clean = text.replace(/^﻿/, "").trim();
+      const lines = clean.split(/?
+/).filter(l => l.trim().length > 0);
+      if (lines.length === 0) return;
+
+      const sep = lines[0].includes(";") ? ";" : ",";
+      const headers = lines[0].split(sep).map(h =>
+        h.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+      );
+
+      const idxCode = headers.findIndex(h => ["code", "student_code", "identifiant", "id"].includes(h));
+      const idxNom = headers.findIndex(h => ["nom", "lastname", "name"].includes(h));
+      const idxPrenom = headers.findIndex(h => ["prenom", "firstname"].includes(h));
+      const idxClasse = headers.findIndex(h => ["classe", "class", "groupe"].includes(h));
+
+      const startRow = idxCode !== -1 ? 1 : 0;
+      const cCol = idxCode !== -1 ? idxCode : 0;
+      const nCol = idxNom !== -1 ? idxNom : 1;
+      const pCol = idxPrenom !== -1 ? idxPrenom : 2;
+      const clCol = idxClasse !== -1 ? idxClasse : 3;
+
+      state.rosterMap.clear();
+      for (let i = startRow; i < lines.length; i++) {
+        const cols = lines[i].split(sep).map(c => c.trim().replace(/^"|"$/g, ""));
+        const code = (cols[cCol] || "").toUpperCase();
+        if (!code) continue;
+
+        state.rosterMap.set(code, {
+          code,
+          nom: cols[nCol] || "",
+          prenom: cols[pCol] || "",
+          classe: cols[clCol] || inferClassFromCode(code)
+        });
+      }
+
+      sessionStorage.setItem(SESSION_CSV_KEY, JSON.stringify(Array.from(state.rosterMap.values())));
+      updateCsvHeaderStatus();
+      populateFilterSelects();
+      render();
+    }
+
+    function updateCsvHeaderStatus() {
+      const lbl = document.getElementById("csv-status-label");
+      const btnLoad = document.getElementById("btn-load-csv");
+      const btnClear = document.getElementById("btn-clear-csv");
+
+      if (state.rosterMap.size > 0) {
+        lbl.textContent = `Correspondance locale active : ${state.rosterMap.size} élèves chargés en mémoire`;
+        btnLoad.classList.add("btn-csv-loaded");
+        btnLoad.textContent = `✓ ${state.rosterMap.size} élèves (CSV)`;
+        btnClear.style.display = "inline-flex";
+      } else {
+        lbl.textContent = "Aucun fichier eleves.csv chargé (affichage par codes anonymes)";
+        btnLoad.classList.remove("btn-csv-loaded");
+        btnLoad.textContent = "📂 Charger eleves.csv";
+        btnClear.style.display = "none";
+      }
+    }
+
+    function inferClassFromCode(code) {
+      const upper = String(code || "").toUpperCase();
+      if (upper.includes("-")) {
+        return upper.split("-")[0];
+      }
+      return "Non classé";
+    }
+
+    // --- Construction de la liste consolidée des élèves ---
+    function getAllStudents() {
+      const map = new Map();
+
+      // 1. D'abord les élèves du CSV local (même ceux qui n'ont pas encore joué !)
+      for (const [code, info] of state.rosterMap.entries()) {
+        map.set(code, { ...info, inCsv: true });
+      }
+
+      // 2. Ensuite les codes présents dans Supabase mais absents du CSV
+      for (const r of state.rows) {
+        const code = String(r.student_code || "ANONYME").trim().toUpperCase();
+        if (!map.has(code)) {
+          map.set(code, {
+            code,
+            nom: "",
+            prenom: "",
+            classe: inferClassFromCode(code),
+            inCsv: false
+          });
+        }
+      }
+
+      return Array.from(map.values()).sort((a, b) => {
+        if (a.classe !== b.classe) return a.classe.localeCompare(b.classe, "fr");
+        const nameA = a.nom || a.code;
+        const nameB = b.nom || b.code;
+        return nameA.localeCompare(nameB, "fr");
+      });
+    }
+
+    function formatStudentPrimaryLabel(st) {
+      if (state.projectionMode || (!st.nom && !st.prenom)) {
+        return st.code;
+      }
+      return `${st.nom.toUpperCase()} ${st.prenom}`.trim();
+    }
+
+    function formatStudentSecondaryLabel(st) {
+      if (state.projectionMode) {
+        return st.classe;
+      }
+      if (st.nom || st.prenom) {
+        return `${st.code} • ${st.classe}`;
+      }
+      return `${st.classe} • Code non associé`;
+    }
+
+    // --- Filtres ---
+    function populateFilterSelects() {
+      const allStudents = getAllStudents();
+      const classes = Array.from(new Set(allStudents.map(s => s.classe))).sort((a, b) => a.localeCompare(b, "fr"));
+
+      const selClasse = document.getElementById("filter-classe");
+      const prevClasse = state.filterClasse;
+      selClasse.innerHTML = `<option value="TOUTES">Toutes les classes (${classes.length})</option>` +
+        classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if (classes.includes(prevClasse)) selClasse.value = prevClasse;
+      else state.filterClasse = "TOUTES";
+
+      const niveaux = state.catalogue?.niveaux || [];
+      const selNiv = document.getElementById("filter-niveau");
+      selNiv.innerHTML = `<option value="TOUS">Tous les niveaux</option>` +
+        niveaux.map(n => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.label)}</option>`).join("");
+      selNiv.value = state.filterNiveau;
+
+      const chapitres = state.catalogue?.chapitres || [];
+      const selChap = document.getElementById("filter-chapitre");
+      selChap.innerHTML = `<option value="TOUS">Tous les chapitres</option>` +
+        chapitres.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.titre)}</option>`).join("");
+      selChap.value = state.filterChapitre;
+    }
+
+    function getFilteredApps() {
+      return getNormalizedApps().filter(app => {
+        if (app.suiviActif === false) return false;
+        if (state.filterNiveau !== "TOUS" && !(app.niveaux || []).includes(state.filterNiveau)) return false;
+        if (state.filterChapitre !== "TOUS" && app.chapitre !== state.filterChapitre) return false;
+        return true;
+      });
+    }
+
+    function getFilteredStudents() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return getAllStudents().filter(st => {
+        if (state.filterClasse !== "TOUTES" && st.classe !== state.filterClasse) return false;
+        if (q) {
+          const hay = `${st.code} ${state.projectionMode ? "" : st.nom + " " + st.prenom} ${st.classe}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getMedalTier(app, score) {
+      if (score === null || score === undefined) return null;
+      const def = state.catalogue?.reglesParDefaut?.seuils || { bronze: 50, argent: 75, or: 90 };
+      const s = app?.seuilsPerso || def;
+      if (score >= s.or) return "or";
+      if (score >= s.argent) return "argent";
+      if (score >= s.bronze) return "bronze";
+      return "low";
+    }
+
+    // --- Rendu Global ---
+    function render() {
+      const students = getFilteredStudents();
+      const apps = getFilteredApps();
+      const appIdsSet = new Set(apps.map(a => a.id));
+      const studentCodesSet = new Set(students.map(s => s.code));
+
+      // Indexer les meilleurs scores par élève et par app
+      // bestMap[code][appId] = { bestScore, attempts, lastDetails, lastDate }
+      const bestMap = {};
+      const filteredRows = [];
+
+      for (const r of state.rows) {
+        const code = String(r.student_code || "ANONYME").trim().toUpperCase();
+        if (!studentCodesSet.has(code)) continue;
+        if (state.filterNiveau !== "TOUS" || state.filterChapitre !== "TOUS") {
+          if (!appIdsSet.has(r.app_id)) continue;
+        }
+
+        filteredRows.push(r);
+
+        if (!bestMap[code]) bestMap[code] = {};
+        const sc = Number(r.score) || 0;
+        if (!bestMap[code][r.app_id]) {
+          bestMap[code][r.app_id] = {
+            bestScore: sc,
+            attempts: 1,
+            lastDetails: r.details || {},
+            lastDate: r.created_at
+          };
+        } else {
+          bestMap[code][r.app_id].attempts += 1;
+          if (sc > bestMap[code][r.app_id].bestScore) {
+            bestMap[code][r.app_id].bestScore = sc;
+          }
+        }
+      }
+
+      updateKpis(students, apps, bestMap, filteredRows);
+
+      if (state.activeView === "matrix") {
+        renderMatrixView(students, apps, bestMap);
+      } else if (state.activeView === "apps") {
+        renderAppsAnalysisView(students, apps, bestMap, filteredRows);
+      } else {
+        renderFeedView(filteredRows);
+      }
+    }
+
+    function updateKpis(students, apps, bestMap, filteredRows) {
+      let activeStudentsCount = 0;
+      let alertCount = 0;
+      let sumStudentAvgs = 0;
+      let studentsWithAvg = 0;
+
+      for (const st of students) {
+        const records = bestMap[st.code] || {};
+        const scores = apps
+          .map(a => records[a.id]?.bestScore)
+          .filter(v => v !== undefined);
+
+        if (scores.length > 0) {
+          activeStudentsCount++;
+          const avg = scores.reduce((acc, v) => acc + v, 0) / scores.length;
+          sumStudentAvgs += avg;
+          studentsWithAvg++;
+          if (avg < 50) alertCount++;
+        } else {
+          alertCount++;
+        }
+      }
+
+      document.getElementById("kpi-students").textContent = students.length;
+      document.getElementById("kpi-students-sub").textContent =
+        `${activeStudentsCount} actif${activeStudentsCount > 1 ? "s" : ""} sur ${students.length}`;
+
+      document.getElementById("kpi-attempts").textContent = filteredRows.length;
+      document.getElementById("kpi-attempts-sub").textContent =
+        `${apps.length} activité${apps.length > 1 ? "s" : ""} affichée${apps.length > 1 ? "s" : ""}`;
+
+      document.getElementById("kpi-avg").textContent =
+        studentsWithAvg > 0 ? `${Math.round(sumStudentAvgs / studentsWithAvg)} %` : "—";
+
+      document.getElementById("kpi-alert").textContent = alertCount;
+    }
+
+    // --- Vue 1 : Matrice Élèves × Activités ---
+    function renderMatrixView(students, apps, bestMap) {
+      const panel = document.getElementById("main-panel");
+
+      if (students.length === 0) {
+        panel.innerHTML = `<div class="empty-box">Aucun élève ne correspond aux filtres sélectionnés.</div>`;
+        return;
+      }
+
+      const headersHtml = apps.map(app => `
+        <th title="${escapeHtml(app.titre)}">
+          ${escapeHtml(app.titre.length > 24 ? app.titre.slice(0, 22) + "…" : app.titre)}
+        </th>
+      `).join("");
+
+      const rowsHtml = students.map(st => {
+        const records = bestMap[st.code] || {};
+        let sum = 0;
+        let count = 0;
+        let validated = 0;
+
+        const cellsHtml = apps.map(app => {
+          const rec = records[app.id];
+          if (!rec) {
+            return `<td><span class="cell-score sc-none">—</span></td>`;
+          }
+          sum += rec.bestScore;
+          count++;
+          const tier = getMedalTier(app, rec.bestScore);
+          if (tier !== "low") validated++;
+
+          const cls = `sc-${tier}`;
+          const icon = tier === "or" ? "🥇" : tier === "argent" ? "🥈" : tier === "bronze" ? "🥉" : "";
+          return `
+            <td>
+              <span class="cell-score ${cls}" title="${rec.attempts} série(s) effectuée(s)">
+                <span>${icon} ${rec.bestScore}%</span>
+                <small>${rec.attempts} essai${rec.attempts > 1 ? "s" : ""}</small>
+              </span>
+            </td>
+          `;
+        }).join("");
+
+        const avg = count > 0 ? Math.round(sum / count) : null;
+        const avgBadge = avg === null
+          ? `<span style="color:#94a3b8;">—</span>`
+          : `<strong style="color:${avg >= 75 ? "#059669" : avg >= 50 ? "#d97706" : "#dc2626"};">${avg} %</strong>`;
+
+        return `
+          <tr data-student-code="${escapeHtml(st.code)}" title="Cliquer pour ouvrir le détail de l'élève">
+            <td class="col-student">
+              <span class="student-name">${escapeHtml(formatStudentPrimaryLabel(st))}</span>
+              <span class="student-sub">${escapeHtml(formatStudentSecondaryLabel(st))}</span>
+            </td>
+            <td>${avgBadge}</td>
+            <td><strong>${validated}</strong> / ${apps.length}</td>
+            ${cellsHtml}
+          </tr>
+        `;
+      }).join("");
+
+      panel.innerHTML = `
+        <div class="panel-header">
+          <h2 class="panel-title">Matrice de progression (${students.length} élève${students.length > 1 ? "s" : ""}) — Cliquez sur une ligne pour le détail</h2>
+          <div class="legend-row">
+            <span><i class="legend-dot" style="background:#f59e0b"></i>Or (≥90%)</span>
+            <span><i class="legend-dot" style="background:#94a3b8"></i>Argent (≥75%)</span>
+            <span><i class="legend-dot" style="background:#fb923c"></i>Bronze (≥50%)</span>
+            <span><i class="legend-dot" style="background:#ef4444"></i>En difficulté (&lt;50%)</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-student">Élève</th>
+                <th>Moyenne</th>
+                <th>Validées</th>
+                ${headersHtml}
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+
+      panel.querySelectorAll("tbody tr[data-student-code]").forEach(tr => {
+        tr.addEventListener("click", () => {
+          openStudentModal(tr.getAttribute("data-student-code"));
+        });
+      });
+    }
+
+    // --- Vue 2 : Analyse par activité ---
+    function renderAppsAnalysisView(students, apps, bestMap, filteredRows) {
+      const panel = document.getElementById("main-panel");
+
+      if (apps.length === 0) {
+        panel.innerHTML = `<div class="empty-box">Aucune activité dans ce filtre.</div>`;
+        return;
+      }
+
+      const cardsHtml = apps.map(app => {
+        let or = 0, argent = 0, bronze = 0, low = 0, sumScore = 0, triedCount = 0;
+        let totalAides = 0, rowsWithAides = 0;
+        const strugglingNames = [];
+
+        for (const st of students) {
+          const rec = bestMap[st.code]?.[app.id];
+          if (!rec) continue;
+          triedCount++;
+          sumScore += rec.bestScore;
+          const tier = getMedalTier(app, rec.bestScore);
+          if (tier === "or") or++;
+          else if (tier === "argent") argent++;
+          else if (tier === "bronze") bronze++;
+          else {
+            low++;
+            strugglingNames.push(`${formatStudentPrimaryLabel(st)} (${rec.bestScore}%)`);
+          }
+        }
+
+        const appRows = filteredRows.filter(r => r.app_id === app.id);
+        for (const r of appRows) {
+          if (typeof r.details?.aides_utilisees === "number") {
+            totalAides += r.details.aides_utilisees;
+            rowsWithAides++;
+          }
+        }
+
+        const avg = triedCount > 0 ? Math.round(sumScore / triedCount) : null;
+        const avgAides = rowsWithAides > 0 ? (totalAides / rowsWithAides).toFixed(1) : "—";
+        const total = Math.max(1, students.length);
+
+        return `
+          <div class="stat-app-card">
+            <div class="stat-app-head">
+              <h3 class="stat-app-title">${escapeHtml(app.titre)}</h3>
+              <span style="font-size:0.76rem; font-weight:700; color:#64748b;">${triedCount}/${students.length} élèves</span>
+            </div>
+
+            <div class="stat-bars" title="Répartition des médailles sur la classe">
+              <div class="bar-seg-or" style="width:${(or / total) * 100}%"></div>
+              <div class="bar-seg-argent" style="width:${(argent / total) * 100}%"></div>
+              <div class="bar-seg-bronze" style="width:${(bronze / total) * 100}%"></div>
+              <div class="bar-seg-low" style="width:${(low / total) * 100}%"></div>
+            </div>
+
+            <div class="mini-metrics">
+              <div>
+                <strong>${avg !== null ? avg + " %" : "—"}</strong>
+                <span>Moyenne classe</span>
+              </div>
+              <div>
+                <strong>${appRows.length}</strong>
+                <span>Séries faites</span>
+              </div>
+              <div>
+                <strong>${avgAides}</strong>
+                <span>Aides / série</span>
+              </div>
+            </div>
+
+            ${strugglingNames.length > 0 ? `
+              <div class="alert-list">
+                <strong>À reprendre (&lt; 50 %) :</strong> ${escapeHtml(strugglingNames.slice(0, 6).join(", "))}${strugglingNames.length > 6 ? "…" : ""}
+              </div>
+            ` : `
+              <div style="font-size:0.77rem; color:#059669; font-weight:600;">
+                ✓ Aucun élève sous le seuil de 50 % parmi les participants.
+              </div>
+            `}
+          </div>
+        `;
+      }).join("");
+
+      panel.innerHTML = `
+        <div class="panel-header">
+          <h2 class="panel-title">Bilan pédagogique par activité</h2>
+          <div class="legend-row"><span>Aides moyennes calculées à partir des données remontées par les applications</span></div>
+        </div>
+        <div class="apps-stats-grid">${cardsHtml}</div>
+      `;
+    }
+
+    // --- Vue 3 : Journal en direct ---
+    function renderFeedView(filteredRows) {
+      const panel = document.getElementById("main-panel");
+      const appsMap = new Map(getNormalizedApps().map(a => [a.id, a]));
+      const studentsMap = new Map(getAllStudents().map(s => [s.code, s]));
+
+      const latest = filteredRows.slice(0, 80);
+      if (latest.length === 0) {
+        panel.innerHTML = `<div class="empty-box">Aucune activité enregistrée pour ces filtres.</div>`;
+        return;
+      }
+
+      const itemsHtml = latest.map(r => {
+        const code = String(r.student_code || "ANONYME").trim().toUpperCase();
+        const st = studentsMap.get(code) || { code, nom: "", prenom: "", classe: inferClassFromCode(code) };
+        const app = appsMap.get(r.app_id);
+        const sc = Number(r.score) || 0;
+        const tier = getMedalTier(app, sc);
+        const dateStr = formatDateFr(r.created_at);
+        const chips = buildDetailsChips(r.details);
+
+        return `
+          <div class="feed-item">
+            <div>
+              <div>
+                <strong>${escapeHtml(formatStudentPrimaryLabel(st))}</strong>
+                <span style="color:#64748b; font-size:0.78rem;">(${escapeHtml(formatStudentSecondaryLabel(st))})</span>
+                • <span style="color:#1e40af; font-weight:700;">${escapeHtml(app ? app.titre : r.app_id)}</span>
+              </div>
+              ${chips}
+            </div>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <span style="font-size:0.76rem; color:#64748b;">${dateStr}</span>
+              <span class="cell-score sc-${tier}">${sc} %</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      panel.innerHTML = `
+        <div class="panel-header">
+          <h2 class="panel-title">Journal des dernières séries (80 plus récentes)</h2>
+        </div>
+        <div>${itemsHtml}</div>
+      `;
+    }
+
+    function buildDetailsChips(d) {
+      if (!d || typeof d !== "object") return "";
+      const list = [];
+      if (typeof d.bonnes_brutes === "string") list.push(`✅ ${d.bonnes_brutes}`);
+      if (typeof d.aides_utilisees === "number") list.push(`💡 ${d.aides_utilisees} aide(s)`);
+      if (Array.isArray(d.paliers_travailles) && d.paliers_travailles.length > 0) {
+        list.push(`📐 Travaillé : ${d.paliers_travailles.join(", ")}`);
+      }
+      if (Array.isArray(d.paliers_debloques) && d.paliers_debloques.length > 0) {
+        list.push(`🎯 Débloqués : ${d.paliers_debloques.join(", ")}`);
+      }
+      if (typeof d.record_serie === "number" && d.record_serie > 0) {
+        list.push(`🔥 Record : ${d.record_serie}`);
+      }
+      if (typeof d.succes_count === "number" && d.succes_count > 0) {
+        list.push(`🏆 ${d.succes_count} succès`);
+      }
+      if (d.mode_seconde === true) list.push(`🎓 Mode Seconde`);
+
+      if (list.length === 0) return "";
+      return `<div class="chips-row">${list.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("")}</div>`;
+    }
+
+    // --- Modale Fiche Détaillée d'un Élève ---
+    function openStudentModal(code) {
+      const st = getAllStudents().find(s => s.code === code) || { code, nom: "", prenom: "", classe: "" };
+      const appsMap = new Map(getNormalizedApps().map(a => [a.id, a]));
+      const studentRows = state.rows.filter(r => String(r.student_code || "").trim().toUpperCase() === code);
+
+      document.getElementById("modal-student-title").textContent = formatStudentPrimaryLabel(st);
+      document.getElementById("modal-student-sub").textContent =
+        `${formatStudentSecondaryLabel(st)} • ${studentRows.length} série(s) enregistrée(s)`;
+
+      const body = document.getElementById("modal-student-body");
+      if (studentRows.length === 0) {
+        body.innerHTML = `<div class="empty-box">Cet élève n'a pas encore effectué d'exercice sur le portail.</div>`;
+      } else {
+        body.innerHTML = studentRows.map(r => {
+          const app = appsMap.get(r.app_id);
+          const sc = Number(r.score) || 0;
+          const tier = getMedalTier(app, sc);
+          return `
+            <div class="history-row">
+              <div>
+                <div style="font-weight:800; font-size:0.9rem;">${escapeHtml(app ? app.titre : r.app_id)}</div>
+                <div style="font-size:0.75rem; color:#64748b; margin-top:2px;">${formatDateFr(r.created_at)}</div>
+                ${buildDetailsChips(r.details)}
+              </div>
+              <span class="cell-score sc-${tier}" style="font-size:0.92rem;">${sc} %</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("student-modal").classList.add("open");
+    }
+
+    // --- Export CSV Bilan ---
+    function exportSummaryCsv() {
+      const students = getFilteredStudents();
+      const apps = getFilteredApps();
+
+      const bestMap = {};
+      for (const r of state.rows) {
+        const code = String(r.student_code || "ANONYME").trim().toUpperCase();
+        const sc = Number(r.score) || 0;
+        if (!bestMap[code]) bestMap[code] = {};
+        if (bestMap[code][r.app_id] === undefined || sc > bestMap[code][r.app_id]) {
+          bestMap[code][r.app_id] = sc;
+        }
+      }
+
+      const header = ["Code", "Classe", "Nom", "Prenom", "Moyenne (%)", ...apps.map(a => a.titre)];
+      const csvLines = [header.join(";")];
+
+      for (const st of students) {
+        const rec = bestMap[st.code] || {};
+        const scores = apps.map(a => rec[a.id]);
+        const valid = scores.filter(v => v !== undefined);
+        const avg = valid.length > 0 ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : "";
+
+        const row = [
+          st.code,
+          st.classe,
+          state.projectionMode ? "ANONYME" : st.nom,
+          state.projectionMode ? "" : st.prenom,
+          avg,
+          ...scores.map(v => (v !== undefined ? v : ""))
+        ];
+        csvLines.push(row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"));
+      }
+
+      const blob = new Blob(["﻿" + csvLines.join("
+")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bilan_portail_maths_${state.filterClasse.toLowerCase()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // --- Événements ---
+    function bindEvents() {
+      document.getElementById("btn-load-csv").onclick = () => {
+        document.getElementById("csv-file-input").click();
+      };
+
+      document.getElementById("csv-file-input").onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => parseCsvText(String(ev.target?.result || ""));
+        reader.readAsText(file, "UTF-8");
+        e.target.value = "";
+      };
+
+      document.getElementById("btn-clear-csv").onclick = () => {
+        state.rosterMap.clear();
+        sessionStorage.removeItem(SESSION_CSV_KEY);
+        updateCsvHeaderStatus();
+        populateFilterSelects();
+        render();
+      };
+
+      document.getElementById("btn-projection").onclick = () => {
+        state.projectionMode = !state.projectionMode;
+        const btn = document.getElementById("btn-projection");
+        const banner = document.getElementById("projection-banner");
+        btn.classList.toggle("btn-proj-active", state.projectionMode);
+        banner.classList.toggle("active", state.projectionMode);
+        render();
+      };
+
+      document.getElementById("btn-refresh").onclick = async () => {
+        await fetchSupabaseResults();
+        populateFilterSelects();
+        render();
+      };
+
+      document.getElementById("btn-export-csv").onclick = exportSummaryCsv;
+
+      document.querySelectorAll(".view-tab").forEach(tab => {
+        tab.onclick = () => {
+          document.querySelectorAll(".view-tab").forEach(t => t.classList.remove("active"));
+          tab.classList.add("active");
+          state.activeView = tab.getAttribute("data-view");
+          render();
+        };
+      });
+
+      document.getElementById("filter-classe").onchange = (e) => {
+        state.filterClasse = e.target.value;
+        render();
+      };
+
+      document.getElementById("filter-niveau").onchange = (e) => {
+        state.filterNiveau = e.target.value;
+        render();
+      };
+
+      document.getElementById("filter-chapitre").onchange = (e) => {
+        state.filterChapitre = e.target.value;
+        render();
+      };
+
+      document.getElementById("filter-search").oninput = (e) => {
+        state.searchQuery = e.target.value;
+        render();
+      };
+
+      document.getElementById("btn-close-modal").onclick = () => {
+        document.getElementById("student-modal").classList.remove("open");
+      };
+
+      document.getElementById("student-modal").onclick = (e) => {
+        if (e.target.id === "student-modal") {
+          document.getElementById("student-modal").classList.remove("open");
+        }
+      };
+    }
+
+    function formatDateFr(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) +
+        " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    init();
+  </script>
+</body>
+</html>
