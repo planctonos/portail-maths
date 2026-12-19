@@ -1,2460 +1,2220 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="clair">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mission Robot - Équations de droites</title>
-    <!-- Tailwind CSS pour une mise en page moderne -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Connexion au Portail Maths (silencieux si ouvert en autonome) -->
-    <script src="../../shared/config.js" onerror="console.log('config.js absent (mode autonome)')"></script>
-    <script src="../../shared/tracker.js" onerror="console.log('tracker.js absent (mode autonome)')"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Share+Tech+Mono&display=swap');
-        
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #0f172a;
-        }
-        
-        .font-mono-arcade {
-            font-family: 'Share Tech Mono', monospace;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portail Maths — Parcours & Automatismes</title>
+  <!-- Configuration Supabase centralisée -->
+  <script src="./shared/config.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --bg-accent: radial-gradient(circle at 15% 10%, rgba(37, 99, 235, 0.08), transparent 40%),
+                   radial-gradient(circle at 85% 20%, rgba(124, 58, 237, 0.08), transparent 40%);
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --shadow-hover: 0 10px 24px rgba(15, 23, 42, 0.12);
+      --radius: 16px;
+    }
 
-        /* --- STYLES FRACTIONS MATHÉMATIQUES --- */
-        .fraction-input {
-            display: inline-flex;
-            flex-direction: column;
-            align-items: center;
-            vertical-align: middle;
-            gap: 2px;
-        }
-        .fraction-line {
-            width: 52px;
-            height: 2px;
-            background-color: #94a3b8;
-        }
+    [data-theme="nuit"] {
+      --bg: #0b1120;
+      --bg-accent: radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.12), transparent 45%),
+                   radial-gradient(circle at 80% 15%, rgba(139, 92, 246, 0.12), transparent 45%);
+      --surface: #111827;
+      --surface-soft: #1e293b;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-soft: rgba(56, 189, 248, 0.15);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      --shadow-hover: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
 
-        .fraction-display {
-            display: inline-flex;
-            flex-direction: column;
-            align-items: center;
-            vertical-align: middle;
-            font-size: 0.9em;
-            line-height: 1.0;
-            margin: 0 4px;
-        }
-        .fraction-display span {
-            display: block;
-            text-align: center;
-            padding: 0 3px;
-        }
-        .fraction-display hr {
-            width: 100%;
-            height: 1.5px;
-            background-color: currentColor;
-            border: none;
-            margin: 1px 0;
-        }
+    [data-theme="aurore"] {
+      --bg: #ecfdf5;
+      --bg-accent: radial-gradient(circle at 10% 10%, rgba(16, 185, 129, 0.16), transparent 45%),
+                   radial-gradient(circle at 90% 20%, rgba(14, 165, 233, 0.15), transparent 45%);
+      --surface: #ffffff;
+      --surface-soft: #f0fdfa;
+      --border: #ccfbf1;
+      --text: #064e3b;
+      --text-muted: #047857;
+      --primary: #059669;
+      --primary-soft: #d1fae5;
+      --shadow: 0 4px 16px rgba(6, 78, 59, 0.08);
+      --shadow-hover: 0 10px 24px rgba(6, 78, 59, 0.14);
+    }
 
-        /* Animations */
-        @keyframes pulse-glow {
-            0%, 100% { transform: scale(1); opacity: 0.9; box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
-            50% { transform: scale(1.03); opacity: 1; box-shadow: 0 0 25px rgba(59, 130, 246, 0.8); }
-        }
-        .active-glow {
-            animation: pulse-glow 2s infinite ease-in-out;
-        }
+    [data-theme="cyber"] {
+      --bg: #09090b;
+      --bg-accent: radial-gradient(circle at 15% 15%, rgba(236, 72, 153, 0.16), transparent 45%),
+                   radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.16), transparent 45%);
+      --surface: #18181b;
+      --surface-soft: #27272a;
+      --border: #3f3f46;
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --primary: #e879f9;
+      --primary-soft: rgba(232, 121, 249, 0.15);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+      --shadow-hover: 0 10px 28px rgba(232, 121, 249, 0.2);
+    }
 
-        @keyframes slide-in-top {
-            0% { transform: translateY(-20px); opacity: 0; }
-            100% { transform: translateY(0); opacity: 1; }
-        }
-        .toast-enter {
-            animation: slide-in-top 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
+    * { box-sizing: border-box; }
 
-        /* Dimensionnement explicite et robuste du graphique */
-        #gridCanvas {
-            width: min(100%, calc(100vh - 80px));
-            height: min(100%, calc(100vh - 80px));
-            aspect-ratio: 1 / 1;
-            display: block;
-        }
-    </style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: var(--bg-accent);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* En-tête */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .student-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.85rem;
+      border: 1px solid rgba(37, 99, 235, 0.2);
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .sync-dot.ok { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+    .sync-dot.err { background: #f59e0b; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    [data-theme="nuit"] .btn-primary,
+    [data-theme="cyber"] .btn-primary {
+      color: #09090b;
+    }
+
+    /* Conteneur principal */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Tableau de bord XP & Thèmes */
+    .hud-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .hud-grid { grid-template-columns: 1fr; }
+    }
+
+    .hud-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .rank-title {
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .xp-pill {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .progress-bar-bg {
+      height: 10px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #7c3aed);
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .rank-sub {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .medals-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      text-align: center;
+    }
+
+    .medal-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .medal-stat .icon { font-size: 1.5rem; }
+    .medal-stat .val { font-size: 1.25rem; font-weight: 800; }
+    .medal-stat .lbl { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; }
+
+    .themes-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .themes-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .theme-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .theme-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .theme-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .theme-btn.locked {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Navigation Niveaux & Filtres */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .level-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .level-tab {
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .level-tab.active {
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .filters-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-input, .type-select {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+
+    /* Carte de parcours par chapitres */
+    .chapter-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chapter-stripe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 6px;
+    }
+
+    .chapter-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-left: 8px;
+    }
+
+    .chapter-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chapter-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .chapter-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .chapter-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .chapter-progress {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .mini-bar {
+      width: 90px;
+      height: 8px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    /* Grille des applications / étapes */
+    .path-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+      padding-left: 8px;
+    }
+
+    .app-card {
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .app-card.clickable-card {
+      cursor: pointer;
+    }
+
+    .app-card:not(.locked):hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+      border-color: var(--primary);
+    }
+
+    .app-card.locked {
+      opacity: 0.72;
+      background: var(--surface);
+    }
+
+    .app-card.medal-or { border-color: #f59e0b; }
+    .app-card.medal-argent { border-color: #94a3b8; }
+    .app-card.medal-bronze { border-color: #d97706; }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .badge-levels {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: rgba(37, 99, 235, 0.25);
+    }
+
+    .badge-new {
+      background: #dcfce7;
+      color: #15803d;
+      border-color: #86efac;
+    }
+
+    .badge-draft {
+      background: #fef3c7;
+      color: #b45309;
+      border-color: #fcd34d;
+    }
+
+    .medal-badge {
+      font-size: 1.35rem;
+      line-height: 1;
+      flex-shrink: 0;
+      display: flex;
+      gap: 2px;
+    }
+
+    .app-title {
+      margin: 6px 0 4px;
+      font-size: 1.02rem;
+      font-weight: 800;
+    }
+
+    .app-desc {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Barre de progression interne pour une application multi-niveaux */
+    .group-progress-wrap {
+      margin-top: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .group-progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .group-bar-bg {
+      height: 7px;
+      background: var(--surface-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .group-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #2563eb);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Pastilles de détails pédagogiques remontés par l'application */
+    .details-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .detail-chip {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(37, 99, 235, 0.16);
+    }
+
+    .app-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .score-pill {
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .prereq-notice {
+      font-size: 0.78rem;
+      color: #b45309;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      padding: 7px 10px;
+      border-radius: 8px;
+      line-height: 1.35;
+    }
+
+    .launch-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--primary);
+      color: #ffffff;
+      transition: opacity 0.15s ease;
+    }
+
+    [data-theme="nuit"] .launch-btn,
+    [data-theme="cyber"] .launch-btn {
+      color: #09090b;
+    }
+
+    .launch-btn:disabled {
+      background: var(--border);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    /* Vue détaillée d'une application (quand l'élève clique pour travailler cette application) */
+    .app-detail-view {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .detail-nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+    }
+
+    .detail-hero h2 {
+      margin: 0 0 6px;
+      font-size: 1.3rem;
+      font-weight: 800;
+    }
+
+    .detail-hero p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      max-width: 680px;
+      line-height: 1.5;
+    }
+
+    .detail-stats-box {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 14px;
+    }
+
+    .detail-stat-item {
+      text-align: center;
+    }
+
+    .detail-stat-item strong {
+      display: block;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .detail-stat-item span {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Modale de saisie du code élève */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      max-width: 440px;
+      width: 100%;
+      padding: 26px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+    }
+
+    .modal-card p {
+      margin: 0 0 16px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .code-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+
+    .code-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Modale Iframe plein écran */
+    .iframe-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+    }
+
+    .iframe-modal.open { display: flex; }
+
+    .iframe-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .iframe-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: white;
+    }
+
+    /* Toast de notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 120;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 14px 18px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-left: 4px solid #10b981;
+      transform: translateY(120%);
+      opacity: 0;
+      transition: all 0.3s ease;
+      max-width: 340px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px dashed var(--border);
+    }
+  </style>
 </head>
-<body class="text-slate-100 h-screen max-h-screen overflow-hidden flex flex-col justify-between p-1.5 md:p-2.5 select-none">
+<body>
 
-    <!-- Bannière de notification de déblocage -->
-    <div id="unlock-toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-full max-w-md px-4"></div>
-
-    <!-- Modale d'explication pédagogique au déblocage -->
-    <div id="unlock-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-        <div class="bg-slate-900 border-2 border-emerald-500/70 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
-            <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
-                <span id="unlock-modal-icon" class="text-3xl">🚀</span>
-                <div>
-                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Nouvelle étape débloquée !</p>
-                    <h2 id="unlock-modal-title" class="text-lg font-extrabold text-white">Titre du déblocage</h2>
-                </div>
-            </div>
-            <div id="unlock-modal-body" class="text-sm text-slate-200 space-y-2.5 leading-relaxed"></div>
-            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-                <button onclick="closeUnlockModal()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm transition-all shadow-lg">
-                    Compris, continuer !
-                </button>
-            </div>
+  <!-- En-tête -->
+  <header>
+    <div class="header-inner">
+      <div class="brand" id="brand-home" title="Retourner à l'accueil du parcours">
+        <div class="brand-logo">∑</div>
+        <div>
+          <h1>Portail Maths</h1>
+          <span id="school-year-label">Parcours interactif & automatismes</span>
         </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="student-badge" title="Ton identifiant anonyme de suivi">
+          <span class="sync-dot" id="sync-dot"></span>
+          <span>Code : <strong id="display-code">—</strong></span>
+        </div>
+        <button class="btn" id="btn-profile-badges" title="Voir tous mes succès et grades déverrouillés">
+          🏅 Succès (<span id="header-badges-count">0</span>)
+        </button>
+        <button class="btn" id="btn-refresh" title="Actualiser mes scores depuis le serveur">
+          ↻ Actualiser
+        </button>
+        <button class="btn" id="btn-change-code">
+          Changer de code
+        </button>
+      </div>
     </div>
+  </header>
 
-    <!-- Modale Grade & Succès -->
-    <div id="badges-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
-        <div class="bg-slate-900 border-2 border-indigo-500/70 rounded-2xl max-w-xl w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div class="flex items-center gap-3">
-                    <span class="text-3xl">🏅</span>
-                    <div>
-                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-400">Profil Portail Maths</p>
-                        <h2 class="text-lg font-extrabold text-white">Grade & Succès déverrouillés</h2>
-                    </div>
-                </div>
-                <button onclick="closeBadgesModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">×</button>
-            </div>
-            <div class="bg-slate-950/90 border border-indigo-500/30 rounded-xl p-3 flex items-center justify-between">
-                <div>
-                    <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Grade actuel</span>
-                    <p id="modal-current-grade" class="text-base font-extrabold text-amber-400">🔰 Recrue Robot</p>
-                </div>
-                <span id="modal-badges-count" class="text-xs font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-lg font-bold">0 / 7 succès</span>
-            </div>
-            <div id="badges-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-            <p class="text-[11px] text-slate-400 text-center">
-                Tes succès et ton grade sont enregistrés automatiquement dans ton profil élève sur le Portail Maths.
-            </p>
+  <main class="container">
+    <!-- Bandeau Gamification : Rang / XP / Médailles / Thèmes -->
+    <section class="hud-grid">
+      <div class="hud-card">
+        <div class="rank-row">
+          <div class="rank-title" id="rank-title">📐 Apprenti Géomètre</div>
+          <div class="xp-pill" id="xp-total">0 XP</div>
         </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="xp-bar" style="width: 0%"></div>
+        </div>
+        <div class="rank-sub">
+          <span id="rank-next">Prochain grade à 150 XP</span>
+          <span id="completed-count">0 activité validée</span>
+        </div>
+      </div>
+
+      <div class="hud-card">
+        <div class="medals-summary">
+          <div class="medal-stat">
+            <span class="icon">🥇</span>
+            <span class="val" id="count-or">0</span>
+            <span class="lbl">Or</span>
+          </div>
+          <div class="medal-stat">
+            <span class="icon">🥈</span>
+            <span class="val" id="count-argent">0</span>
+            <span class="lbl">Argent</span>
+          </div>
+          <div class="medal-stat">
+            <span class="icon">🥉</span>
+            <span class="val" id="count-bronze">0</span>
+            <span class="lbl">Bronze</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-card themes-box">
+        <div class="themes-label">Thèmes visuels (débloqués par XP)</div>
+        <div class="theme-pills" id="theme-pills"></div>
+      </div>
+    </section>
+
+    <!-- Onglets de niveaux et filtres -->
+    <section class="toolbar" id="main-toolbar">
+      <div class="level-tabs" id="level-tabs"></div>
+
+      <div class="filters-group">
+        <select class="type-select" id="filter-type" aria-label="Filtrer par type">
+          <option value="tous">Tous les formats</option>
+          <option value="automatisme">⚡ Automatismes</option>
+          <option value="entrainement">🎯 Entraînements</option>
+          <option value="defi">🔥 Défis</option>
+          <option value="simulation">🔭 Simulations</option>
+        </select>
+        <input
+          type="search"
+          class="search-input"
+          id="filter-search"
+          placeholder="Rechercher une notion..."
+        />
+      </div>
+    </section>
+
+    <!-- Carte de parcours dynamique (ou détail de l'application sélectionnée) -->
+    <section id="path-container">
+      <div class="empty-state">Chargement du parcours...</div>
+    </section>
+  </main>
+
+  <!-- Modale Code Élève -->
+  <div class="modal-backdrop" id="code-modal">
+    <div class="modal-card">
+      <h2>Bienvenue sur ton portail Maths</h2>
+      <p>
+        Saisis ton <strong>code personnel</strong> remis en classe pour enregistrer ta progression et débloquer les étapes du parcours. Aucun nom n'est stocké en ligne.
+      </p>
+      <form id="code-form">
+        <input
+          type="text"
+          class="code-input"
+          id="input-student-code"
+          placeholder="Ex : 2D-104"
+          required
+          autocomplete="off"
+        />
+        <div style="display: flex; gap: 10px;">
+          <button type="submit" class="btn btn-primary" style="flex: 1; justify-content: center; padding: 11px;">
+            Accéder à mon parcours
+          </button>
+          <button type="button" class="btn" id="btn-demo-code" title="Tester avec le code d'essai">
+            Essai (TEST-TRIGO)
+          </button>
+        </div>
+      </form>
     </div>
+  </div>
 
-    <!-- Header Compact Tout-en-un -->
-    <header class="max-w-7xl mx-auto w-full shrink-0 mb-1.5">
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 px-3 py-1 rounded-xl backdrop-blur-md shadow-xl">
-            <div class="flex items-center gap-2">
-                <span class="text-xl">🤖</span>
-                <div>
-                    <h1 class="text-xs md:text-sm font-extrabold tracking-tight bg-gradient-to-r from-blue-400 via-indigo-400 to-emerald-400 bg-clip-text text-transparent leading-tight">
-                        MISSION : ÉQUATIONS DE DROITES
-                    </h1>
-                </div>
-            </div>
-            
-            <!-- Sélecteur des 5 modes pédagogiques -->
-            <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800/80 gap-1 overflow-x-auto max-w-full">
-                <button id="btn-mode-1" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 whitespace-nowrap bg-blue-600 text-white" onclick="switchMethod(1)">
-                    1. Δx = 1 (Pas)
-                </button>
-                <button id="btn-mode-2" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-500 cursor-not-allowed whitespace-nowrap" onclick="switchMethod(2)" disabled>
-                    2. Δy = a × Δx 🔒
-                </button>
-                <button id="btn-mode-3" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-500 cursor-not-allowed whitespace-nowrap" onclick="switchMethod(3)" disabled>
-                    3. y = ax + b (Guidé) 🔒
-                </button>
-                <button id="btn-mode-4" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-500 cursor-not-allowed whitespace-nowrap" onclick="switchMethod(4)" disabled>
-                    4. Lire y = ax + b 🔒
-                </button>
-                <button id="btn-mode-5" class="px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-500 cursor-not-allowed whitespace-nowrap" onclick="switchMethod(5)" disabled>
-                    5. Tracer y = ax + b 🔒
-                </button>
-            </div>
-        </div>
-    </header>
+  <!-- Modale Profil : Grades & Succès déverrouillés -->
+  <div class="modal-backdrop" id="badges-profile-modal">
+    <div class="modal-card" style="max-width: 540px; max-height: 85vh; overflow-y: auto;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <h2 style="margin: 0;">🏅 Mes Grades & Succès</h2>
+        <button class="btn" id="btn-close-badges-modal" style="padding: 4px 10px;">✕</button>
+      </div>
+      <p style="margin-bottom: 14px;">
+        Retrouve ici les grades et succès enregistrés dans ton profil élève au fil des applications du portail.
+      </p>
+      <div id="profile-grades-section" style="margin-bottom: 16px;"></div>
+      <div id="profile-badges-section"></div>
+    </div>
+  </div>
 
-    <!-- Zone Principale Sans Scroll -->
-    <main class="max-w-7xl mx-auto w-full flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
-        
-        <!-- Colonne Gauche : Graphique plein format -->
-        <div class="lg:col-span-7 flex flex-col min-h-0 h-full">
-            <div class="flex-1 min-h-0 flex items-center justify-center bg-slate-950 border-2 border-slate-800 rounded-2xl p-1.5 relative overflow-hidden shadow-inner">
-                <canvas id="gridCanvas" width="720" height="720" class="rounded-xl cursor-crosshair shadow-2xl"></canvas>
-                
-                <!-- Overlay de Tutoriel Explicatif Spatial -->
-                <div id="tutorial-overlay" class="absolute bottom-3 left-3 right-3 bg-slate-900/95 border border-blue-500/40 px-3 py-2 rounded-xl text-xs backdrop-blur-md shadow-2xl transition-all duration-300 pointer-events-auto">
-                    <div class="flex justify-between items-center gap-2">
-                        <p id="tut-text" class="text-slate-200 leading-snug">Configurez le pas vertical de sorte que la trajectoire en escaliers relie le point A au point B.</p>
-                        <button onclick="closeTutorial()" class="text-slate-400 hover:text-white font-extrabold px-1.5 text-sm shrink-0">×</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+  <!-- Modale Iframe pour les applications intégrées -->
+  <div class="iframe-modal" id="iframe-modal">
+    <div class="iframe-bar">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <button class="btn" id="btn-close-iframe">← Retour</button>
+        <strong id="iframe-title">Application</strong>
+      </div>
+      <div class="student-badge">
+        <span>Élève : <strong id="iframe-code">—</strong></span>
+      </div>
+    </div>
+    <iframe class="iframe-frame" id="iframe-frame" src="about:blank"></iframe>
+  </div>
 
-        <!-- Colonne Droite : Niveaux, Aides Visuelles, Progression, Afficheur d'Équation & Saisie -->
-        <div class="lg:col-span-5 flex flex-col justify-between gap-1.5 min-h-0 h-full overflow-y-auto pr-0.5">
-            
-            <!-- 0. Sélecteur de Niveaux, Aides Visuelles & Outils -->
-            <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 shadow-lg space-y-1.5 shrink-0">
-                <div class="grid grid-cols-3 gap-1.5">
-                    <button id="btn-lvl-1" class="px-2 py-1 rounded-lg text-xs font-bold border-2 border-emerald-500 bg-emerald-500/10 text-emerald-400 transition-all duration-200 text-center truncate" onclick="changeLevel(1)">
-                        Niv. 1 (Entiers)
-                    </button>
-                    <button id="btn-lvl-2" class="px-2 py-1 rounded-lg text-xs font-bold border border-slate-800 bg-slate-950 text-slate-500 cursor-not-allowed transition-all duration-200 text-center truncate" onclick="changeLevel(2)" disabled>
-                        Niv. 2 (Décimaux) 🔒
-                    </button>
-                    <button id="btn-lvl-3" class="px-2 py-1 rounded-lg text-xs font-bold border border-slate-800 bg-slate-950 text-slate-500 cursor-not-allowed transition-all duration-200 text-center truncate" onclick="changeLevel(3)" disabled>
-                        Niv. 3 (Fractions) 🔒
-                    </button>
-                </div>
+  <!-- Notification flottante -->
+  <div class="toast" id="toast"></div>
 
-                <div class="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-slate-800/80">
-                    <span id="scaffolding-badge" class="px-2 py-0.5 rounded-lg text-[11px] font-bold border border-blue-500/40 bg-blue-500/10 text-blue-300">
-                        💡 Aides visuelles : Actives (0/2)
-                    </span>
-                    <div class="flex items-center gap-1.5">
-                        <button onclick="openBadgesModal()" id="grade-badge-btn" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/10 border border-amber-500/40 text-amber-300 hover:bg-amber-500/20 transition-colors" title="Voir mon grade et mes succès">
-                            🔰 Recrue
-                        </button>
-                        <span id="student-badge" class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-slate-950 border border-slate-700 text-indigo-300" title="Code élève Portail Maths">
-                            👤 ANONYME
-                        </span>
-                        <label class="inline-flex items-center gap-1 cursor-pointer bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800 text-[11px] font-semibold text-rose-400 hover:border-rose-500/40 transition-colors">
-                            <input type="checkbox" id="testModeCheck" onchange="toggleTestMode()" class="rounded border-slate-800 text-rose-600 focus:ring-rose-500 bg-slate-950">
-                            Test 🛠️
-                        </label>
-                        <button id="soundToggleBtn" onclick="toggleMute()" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-[11px] font-bold transition-all" title="Couper/Activer le son">
-                            🔊
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 1. Progression Pédagogique & Score -->
-            <div class="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-xl p-2.5 shadow-lg space-y-1.5 shrink-0">
-                <div class="flex justify-between items-center border-b border-slate-800/80 pb-1">
-                    <span class="text-[11px] text-slate-400 tracking-wider uppercase font-bold">Progression Pédagogique</span>
-                    <span id="info-question" class="text-xs font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-md font-bold">Mission 1 / 5</span>
-                </div>
-                
-                <div class="grid grid-cols-3 gap-1.5">
-                    <div class="bg-slate-950/70 border border-slate-800/60 px-2 py-1 rounded-lg text-center">
-                        <span class="block text-[9px] text-slate-500 uppercase font-bold">Essai actuel</span>
-                        <span id="info-pts" class="text-xs md:text-sm font-bold text-amber-400 font-mono-arcade">10 pts</span>
-                    </div>
-                    <div class="bg-slate-950/70 border border-slate-800/60 px-2 py-1 rounded-lg text-center">
-                        <span class="block text-[9px] text-slate-500 uppercase font-bold">Taux étape</span>
-                        <span id="info-stage-rate" class="text-xs md:text-sm font-bold text-blue-400 font-mono-arcade">0%</span>
-                    </div>
-                    <div class="bg-slate-950/70 border border-slate-800/60 px-2 py-1 rounded-lg text-center">
-                        <span class="block text-[9px] text-slate-500 uppercase font-bold">Score Total</span>
-                        <span id="info-score" class="text-xs md:text-sm font-bold text-emerald-400 font-mono-arcade">0 pts</span>
-                    </div>
-                </div>
-
-                <!-- Barre de progression visuelle pour débloquer le prochain niveau/mode (seuil 80%) -->
-                <div class="space-y-1">
-                    <div class="flex justify-between text-[10px] text-slate-300">
-                        <span id="next-unlock-desc" class="truncate">🎯 Objectif : <b>80%</b> en Entiers → Décimaux</span>
-                        <span id="progress-percent" class="font-mono font-bold text-emerald-400 shrink-0 ml-1">0%</span>
-                    </div>
-                    <div class="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden border border-slate-800">
-                        <div id="progress-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full w-0 transition-all duration-300"></div>
-                    </div>
-                    <div class="flex justify-between text-[9px] text-slate-500 font-mono">
-                        <span id="badge-dec">Décimaux</span>
-                        <span id="badge-frac">Fractions/M2</span>
-                        <span id="badge-m3">Mode 3</span>
-                        <span id="badge-m4">Mode 4</span>
-                        <span id="badge-m5">Mode 5</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 2. AFFICHEUR GRAND FORMAT : ÉQUATION DE LA DROITE / FORMULE ACTIVE -->
-            <div class="bg-slate-950 border-2 border-indigo-500/50 rounded-xl p-2 shadow-xl text-center flex flex-col justify-center shrink-0 relative overflow-hidden">
-                <div class="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-indigo-500/10 to-emerald-500/5 pointer-events-none"></div>
-                <span id="main-equation-label" class="text-[10px] uppercase tracking-widest font-extrabold text-indigo-300 mb-0.5 relative z-10">
-                    📐 Relation mathématique active
-                </span>
-                <div id="main-equation-banner" class="font-mono-arcade text-xl md:text-2xl font-extrabold text-emerald-400 py-1 px-2 bg-slate-900/90 rounded-lg border border-slate-800 shadow-inner min-h-[2.4rem] flex items-center justify-center relative z-10">
-                    Δy = 0
-                </div>
-            </div>
-
-            <!-- 3. Console de Saisie Mathématique & Boutons d'Action -->
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 shadow-xl flex-1 flex flex-col justify-between shrink-0">
-                <div class="space-y-2">
-                    <h3 class="text-[11px] font-extrabold text-slate-300 tracking-wider uppercase border-b border-slate-800 pb-1 flex items-center justify-between">
-                        <span id="console-title">⚙️ PARAMÈTRES DE LA TRAJECTOIRE</span>
-                        <span class="h-2 w-2 rounded-full bg-blue-500 animate-ping"></span>
-                    </h3>
-
-                    <!-- METHODE 1 : PAS UNITAIRE -->
-                    <div id="method1-inputs" class="space-y-1.5">
-                        <div id="single-input-container" class="flex items-center justify-between gap-2 bg-slate-950/80 p-2 rounded-xl border border-slate-800">
-                            <label for="stepInput" class="text-xs font-semibold text-slate-300 leading-snug">
-                                Déplacement vertical Δ<i>y</i> pour Δ<i>x</i> = 1 :
-                            </label>
-                            <input type="number" id="stepInput" step="1" value="0" oninput="updateLiveFormula()" class="w-24 bg-slate-900 border-2 border-slate-700 focus:border-blue-500 focus:outline-none rounded-xl px-2 py-1 font-mono-arcade text-lg text-blue-400 text-center">
-                        </div>
-
-                        <div id="fraction-input-container" class="hidden bg-slate-950/80 p-2 rounded-xl border border-slate-800 flex items-center justify-between gap-2">
-                            <p class="text-xs font-semibold text-slate-300">Pente fractionnaire (Δ<i>y</i> / Δ<i>x</i>) :</p>
-                            <div class="fraction-input">
-                                <input type="number" id="numInput" placeholder="Δy" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-center font-mono text-sm text-emerald-400 focus:border-emerald-500 focus:outline-none">
-                                <div class="fraction-line"></div>
-                                <input type="number" id="denInput" placeholder="Δx" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-center font-mono text-sm text-emerald-400 focus:border-emerald-500 focus:outline-none">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- METHODE 2 : PROPORTIONNALITE -->
-                    <div id="method2-inputs" class="hidden space-y-1.5">
-                        <div class="bg-slate-950/80 p-2 rounded-xl border border-slate-800 space-y-1.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="m2XInput" class="text-xs font-semibold text-slate-300">Écart horizontal choisi (Δ<i>x</i>) :</label>
-                                <input type="number" id="m2XInput" min="1" value="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center font-mono text-sm text-blue-400">
-                            </div>
-
-                            <div id="m2-single-coef" class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
-                                <label for="m2AInput" class="text-xs font-semibold text-slate-300">Coefficient directeur (<i>a</i>) :</label>
-                                <input type="number" id="m2AInput" step="1" value="0" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center font-mono text-sm text-emerald-400">
-                            </div>
-
-                            <div id="m2-fraction-coef" class="hidden flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
-                                <span class="text-xs font-semibold text-slate-300">Coefficient fractionnaire (<i>a</i>) :</span>
-                                <div class="fraction-input">
-                                    <input type="number" id="m2NumInput" placeholder="Δy" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
-                                    <div class="fraction-line"></div>
-                                    <input type="number" id="m2DenInput" placeholder="Δx" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- METHODE 3 : EQUATION DE DROITE GUIDEE (b donné) -->
-                    <div id="method3-inputs" class="hidden space-y-1.5">
-                        <div class="bg-slate-950/80 p-2 rounded-xl border border-slate-800 space-y-1.5">
-                            <div class="flex justify-between items-center text-xs text-slate-300 pb-1 border-b border-slate-800">
-                                <span>Ordonnée à l'origine connue (<i>b</i>) :</span>
-                                <span id="m3-b-display" class="font-mono text-sm text-amber-400 font-bold">0</span>
-                            </div>
-
-                            <div id="m3-single-coef" class="flex items-center justify-between gap-2">
-                                <label for="m3AInput" class="text-xs font-semibold text-slate-300">Pente / Coefficient directeur (<i>a</i>) :</label>
-                                <input type="number" id="m3AInput" step="1" value="0" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center font-mono text-sm text-emerald-400">
-                            </div>
-
-                            <div id="m3-fraction-coef" class="hidden flex items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-slate-300">Pente fractionnaire (<i>a</i> = Δ<i>y</i>/Δ<i>x</i>) :</span>
-                                <div class="fraction-input">
-                                    <input type="number" id="m3NumInput" placeholder="Δy" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
-                                    <div class="fraction-line"></div>
-                                    <input type="number" id="m3DenInput" placeholder="Δx" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- METHODE 4 : LIRE L'EQUATION SUR LE GRAPHIQUE (Trouver a ET b) -->
-                    <div id="method4-inputs" class="hidden space-y-1.5">
-                        <div class="bg-slate-950/80 p-2 rounded-xl border border-slate-800 space-y-1.5">
-                            <div id="m4-single-coef" class="flex items-center justify-between gap-2">
-                                <label for="m4AInput" class="text-xs font-semibold text-slate-300">1. Coefficient directeur (<i>a</i>) :</label>
-                                <input type="number" id="m4AInput" step="1" value="0" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1 text-center font-mono text-sm text-emerald-400">
-                            </div>
-
-                            <div id="m4-fraction-coef" class="hidden flex items-center justify-between gap-2">
-                                <span class="text-xs font-semibold text-slate-300">1. Pente fractionnaire (<i>a</i>) :</span>
-                                <div class="fraction-input">
-                                    <input type="number" id="m4NumInput" placeholder="Δy" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
-                                    <div class="fraction-line"></div>
-                                    <input type="number" id="m4DenInput" placeholder="Δx" step="1" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center font-mono text-sm text-emerald-400">
-                                </div>
-                            </div>
-
-                            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800">
-                                <label for="m4BInput" class="text-xs font-semibold text-slate-300">2. Ordonnée à l'origine (<i>b</i>) :</label>
-                                <input type="number" id="m4BInput" step="1" value="0" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-lg px-2 py-1 text-center font-mono text-sm text-amber-400">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- METHODE 5 : TRACER LA DROITE A PARTIR DE L'EQUATION -->
-                    <div id="method5-inputs" class="hidden space-y-1.5">
-                        <div class="bg-slate-950/80 p-2 rounded-xl border border-slate-800 space-y-1.5 text-xs">
-                            <p class="text-slate-300 leading-tight text-[11px]">
-                                1️⃣ Cliquez sur l'axe vertical (<i>x</i> = 0) pour placer <b>P₁(0 ; <i>b</i>)</b>.<br>
-                                2️⃣ Cliquez sur la grille pour placer un second point <b>P₂(<i>x</i> ; <i>y</i>)</b>.
-                            </p>
-                            <div class="grid grid-cols-2 gap-1.5 font-mono">
-                                <div class="bg-slate-900 p-1.5 rounded-lg border border-slate-800">
-                                    <span class="block text-[9px] text-amber-400 uppercase">Point 1 (Axe y)</span>
-                                    <span id="m5-p1-status" class="text-slate-400 text-[11px]">À placer</span>
-                                </div>
-                                <div class="bg-slate-900 p-1.5 rounded-lg border border-slate-800">
-                                    <span class="block text-[9px] text-emerald-400 uppercase">Point 2 (Droite)</span>
-                                    <span id="m5-p2-status" class="text-slate-400 text-[11px]">À placer</span>
-                                </div>
-                            </div>
-                            <button type="button" onclick="resetMode5Points()" class="w-full py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-bold transition-colors">
-                                🗑️ Réinitialiser les points placés
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Zone de Message & Boutons d'Action -->
-                <div class="space-y-1.5 pt-2">
-                    <div id="message" class="text-center text-xs font-bold min-h-[1.75rem] px-2 py-1 flex items-center justify-center rounded-lg transition-all"></div>
-
-                    <div class="flex flex-col gap-1.5">
-                        <button id="launchBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-xl transition-all shadow-lg active-glow text-sm">
-                            🚀 Lancer et vérifier la trajectoire
-                        </button>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button id="retryBtn" class="col-span-2 bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 rounded-xl transition-all hidden text-sm">
-                                🔄 Réessayer (Repositionner le Robot)
-                            </button>
-                            <button id="nextBtn" class="col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl transition-all hidden text-sm">
-                                ➡️ Mission Suivante
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </main>
-
-<script>
-    // =========================================================================
-    // INTÉGRATION PORTAIL MATHS (code élève, ?tab=, ?mode=seconde, Supabase)
-    // =========================================================================
-    const urlParams = new URLSearchParams(window.location.search);
-    const STUDENT_CODE = (
-        urlParams.get('code') ||
-        localStorage.getItem('portail_maths_student_code') ||
-        'ANONYME'
-    ).trim().toUpperCase();
-    const MODE_SECONDE = urlParams.get('mode') === 'seconde';
-    const TAB_PARAM = urlParams.get('tab');
-    const STORAGE_KEY = `mission_robot_droites_save_v2_${STUDENT_CODE}`;
-
-    const sessionStartTime = Date.now();
-    let seriesStartTime = Date.now();
-    let currentStreak = 0;
-    let bestStreak = 0;
-
-    document.getElementById('student-badge').innerText = `👤 ${STUDENT_CODE}`;
-
-    // Définition des succès (badges)
-    const BADGES_CATALOG = [
-        { id: 'PREMIER_VOL', icon: '🎯', name: 'Premier Vol', desc: 'Réussir sa toute première mission.' },
-        { id: 'CAP_DECIMAUX', icon: '🔢', name: 'Cap Décimaux', desc: 'Atteindre 80% en Entiers pour débloquer les Décimaux.' },
-        { id: 'MAITRE_FRACTIONS', icon: '➗', name: 'Maître Fractions', desc: 'Atteindre 80% en Décimaux pour débloquer les Fractions.' },
-        { id: 'SANS_FAUTE', icon: '⚡', name: 'Sans-Faute', desc: 'Terminer une étape de 5 missions avec 100% de réussite.' },
-        { id: 'AUTONOME', icon: '🦅', name: 'Pilote Autonome', desc: 'Réussir une mission sans aucune aide visuelle.' },
-        { id: 'SERIE_5', icon: '🔥', name: 'Série Infernale', desc: 'Enchaîner 5 missions réussies d\'affilée.' },
-        { id: 'GRAND_CHELEM', icon: '🌟', name: 'Grand Chelem', desc: 'Débloquer les 5 types de missions.' }
-    ];
-
-    let unlockedBadges = [];
-    let seenModals = {};
-    let stageProgressMap = {}; // Clé "mX_lY" -> { currentQuestion, seriesScore, seriesCorrectCount, bestRate, totalWins }
-
-    function getStageKey(method = currentMethod, level = currentLevel) {
-        return `m${method}_l${level}`;
-    }
-
-    function getStageState(method = currentMethod, level = currentLevel) {
-        const k = getStageKey(method, level);
-        if (!stageProgressMap[k]) {
-            stageProgressMap[k] = {
-                currentQuestion: 1,
-                seriesScore: 0,
-                seriesCorrectCount: 0,
-                bestRate: 0,
-                totalWins: 0
-            };
+  <script>
+    // Catalogue de secours si ouvert en local (file://) sans serveur HTTP
+    const FALLBACK_CATALOGUE = {
+      meta: { schemaVersion: "1.0", anneeScolaire: "2026-2027" },
+      reglesParDefaut: {
+        seuils: { bronze: 50, argent: 75, or: 90 },
+        xpBase: 100,
+        dureeBadgeNouveauJours: 14
+      },
+      niveaux: [
+        { id: "2nde", label: "Seconde", ordre: 1, couleur: "#2563eb", actif: true },
+        { id: "1ere-generale", label: "Première Générale", ordre: 2, couleur: "#0284c7", actif: true },
+        { id: "1ere-spe", label: "Première Spé Maths", ordre: 3, couleur: "#7c3aed", actif: true },
+        { id: "1ere-techno", label: "Première Technologique", ordre: 4, couleur: "#0d9488", actif: true }
+      ],
+      chapitres: [
+        { id: "2nde-nombres", niveau: "2nde", titre: "Nombres et intervalles", ordre: 1, couleur: "#2563eb", icone: "ruler" },
+        { id: "2nde-algebre", niveau: "2nde", titre: "Équations et calcul littéral", ordre: 2, couleur: "#0d9488", icone: "scale" },
+        { id: "1ere-trigo", niveau: "1ere-spe", titre: "Trigonométrie", ordre: 1, couleur: "#db2777", icone: "compass" }
+      ],
+      groupes: {
+        "trigo-master": {
+          titre: "Trigo Master — Cercle trigonométrique",
+          description: "Maîtrise progressivement le cercle trigonométrique : placement des radians, valeurs remarquables, angles associés et défis chronométrés.",
+          icone: "🧭"
         }
-        return stageProgressMap[k];
-    }
-
-    function getStageRate(method, level) {
-        const st = getStageState(method, level);
-        const liveRate = Math.round((st.seriesScore / (totalQuestions * 10)) * 100);
-        return Math.max(st.bestRate, liveRate);
-    }
-
-    function getBestMethodRate(method) {
-        return Math.max(
-            getStageRate(method, 1),
-            getStageRate(method, 2),
-            getStageRate(method, 3)
-        );
-    }
-
-    function computeCurrentGrade() {
-        if (method5Unlocked && getBestMethodRate(5) >= 80) return { short: '🏆 Maître', full: '🏆 Maître des Droites' };
-        if (method5Unlocked) return { short: '🛰️ Architecte', full: '🛰️ Architecte de Droites' };
-        if (method4Unlocked) return { short: '🔭 Analyste', full: '🔭 Analyste Graphique' };
-        if (method3Unlocked) return { short: '📐 Navigateur', full: '📐 Navigateur Affine' };
-        if (method2Unlocked || level2Unlocked) return { short: '🧭 Pilote', full: '🧭 Pilote de Pente' };
-        return { short: '🔰 Recrue', full: '🔰 Recrue Robot' };
-    }
-
-    function updateGradeUI() {
-        const g = computeCurrentGrade();
-        const btn = document.getElementById('grade-badge-btn');
-        if (btn) btn.innerText = `${g.short} (${unlockedBadges.length})`;
-    }
-
-    function unlockBadge(badgeId) {
-        if (unlockedBadges.includes(badgeId)) return;
-        const b = BADGES_CATALOG.find(item => item.id === badgeId);
-        if (!b) return;
-        unlockedBadges.push(badgeId);
-        updateGradeUI();
-        showUnlockToast(`Succès débloqué : ${b.icon} ${b.name}`, b.desc);
-    }
-
-    function openBadgesModal() {
-        const g = computeCurrentGrade();
-        document.getElementById('modal-current-grade').innerText = g.full;
-        document.getElementById('modal-badges-count').innerText = `${unlockedBadges.length} / ${BADGES_CATALOG.length} succès`;
-        const list = document.getElementById('badges-list');
-        list.innerHTML = BADGES_CATALOG.map(b => {
-            const ok = unlockedBadges.includes(b.id);
-            return `
-                <div class="p-2.5 rounded-xl border ${ok ? 'bg-indigo-950/60 border-indigo-500/50' : 'bg-slate-950/60 border-slate-800 opacity-55'} flex items-start gap-2.5">
-                    <span class="text-xl">${ok ? b.icon : '🔒'}</span>
-                    <div>
-                        <p class="text-xs font-bold ${ok ? 'text-white' : 'text-slate-400'}">${b.name}</p>
-                        <p class="text-[11px] text-slate-400 leading-snug">${b.desc}</p>
-                    </div>
-                </div>
-            `;
-        }).join('');
-        const modal = document.getElementById('badges-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-    }
-
-    function closeBadgesModal() {
-        const modal = document.getElementById('badges-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-    }
-
-    // File d'attente de fenêtres explicatives pédagogiques
-    const modalQueue = [];
-    const UNLOCK_EXPLANATIONS = {
-        'lvl2': {
-            icon: '🔢',
-            title: 'Nombres Décimaux débloqués !',
-            body: `
-                <p>Bravo ! Tu maîtrises les déplacements verticaux avec des <b>nombres entiers</b> (≥ 80% de réussite).</p>
-                <p><b>Lien avec la suite :</b> Sur un graphique, la pente n'est pas toujours entière ! Par exemple, si le robot monte de 1 unité en avançant de 2 cases, son pas vertical pour Δx = 1 vaut <b>0,5</b>.</p>
-                <p class="text-emerald-300 font-semibold">Tu peux maintenant t'entraîner sur le Niveau 2 (Décimaux) pour atteindre 80% et débloquer les Fractions.</p>
-            `
+      },
+      apps: [
+        {
+          id: "2nde-intervalles",
+          titre: "Intervalles de R",
+          description: "Représenter un intervalle sur la droite graduée et traduire en inégalités.",
+          chapitre: "2nde-nombres",
+          niveaux: ["2nde", "1ere-techno", "1ere-generale"],
+          type: "automatisme",
+          motsCles: ["intervalles", "inégalités", "droite graduée"],
+          url: "./apps/intervalles/",
+          modeOuverture: "iframe",
+          suiviActif: true,
+          difficulte: 1,
+          dureeEstimeeMin: 5,
+          prerequis: [],
+          xp: 100,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-13"
         },
-        'lvl3': {
-            icon: '➗',
-            title: 'Fractions débloquées !',
-            body: `
-                <p>Excellent ! Tu gères les pentes décimales avec précision.</p>
-                <p><b>Lien avec la suite :</b> Certaines pentes comme <b>1/3</b> ou <b>2/7</b> ne s'écrivent pas exactement sous forme décimale. Utiliser la fraction <b>Δy / Δx</b> permet de rester 100% exact !</p>
-            `
+        {
+          id: "trigo-1-angles",
+          groupe: "trigo-master",
+          titre: "1. Angles & Radians",
+          description: "Placer les angles remarquables en radians sur le cercle trigonométrique.",
+          chapitre: "1ere-trigo",
+          niveaux: ["2nde", "1ere-spe"],
+          type: "automatisme",
+          motsCles: ["radians", "cercle", "angles"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game1",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 1,
+          difficulte: 1,
+          dureeEstimeeMin: 5,
+          prerequis: [],
+          xp: 100,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
         },
-        'm2': {
-            icon: '📐',
-            title: 'Type 2 débloqué : Δy = a × Δx',
-            body: `
-                <p>Félicitations ! Tu as débloqué les <b>3 types de nombres</b> (Entiers, Décimaux et Fractions) en Mode 1.</p>
-                <p><b>Lien avec la suite :</b> Dans le Mode 1, tu calculais la montée pour 1 seul pas (Δx = 1). En réalité, le déplacement vertical est <b>proportionnel</b> au déplacement horizontal : <b>Δy = a × Δx</b>.</p>
-                <p class="text-emerald-300 font-semibold">Tu peux désormais choisir directement un grand pas Δx pour relier A à B plus vite !</p>
-            `
+        {
+          id: "trigo-2-valeurs",
+          groupe: "trigo-master",
+          titre: "2. Valeurs & Équations trigo",
+          description: "Connaître cosinus et sinus remarquables et résoudre des équations sur le cercle.",
+          chapitre: "1ere-trigo",
+          niveaux: ["1ere-spe"],
+          type: "entrainement",
+          motsCles: ["cosinus", "sinus", "équations"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game2",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 2,
+          difficulte: 2,
+          dureeEstimeeMin: 8,
+          prerequis: [
+            { appId: "trigo-1-angles", scoreMin: 75 }
+          ],
+          xp: 120,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
         },
-        'm3': {
-            icon: '📈',
-            title: 'Type 3 débloqué : y = ax + b (Guidé)',
-            body: `
-                <p>Superbe progression ! Tu sais relier Δy et Δx grâce au coefficient directeur <b>a</b>.</p>
-                <p><b>Lien avec la suite :</b> Lorsque le robot démarre sur l'axe vertical (en x = 0), son altitude de départ s'appelle l'<b>ordonnée à l'origine b</b>. La position du robot suit alors directement l'équation réduite <b>y = ax + b</b> !</p>
-            `
+        {
+          id: "trigo-3-associes",
+          groupe: "trigo-master",
+          titre: "3. Angles associés",
+          description: "Maîtriser les formules de symétrie (π - x, π + x, π/2 - x...).",
+          chapitre: "1ere-trigo",
+          niveaux: ["1ere-spe"],
+          type: "entrainement",
+          motsCles: ["angles associés", "symétrie", "formules"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game3",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 3,
+          difficulte: 2,
+          dureeEstimeeMin: 8,
+          prerequis: [
+            { appId: "trigo-2-valeurs", scoreMin: 75 }
+          ],
+          xp: 120,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
         },
-        'm4': {
-            icon: '🔎',
-            title: 'Type 4 débloqué : Lire y = ax + b',
-            body: `
-                <p>Bien joué ! Tu maîtrises le calcul de la pente <b>a</b> quand <b>b</b> est donné.</p>
-                <p><b>Lien avec la suite :</b> Maintenant, la droite est déjà tracée sur le graphique. À toi de lire <b>b</b> à l'intersection avec l'axe vertical (x = 0), puis de déterminer la pente <b>a = Δy / Δx</b> pour retrouver toute l'équation.</p>
-            `
-        },
-        'm5': {
-            icon: '🎯',
-            title: 'Type 5 Ultime débloqué : Tracer y = ax + b',
-            body: `
-                <p>Impressionnant ! Tu sais lire l'équation complète d'une droite sur un graphique.</p>
-                <p><b>Lien avec la suite :</b> Faisons maintenant le chemin inverse ! On te donne l'équation <b>y = ax + b</b> : place d'abord <b>P₁(0 ; b)</b> sur l'axe vertical, puis utilise la pente <b>a</b> pour placer un second point <b>P₂</b> et tracer la droite.</p>
-            `
+        {
+          id: "trigo-4-defi",
+          groupe: "trigo-master",
+          titre: "4. Sprint & Survie Trigo",
+          description: "Relever le défi chronométré de 90 secondes ou le mode survie sans erreur.",
+          chapitre: "1ere-trigo",
+          niveaux: ["1ere-spe"],
+          type: "defi",
+          motsCles: ["sprint", "défi", "rapidité"],
+          url: "https://lhmonettrigomaster.netlify.app/?tab=game4",
+          modeOuverture: "nouvel_onglet",
+          suiviActif: true,
+          ordre: 4,
+          difficulte: 3,
+          dureeEstimeeMin: 5,
+          prerequis: [
+            { appId: "trigo-2-valeurs", scoreMin: 75 }
+          ],
+          xp: 150,
+          seuilsPerso: null,
+          statut: "actif",
+          datePublication: "2026-12-15"
         }
+      ]
     };
 
-    function enqueueExplanationModal(key) {
-        if (seenModals[key] || !UNLOCK_EXPLANATIONS[key]) return;
-        seenModals[key] = true;
-        modalQueue.push(UNLOCK_EXPLANATIONS[key]);
-        if (document.getElementById('unlock-modal').classList.contains('hidden')) {
-            showNextExplanationModal();
+    // Métadonnées par défaut pour les regroupements automatiques connus
+    const BUILTIN_GROUPS = {
+      "trigo": {
+        titre: "Trigo Master — Cercle trigonométrique",
+        description: "Maîtrise progressivement le cercle trigonométrique : placement des radians, valeurs remarquables, angles associés et défis chronométrés.",
+        icone: "🧭"
+      },
+      "trigo-master": {
+        titre: "Trigo Master — Cercle trigonométrique",
+        description: "Maîtrise progressivement le cercle trigonométrique : placement des radians, valeurs remarquables, angles associés et défis chronométrés.",
+        icone: "🧭"
+      }
+    };
+
+    const THEMES = [
+      { id: "clair", label: "☀️ Clair", minXp: 0 },
+      { id: "nuit", label: "🌙 Nuit", minXp: 100 },
+      { id: "aurore", label: "🌿 Aurore", minXp: 250 },
+      { id: "cyber", label: "⚡ Cyber", minXp: 500 }
+    ];
+
+    const RANKS = [
+      { minXp: 0, title: "📐 Apprenti Géomètre" },
+      { minXp: 150, title: "🧭 Explorateur d'Équations" },
+      { minXp: 350, title: "📈 Stratège des Fonctions" },
+      { minXp: 650, title: "🎯 Maître du Cercle" },
+      { minXp: 1000, title: "🏆 Grand Architecte des Maths" }
+    ];
+
+    const ICONS = {
+      ruler: "📏",
+      scale: "⚖️",
+      compass: "🧭",
+      function: "📈",
+      stats: "📊",
+      default: "📘"
+    };
+
+    const TYPE_LABELS = {
+      automatisme: "⚡ Automatisme",
+      entrainement: "🎯 Entraînement",
+      defi: "🔥 Défi",
+      simulation: "🔭 Simulation"
+    };
+
+    const STORAGE_CODE_KEY = "portail_maths_student_code";
+    const STORAGE_THEME_KEY = "portail_maths_theme";
+    const isPreviewMode = new URLSearchParams(window.location.search).get("preview") === "1";
+
+    let state = {
+      catalogue: null,
+      studentCode: "",
+      selectedLevel: "2nde",
+      selectedAppGroupId: null, // null = vue globale par chapitres, sinon ID du groupe d'application ouvert
+      filterType: "tous",
+      searchQuery: "",
+      bestScores: {},   // { appId: { bestScore, attempts, lastScore, lastDetails } }
+      totalXp: 0,
+      theme: localStorage.getItem(STORAGE_THEME_KEY) || "clair"
+    };
+
+    // --- Initialisation ---
+    async function init() {
+      applyTheme(state.theme, true);
+      await loadCatalogue();
+      resolveStudentCode();
+      bindEvents();
+
+      if (state.studentCode) {
+        await syncScoresFromSupabase();
+      }
+      renderAll();
+    }
+
+    async function loadCatalogue() {
+      try {
+        const res = await fetch("./catalogue.json?t=" + Date.now());
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        state.catalogue = await res.json();
+      } catch (e) {
+        console.warn("[Portail] Utilisation du catalogue intégré :", e.message);
+        state.catalogue = FALLBACK_CATALOGUE;
+      }
+
+      if (state.catalogue?.meta?.anneeScolaire) {
+        document.getElementById("school-year-label").textContent =
+          `Année ${state.catalogue.meta.anneeScolaire} • Parcours interactif`;
+      }
+    }
+
+    function resolveStudentCode() {
+      const urlCode = new URLSearchParams(window.location.search).get("code");
+      const savedCode = localStorage.getItem(STORAGE_CODE_KEY);
+
+      if (urlCode && urlCode.trim()) {
+        setStudentCode(urlCode.trim().toUpperCase(), false);
+      } else if (savedCode && savedCode.trim()) {
+        setStudentCode(savedCode.trim().toUpperCase(), false);
+      } else {
+        document.getElementById("code-modal").classList.add("open");
+      }
+    }
+
+    function setStudentCode(code, triggerSync = true) {
+      state.studentCode = code;
+      localStorage.setItem(STORAGE_CODE_KEY, code);
+      document.getElementById("display-code").textContent = code;
+      document.getElementById("iframe-code").textContent = code;
+
+      // Sélection automatique du niveau selon le préfixe du code élève
+      const niveauxActifs = (state.catalogue?.niveaux || []).filter(n => n.actif);
+      const upper = code.toUpperCase();
+      let detected = null;
+      if (upper.startsWith("2D") || upper.startsWith("2NDE")) detected = "2nde";
+      else if (upper.startsWith("1SP") || upper.includes("TRIGO")) detected = "1ere-spe";
+      else if (upper.startsWith("1G")) detected = "1ere-generale";
+      else if (upper.startsWith("1T") || upper.startsWith("1ST")) detected = "1ere-techno";
+
+      if (detected && niveauxActifs.some(n => n.id === detected)) {
+        state.selectedLevel = detected;
+      } else if (niveauxActifs.length > 0 && !niveauxActifs.some(n => n.id === state.selectedLevel)) {
+        state.selectedLevel = niveauxActifs[0].id;
+      }
+
+      if (triggerSync) {
+        syncScoresFromSupabase().then(() => renderAll());
+      }
+    }
+
+    // --- Synchronisation Supabase ---
+    async function syncScoresFromSupabase() {
+      const dot = document.getElementById("sync-dot");
+      const cfg = window.PORTAIL_CONFIG;
+
+      if (!state.studentCode || !cfg || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY ||
+          cfg.SUPABASE_URL.includes("VOTRE_PROJET")) {
+        dot.className = "sync-dot err";
+        dot.title = "Configuration Supabase non renseignée dans shared/config.js";
+        return;
+      }
+
+      try {
+        const url = `${cfg.SUPABASE_URL}/rest/v1/resultats?student_code=eq.${encodeURIComponent(state.studentCode)}&select=app_id,score,duration_sec,details,created_at&order=created_at.desc`;
+        const headers = { "apikey": cfg.SUPABASE_ANON_KEY };
+        if (cfg.SUPABASE_ANON_KEY.startsWith("eyJ")) {
+          headers["Authorization"] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
         }
-    }
 
-    function showNextExplanationModal() {
-        if (modalQueue.length === 0) return;
-        const item = modalQueue.shift();
-        document.getElementById('unlock-modal-icon').innerText = item.icon;
-        document.getElementById('unlock-modal-title').innerText = item.title;
-        document.getElementById('unlock-modal-body').innerHTML = item.body;
-        const modal = document.getElementById('unlock-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-    }
+        const res = await fetch(url, { headers });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const rows = await res.json();
 
-    function closeUnlockModal() {
-        const modal = document.getElementById('unlock-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        if (modalQueue.length > 0) {
-            setTimeout(showNextExplanationModal, 200);
-        }
-    }
-
-    function getAppId() {
-        return `equations-droites-m${currentMethod}`;
-    }
-
-    function saveProgressLocal() {
-        try {
-            const payload = {
-                score,
-                level2Unlocked,
-                level3Unlocked,
-                method2Unlocked,
-                method3Unlocked,
-                method4Unlocked,
-                method5Unlocked,
-                stageProgressMap,
-                unlockedBadges,
-                seenModals,
-                bestStreak
+        const map = {};
+        for (const r of rows) {
+          const id = r.app_id;
+          const sc = Number(r.score) || 0;
+          if (!map[id]) {
+            map[id] = {
+              bestScore: sc,
+              lastScore: sc,
+              attempts: 1,
+              lastDetails: r.details || {}
             };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        } catch (e) {
-            console.warn('Sauvegarde locale impossible :', e);
+          } else {
+            map[id].attempts += 1;
+            if (sc > map[id].bestScore) map[id].bestScore = sc;
+          }
         }
+
+        state.bestScores = map;
+        dot.className = "sync-dot ok";
+        dot.title = "Connecté et synchronisé avec Supabase";
+      } catch (err) {
+        console.error("[Portail] Erreur lecture Supabase :", err);
+        dot.className = "sync-dot err";
+        dot.title = "Impossible de joindre Supabase";
+      }
     }
 
-    function loadProgressLocal() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return;
-            const p = JSON.parse(raw);
-            if (typeof p.score === 'number') score = p.score;
-            if (p.level2Unlocked) level2Unlocked = true;
-            if (p.level3Unlocked) level3Unlocked = true;
-            if (p.method2Unlocked) method2Unlocked = true;
-            if (p.method3Unlocked) method3Unlocked = true;
-            if (p.method4Unlocked) method4Unlocked = true;
-            if (p.method5Unlocked) method5Unlocked = true;
-            if (p.stageProgressMap && typeof p.stageProgressMap === 'object') {
-                stageProgressMap = p.stageProgressMap;
-            }
-            if (Array.isArray(p.unlockedBadges)) unlockedBadges = p.unlockedBadges;
-            if (p.seenModals && typeof p.seenModals === 'object') seenModals = p.seenModals;
-            if (typeof p.bestStreak === 'number') bestStreak = p.bestStreak;
-            infoScore.innerText = `${score} pts`;
-            updateGradeUI();
-        } catch (e) {
-            console.warn('Lecture sauvegarde locale impossible :', e);
-        }
-    }
+    // --- Normalisation & Regroupement par application ---
+    function getNormalizedSteps() {
+      const rawApps = state.catalogue?.apps || [];
+      const steps = [];
 
-    async function sendResultToPortal(scorePct, isSeriesEnd = false) {
-        const appId = getAppId();
-        const st = getStageState();
-        const durationSec = Math.max(1, Math.round((Date.now() - (isSeriesEnd ? seriesStartTime : sessionStartTime)) / 1000));
-        const paliersDebloques = [];
-        if (level2Unlocked) paliersDebloques.push('Décimaux');
-        if (level3Unlocked) paliersDebloques.push('Fractions');
-        if (method2Unlocked) paliersDebloques.push('M2');
-        if (method3Unlocked) paliersDebloques.push('M3');
-        if (method4Unlocked) paliersDebloques.push('M4');
-        if (method5Unlocked) paliersDebloques.push('M5');
-
-        const gradeObj = computeCurrentGrade();
-        const badgeNames = unlockedBadges.map(id => {
-            const b = BADGES_CATALOG.find(item => item.id === id);
-            return b ? `${b.icon} ${b.name}` : id;
-        });
-
-        const details = {
-            bonnes_brutes: `${st.seriesCorrectCount}/${totalQuestions}`,
-            aides_utilisees: areVisualAidsActive() ? 1 : 0,
-            paliers_debloques: paliersDebloques,
-            paliers_travailles: [`M${currentMethod}-N${currentLevel}`],
-            record_serie: bestStreak,
-            succes_count: unlockedBadges.length,
-            grade: gradeObj.full,
-            badges: badgeNames,
-            mode_seconde: MODE_SECONDE
-        };
-
-        // 1. Envoi postMessage au portail parent (iframe)
-        if (window.parent && window.parent !== window) {
-            window.parent.postMessage({
-                type: 'MATH_RESULT',
-                app_id: appId,
-                score: Math.round(Math.max(0, Math.min(100, scorePct))),
-                duration_sec: durationSec,
-                details
-            }, '*');
-        }
-
-        // 2. Envoi direct Supabase (via tracker.js si présent, sinon fetch REST conforme)
-        if (window.PortailTracker && typeof window.PortailTracker.sendResult === 'function') {
-            try {
-                await window.PortailTracker.sendResult(appId, Math.round(scorePct), durationSec, details);
-                return;
-            } catch (e) {
-                console.warn('Erreur PortailTracker.sendResult :', e);
-            }
-        }
-
-        const cfg = window.PORTAIL_CONFIG;
-        if (!cfg || !cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || STUDENT_CODE === 'ANONYME') return;
-
-        const headers = {
-            'Content-Type': 'application/json',
-            'apikey': cfg.SUPABASE_ANON_KEY,
-            'Prefer': 'return=minimal'
-        };
-        if (cfg.SUPABASE_ANON_KEY.startsWith('eyJ')) {
-            headers['Authorization'] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
-        }
-
-        try {
-            await fetch(`${cfg.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/resultats`, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({
-                    student_code: STUDENT_CODE,
-                    app_id: appId,
-                    score: Math.round(Math.max(0, Math.min(100, scorePct))),
-                    duration_sec: durationSec,
-                    details
-                })
+      for (const item of rawApps) {
+        // Supporte aussi un format imbriqué { id, titre, etapes: [...] } dans catalogue.json
+        if (Array.isArray(item.etapes) && item.etapes.length > 0) {
+          item.etapes.forEach((step, idx) => {
+            steps.push({
+              ...item,
+              ...step,
+              groupe: item.id,
+              groupeTitre: item.titre,
+              groupeDescription: item.description,
+              ordre: step.ordre ?? (idx + 1)
             });
-        } catch (e) {
-            console.warn('Échec envoi Supabase :', e);
+          });
+        } else {
+          steps.push(item);
         }
+      }
+      return steps;
     }
 
-    // =========================================================================
-    // AUDIO & NOTIFICATIONS
-    // =========================================================================
-    let isMuted = false;
-    let audioCtx = null;
+    function detectGroupKey(app) {
+      if (app.groupe) return app.groupe;
+      // Regroupement automatique si ID de type "trigo-1-angles", "trigo-2-valeurs", etc.
+      const match = String(app.id || "").match(/^([a-z0-9]+)-(\d+)-/i);
+      if (match) return match[1].toLowerCase();
+      return app.id;
+    }
 
-    function getAudioContext() {
-        if (!audioCtx) {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function buildAppGroups(steps) {
+      const groupsMap = new Map();
+      const catGroups = state.catalogue?.groupes || {};
+
+      for (const step of steps) {
+        const key = detectGroupKey(step);
+        if (!groupsMap.has(key)) {
+          const meta = catGroups[key] || BUILTIN_GROUPS[key] || {};
+          groupsMap.set(key, {
+            groupId: key,
+            titre: step.groupeTitre || meta.titre || step.titre,
+            description: step.groupeDescription || meta.description || step.description || "",
+            icone: meta.icone || null,
+            chapitre: step.chapitre,
+            steps: []
+          });
         }
-        if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
+        groupsMap.get(key).steps.push(step);
+      }
+
+      for (const grp of groupsMap.values()) {
+        grp.steps.sort((a, b) => (a.ordre || 99) - (b.ordre || 99));
+      }
+
+      return Array.from(groupsMap.values());
+    }
+
+    // --- Calculs Médailles & XP ---
+    function getMedalForApp(app, score) {
+      if (score === null || score === undefined) return null;
+      const def = state.catalogue?.reglesParDefaut?.seuils || { bronze: 50, argent: 75, or: 90 };
+      const s = app.seuilsPerso || def;
+      if (score >= s.or) return "or";
+      if (score >= s.argent) return "argent";
+      if (score >= s.bronze) return "bronze";
+      return null;
+    }
+
+    function computeProgressionStats() {
+      const steps = getNormalizedSteps();
+      let totalXp = 0;
+      let or = 0, argent = 0, bronze = 0, validated = 0;
+
+      for (const app of steps) {
+        if (app.suiviActif === false) continue;
+        const record = state.bestScores[app.id];
+        if (!record) continue;
+
+        const medal = getMedalForApp(app, record.bestScore);
+        const baseXp = Number(app.xp ?? state.catalogue?.reglesParDefaut?.xpBase ?? 100);
+
+        if (medal === "or") {
+          or++;
+          validated++;
+          totalXp += baseXp + (record.bestScore === 100 ? 25 : 0);
+        } else if (medal === "argent") {
+          argent++;
+          validated++;
+          totalXp += Math.round(baseXp * 0.7);
+        } else if (medal === "bronze") {
+          bronze++;
+          validated++;
+          totalXp += Math.round(baseXp * 0.4);
         }
-        return audioCtx;
+      }
+
+      state.totalXp = totalXp;
+      return { totalXp, or, argent, bronze, validated };
     }
 
-    function toggleMute() {
-        isMuted = !isMuted;
-        const btn = document.getElementById('soundToggleBtn');
-        btn.innerText = isMuted ? '🔇' : '🔊';
-        btn.classList.toggle('bg-rose-950', isMuted);
-        btn.classList.toggle('text-rose-300', isMuted);
+    function isNewApp(dateStr) {
+      if (!dateStr) return false;
+      const pub = new Date(dateStr);
+      if (isNaN(pub.getTime())) return false;
+      const maxDays = state.catalogue?.reglesParDefaut?.dureeBadgeNouveauJours || 14;
+      const diffDays = (Date.now() - pub.getTime()) / (1000 * 60 * 60 * 24);
+      return diffDays >= 0 && diffDays <= maxDays;
     }
 
-    function playBeep(freq, type, duration, vol = 0.1) {
-        if (isMuted) return;
-        try {
-            const ctx = getAudioContext();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = type;
-            osc.frequency.value = freq;
-            gain.gain.setValueAtTime(vol, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + duration);
-        } catch (e) {}
+    function checkPrerequisites(app) {
+      const prereqs = app.prerequis || [];
+      if (prereqs.length === 0) return { unlocked: true, missing: [] };
+
+      const allSteps = getNormalizedSteps();
+      const missing = [];
+      for (const p of prereqs) {
+        const targetId = typeof p === "string" ? p : p.appId;
+        const minScore = typeof p === "string" ? 50 : (p.scoreMin || 50);
+        const currentBest = state.bestScores[targetId]?.bestScore ?? 0;
+
+        if (currentBest < minScore) {
+          const targetApp = allSteps.find(a => a.id === targetId);
+          missing.push({
+            titre: targetApp ? targetApp.titre : targetId,
+            minScore
+          });
+        }
+      }
+      return { unlocked: missing.length === 0, missing };
     }
 
-    function playSuccessTune() {
-        setTimeout(() => playBeep(523.25, 'sine', 0.15), 0);
-        setTimeout(() => playBeep(659.25, 'sine', 0.15), 150);
-        setTimeout(() => playBeep(783.99, 'sine', 0.15), 300);
-        setTimeout(() => playBeep(1046.50, 'sine', 0.3, 0.15), 450);
+    // --- Rendu UI ---
+    function renderAll() {
+      const stats = computeProgressionStats();
+      renderHud(stats);
+      renderLevelTabs();
+      renderMainView();
     }
 
-    function playErrorTune() {
-        setTimeout(() => playBeep(293.66, 'sawtooth', 0.2, 0.1), 0);
-        setTimeout(() => playBeep(220.00, 'sawtooth', 0.4, 0.1), 180);
+    function renderHud(stats) {
+      document.getElementById("xp-total").textContent = `${stats.totalXp} XP`;
+      document.getElementById("count-or").textContent = stats.or;
+      document.getElementById("count-argent").textContent = stats.argent;
+      document.getElementById("count-bronze").textContent = stats.bronze;
+      document.getElementById("completed-count").textContent =
+        `${stats.validated} activité${stats.validated > 1 ? "s" : ""} validée${stats.validated > 1 ? "s" : ""}`;
+
+      let currentRank = RANKS[0];
+      let nextRank = null;
+      for (let i = 0; i < RANKS.length; i++) {
+        if (stats.totalXp >= RANKS[i].minXp) {
+          currentRank = RANKS[i];
+          nextRank = RANKS[i + 1] || null;
+        }
+      }
+
+      document.getElementById("rank-title").textContent = currentRank.title;
+      if (nextRank) {
+        const span = nextRank.minXp - currentRank.minXp;
+        const pct = Math.min(100, Math.round(((stats.totalXp - currentRank.minXp) / span) * 100));
+        document.getElementById("xp-bar").style.width = `${pct}%`;
+        document.getElementById("rank-next").textContent =
+          `Prochain grade : ${nextRank.title} (${nextRank.minXp} XP)`;
+      } else {
+        document.getElementById("xp-bar").style.width = "100%";
+        document.getElementById("rank-next").textContent = "Grade maximal atteint !";
+      }
+
+      const container = document.getElementById("theme-pills");
+      container.innerHTML = "";
+      for (const th of THEMES) {
+        const unlocked = stats.totalXp >= th.minXp;
+        const btn = document.createElement("button");
+        btn.className = "theme-btn" +
+          (state.theme === th.id ? " active" : "") +
+          (!unlocked ? " locked" : "");
+        btn.textContent = unlocked ? th.label : `🔒 ${th.label} (${th.minXp} XP)`;
+        btn.onclick = () => {
+          if (!unlocked) {
+            showToast(`Atteins ${th.minXp} XP pour débloquer le thème ${th.label} !`);
+            return;
+          }
+          applyTheme(th.id);
+          renderHud(stats);
+        };
+        container.appendChild(btn);
+      }
+
+      const { uniqueBadges } = collectProfileAchievements();
+      const countEl = document.getElementById("header-badges-count");
+      if (countEl) countEl.textContent = uniqueBadges.length;
     }
 
-    function playEngineHum() {
-        playBeep(110.00, 'triangle', 0.08, 0.08);
+    function collectProfileAchievements() {
+      const uniqueBadgesSet = new Set();
+      const gradesByApp = [];
+      const allSteps = getNormalizedSteps();
+
+      for (const [appId, rec] of Object.entries(state.bestScores)) {
+        const d = rec?.lastDetails || {};
+        if (Array.isArray(d.badges)) {
+          d.badges.forEach(b => {
+            if (typeof b === "string" && b.trim()) uniqueBadgesSet.add(b.trim());
+          });
+        }
+        if (typeof d.grade === "string" && d.grade.trim()) {
+          const step = allSteps.find(a => a.id === appId);
+          gradesByApp.push({
+            appId,
+            titre: step ? (step.groupeTitre || step.titre) : appId,
+            grade: d.grade.trim()
+          });
+        }
+      }
+
+      // Dédupliquer les grades par titre d'application (garder le dernier)
+      const dedupGradesMap = new Map();
+      for (const g of gradesByApp) {
+        dedupGradesMap.set(g.titre, g.grade);
+      }
+
+      return {
+        uniqueBadges: Array.from(uniqueBadgesSet),
+        grades: Array.from(dedupGradesMap.entries()).map(([titre, grade]) => ({ titre, grade }))
+      };
     }
 
-    function playUnlockTune() {
-        setTimeout(() => playBeep(440.00, 'square', 0.1), 0);
-        setTimeout(() => playBeep(554.37, 'square', 0.1), 100);
-        setTimeout(() => playBeep(659.25, 'square', 0.1), 200);
-        setTimeout(() => playBeep(880.00, 'square', 0.4), 300);
-    }
+    function openProfileBadgesModal() {
+      const { uniqueBadges, grades } = collectProfileAchievements();
+      const gradesSec = document.getElementById("profile-grades-section");
+      const badgesSec = document.getElementById("profile-badges-section");
 
-    function showUnlockToast(title, subtitle) {
-        const container = document.getElementById('unlock-toast-container');
-        const toast = document.createElement('div');
-        toast.className = 'toast-enter pointer-events-auto bg-slate-900/95 border-2 border-emerald-500 text-slate-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3 backdrop-blur-md';
-        toast.innerHTML = `
-            <div class="flex items-center gap-3">
-                <span class="text-2xl">🎉</span>
-                <div>
-                    <p class="text-xs font-extrabold text-emerald-400 uppercase tracking-wider">${title}</p>
-                    <p class="text-xs text-slate-300">${subtitle}</p>
-                </div>
-            </div>
-            <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white font-bold text-lg px-2">×</button>
+      if (grades.length > 0) {
+        gradesSec.innerHTML = `
+          <div class="themes-label" style="margin-bottom: 8px;">Grades par application</div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            ${grades.map(g => `
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border);">
+                <span style="font-size: 0.85rem; font-weight: 700;">${escapeHtml(g.titre)}</span>
+                <span class="detail-chip" style="font-weight: 700;">${escapeHtml(g.grade)}</span>
+              </div>
+            `).join("")}
+          </div>
         `;
-        container.appendChild(toast);
-        setTimeout(() => {
-            if (toast.parentElement) {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }
-        }, 5500);
+      } else {
+        gradesSec.innerHTML = "";
+      }
+
+      if (uniqueBadges.length > 0) {
+        badgesSec.innerHTML = `
+          <div class="themes-label" style="margin-bottom: 8px;">Succès déverrouillés (${uniqueBadges.length})</div>
+          <div class="details-chips" style="margin-top: 0; gap: 8px;">
+            ${uniqueBadges.map(b => `<span class="detail-chip" style="padding: 6px 10px; font-size: 0.8rem;">${escapeHtml(b)}</span>`).join("")}
+          </div>
+        `;
+      } else {
+        badgesSec.innerHTML = `
+          <div class="empty-state" style="padding: 24px 16px;">
+            Aucun succès spécifique enregistré pour le moment. Termine une étape dans une application pour débloquer tes premiers badges !
+          </div>
+        `;
+      }
+
+      document.getElementById("badges-profile-modal").classList.add("open");
     }
 
-    // =========================================================================
-    // RÉFÉRENCES DOM & ÉTAT DU JEU
-    // =========================================================================
-    const canvas = document.getElementById('gridCanvas');
-    const ctx = canvas.getContext('2d');
-    const launchBtn = document.getElementById('launchBtn');
-    const retryBtn = document.getElementById('retryBtn');
-    const nextBtn = document.getElementById('nextBtn');
-    
-    const stepInput = document.getElementById('stepInput');
-    const numInput = document.getElementById('numInput');
-    const denInput = document.getElementById('denInput');
-    
-    const m2XInput = document.getElementById('m2XInput');
-    const m2AInput = document.getElementById('m2AInput');
-    const m2NumInput = document.getElementById('m2NumInput');
-    const m2DenInput = document.getElementById('m2DenInput');
-
-    const m3AInput = document.getElementById('m3AInput');
-    const m3NumInput = document.getElementById('m3NumInput');
-    const m3DenInput = document.getElementById('m3DenInput');
-
-    const m4AInput = document.getElementById('m4AInput');
-    const m4NumInput = document.getElementById('m4NumInput');
-    const m4DenInput = document.getElementById('m4DenInput');
-    const m4BInput = document.getElementById('m4BInput');
-
-    const mainEquationLabel = document.getElementById('main-equation-label');
-    const mainEquationBanner = document.getElementById('main-equation-banner');
-    const m5P1Status = document.getElementById('m5-p1-status');
-    const m5P2Status = document.getElementById('m5-p2-status');
-
-    const messageDiv = document.getElementById('message');
-    const infoQuestion = document.getElementById('info-question');
-    const infoPts = document.getElementById('info-pts');
-    const infoScore = document.getElementById('info-score');
-    const infoStageRate = document.getElementById('info-stage-rate');
-
-    const gridSize = 10;
-    const padding = 68; 
-    let cellSize = (canvas.width - 2 * padding) / gridSize;
-
-    let yMinGrid = 0;
-    let yMaxGrid = 10;
-
-    let currentMethod = 1;
-    let currentLevel = 1;
-    let score = 0;
-    let currentQuestionPoints = 10;
-    const totalQuestions = 5; // Limité à 5 missions par étape
-
-    let level2Unlocked = false;
-    let level3Unlocked = false;
-    let method2Unlocked = false;
-    let method3Unlocked = false;
-    let method4Unlocked = false;
-    let method5Unlocked = false;
-
-    let pointA = { x: 0, y: 0 };
-    let pointB = { x: 0, y: 0 };
-    let targetSlope = 1;
-    let targetSlopeNum = 1;
-    let targetSlopeDen = 1;
-    let targetInterceptB = 0;
-    let lastGeneratedSlope = null;
-
-    let placedP1 = null;
-    let placedP2 = null;
-    let hoverMathPoint = null;
-    
-    let currentMathX = 0;
-    let currentMathY = 0;
-    let robotX = 0;
-    let robotY = 0;
-
-    let unitScaleX = 1; 
-    let unitScaleY = 1;
-
-    let animationPhase = 'idle'; 
-    let startX = 0, startY = 0;
-    let targetX = 0, targetY = 0;
-    let progress = 0;
-    let duration = 22; 
-    
-    let trajectoryPoints = [];
-    let timeoutId = null;
-    let animationFrameId = null;
-    
-    let stepXSize = 1; 
-    let userSlope = 0; 
-    let userInterceptB = 0;
-
-    let showDisplacement = false;
-    let showGlobalDisplacement = false;
-
-    function getCurrentSuccessCount() {
-        return getStageState().totalWins;
+    function applyTheme(themeId, silent = false) {
+      state.theme = themeId;
+      document.documentElement.setAttribute("data-theme", themeId);
+      localStorage.setItem(STORAGE_THEME_KEY, themeId);
+      if (!silent) showToast("Thème visuel mis à jour !");
     }
 
-    function areVisualAidsActive() {
-        return getCurrentSuccessCount() < 2;
-    }
+    function renderLevelTabs() {
+      const container = document.getElementById("level-tabs");
+      const niveaux = (state.catalogue?.niveaux || [])
+        .filter(n => n.actif)
+        .sort((a, b) => (a.ordre || 99) - (b.ordre || 99));
 
-    function updateScaffoldingUI() {
-        const scCount = getCurrentSuccessCount();
-        const badge = document.getElementById('scaffolding-badge');
-        const tutOverlay = document.getElementById('tutorial-overlay');
-        if (infoStageRate) {
-            infoStageRate.innerText = `${getStageRate(currentMethod, currentLevel)}%`;
+      container.innerHTML = "";
+      for (const niv of niveaux) {
+        const btn = document.createElement("button");
+        const isActive = state.selectedLevel === niv.id;
+        btn.className = "level-tab" + (isActive ? " active" : "");
+        btn.textContent = niv.label;
+        if (isActive) {
+          btn.style.backgroundColor = niv.couleur || "#2563eb";
         }
-
-        if (scCount < 2) {
-            badge.className = "px-2 py-0.5 rounded-lg text-[11px] font-bold border border-blue-500/40 bg-blue-500/10 text-blue-300";
-            badge.innerText = `💡 Aides visuelles : Actives (${scCount}/2)`;
-            tutOverlay.classList.remove('hidden', 'translate-y-24', 'opacity-0');
-        } else {
-            badge.className = "px-2 py-0.5 rounded-lg text-[11px] font-bold border border-amber-500/40 bg-amber-500/10 text-amber-300";
-            badge.innerText = `🦅 Mode Autonomie`;
-            tutOverlay.classList.add('hidden');
-        }
-    }
-
-    function formatNumber(val) {
-        return Number(Number(val).toFixed(2));
-    }
-
-    function drawLabel(ctx, text, x, y, bgColor, textColor, strokeColor) {
-        ctx.save();
-        ctx.font = 'bold 16px "Share Tech Mono", monospace';
-        const width = ctx.measureText(text).width + 18;
-        const height = 28;
-        ctx.fillStyle = bgColor;
-        ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = 2;
-        
-        const rx = x - width / 2;
-        const ry = y - height / 2;
-        ctx.beginPath();
-        ctx.moveTo(rx + 6, ry);
-        ctx.lineTo(rx + width - 6, ry);
-        ctx.arcTo(rx + width, ry, rx + width, ry + height, 6);
-        ctx.lineTo(rx + width, ry + height - 6);
-        ctx.arcTo(rx + width, ry + height, rx, ry + height, 6);
-        ctx.lineTo(rx + 6, ry + height);
-        ctx.arcTo(rx, ry + height, rx, ry, 6);
-        ctx.lineTo(rx, ry + 6);
-        ctx.arcTo(rx, ry, rx + width, ry, 6);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        
-        ctx.fillStyle = textColor;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(text, x, y + 1);
-        ctx.restore();
-    }
-
-    function updateTutorialText() {
-        const tutText = document.getElementById('tut-text');
-        const coordA = `A(${formatNumber(pointA.x)} ; ${formatNumber(pointA.y)})`;
-        const coordB = `B(${formatNumber(pointB.x)} ; ${formatNumber(pointB.y)})`;
-
-        if (currentMethod === 1) {
-            tutText.innerHTML = `🚩 <b>Mode 1 (Pas unitaire) :</b> Le robot avance de Δx = 1 vers la droite à chaque étape. Entrez la variation verticale Δy pour relier <span class="text-blue-400 font-bold">${coordA}</span> à <span class="text-rose-400 font-bold">${coordB}</span>.`;
-        } else if (currentMethod === 2) {
-            tutText.innerHTML = `🚩 <b>Mode 2 (Proportionnalité) :</b> Choisissez l'écart horizontal Δx et déterminez la pente <i>a</i> telle que Δy = <i>a</i> × Δx entre <span class="text-blue-400 font-bold">${coordA}</span> et <span class="text-rose-400 font-bold">${coordB}</span>.`;
-        } else if (currentMethod === 3) {
-            tutText.innerHTML = `🚩 <b>Mode 3 (Équation guidée) :</b> Le robot part de l'ordonnée à l'origine <span class="text-blue-400 font-bold">${coordA}</span>. Calculez la pente <i>a</i> pour atteindre <span class="text-rose-400 font-bold">${coordB}</span>.`;
-        } else if (currentMethod === 4) {
-            tutText.innerHTML = `🚩 <b>Mode 4 (Lire une équation) :</b> Observez la droite passant par <span class="text-blue-400 font-bold">${coordA}</span> et <span class="text-rose-400 font-bold">${coordB}</span>. Lisez l'ordonnée à l'origine <i>b</i> (en x = 0) et calculez la pente <i>a</i>.`;
-        } else if (currentMethod === 5) {
-            tutText.innerHTML = `🚩 <b>Mode 5 (Tracer une droite) :</b> Cliquez d'abord sur l'axe vertical (x = 0) pour placer l'ordonnée à l'origine <b>P₁(0 ; b)</b>, puis cliquez sur un second point <b>P₂(x ; y)</b> à l'aide de la pente <i>a</i>.`;
-        }
-    }
-
-    function closeTutorial() {
-        document.getElementById('tutorial-overlay').classList.add('translate-y-24', 'opacity-0');
-        setTimeout(() => document.getElementById('tutorial-overlay').classList.add('hidden'), 300);
-    }
-
-    function refreshMethodButtonsUI() {
-        const isTestModeActive = document.getElementById('testModeCheck').checked;
-        const buttons = [
-            { id: 1, el: document.getElementById('btn-mode-1'), unlocked: true, label: "1. Δx = 1 (Pas)" },
-            { id: 2, el: document.getElementById('btn-mode-2'), unlocked: method2Unlocked || isTestModeActive, label: "2. Δy = a × Δx" },
-            { id: 3, el: document.getElementById('btn-mode-3'), unlocked: method3Unlocked || isTestModeActive, label: "3. y = ax + b (Guidé)" },
-            { id: 4, el: document.getElementById('btn-mode-4'), unlocked: method4Unlocked || isTestModeActive, label: "4. Lire y = ax + b" },
-            { id: 5, el: document.getElementById('btn-mode-5'), unlocked: method5Unlocked || isTestModeActive, label: "5. Tracer y = ax + b" }
-        ];
-
-        buttons.forEach(b => {
-            b.el.disabled = !b.unlocked;
-            b.el.innerText = b.unlocked ? b.label : `${b.label} 🔒`;
-            if (!b.unlocked) {
-                b.el.className = 'px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-500 cursor-not-allowed whitespace-nowrap';
-            } else if (currentMethod === b.id) {
-                b.el.className = 'px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 whitespace-nowrap bg-blue-600 text-white shadow-md';
-            } else {
-                b.el.className = 'px-2.5 py-1 text-xs font-bold rounded-lg transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800 whitespace-nowrap';
-            }
-        });
-    }
-
-    function refreshLevelButtonsUI() {
-        const isTestModeActive = document.getElementById('testModeCheck').checked;
-        const l1Btn = document.getElementById('btn-lvl-1');
-        const l2Btn = document.getElementById('btn-lvl-2');
-        const l3Btn = document.getElementById('btn-lvl-3');
-
-        const l2Available = level2Unlocked || isTestModeActive;
-        const l3Available = level3Unlocked || isTestModeActive;
-
-        l2Btn.disabled = !l2Available;
-        l2Btn.innerText = l2Available ? "Niv. 2 (Décimaux)" : "Niv. 2 (Décimaux) 🔒";
-
-        l3Btn.disabled = !l3Available;
-        l3Btn.innerText = l3Available ? "Niv. 3 (Fractions)" : "Niv. 3 (Fractions) 🔒";
-
-        [
-            { btn: l1Btn, id: 1, avail: true },
-            { btn: l2Btn, id: 2, avail: l2Available },
-            { btn: l3Btn, id: 3, avail: l3Available }
-        ].forEach(({ btn, id, avail }) => {
-            if (!avail) {
-                btn.className = 'px-2 py-1 rounded-lg text-xs font-bold border border-slate-800 bg-slate-950 text-slate-500 cursor-not-allowed transition-all duration-200 text-center truncate';
-            } else if (currentLevel === id) {
-                btn.className = 'px-2 py-1 rounded-lg text-xs font-bold border-2 border-emerald-500 bg-emerald-500/10 text-emerald-400 transition-all duration-200 shadow-sm text-center truncate';
-            } else {
-                btn.className = 'px-2 py-1 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:text-white hover:border-emerald-500/50 transition-all duration-200 text-center truncate';
-            }
-        });
-    }
-
-    function switchMethod(method, forceBypassLock = false) {
-        const isTestModeActive = document.getElementById('testModeCheck').checked;
-        if (!forceBypassLock) {
-            if (method === 2 && !method2Unlocked && !isTestModeActive) return;
-            if (method === 3 && !method3Unlocked && !isTestModeActive) return;
-            if (method === 4 && !method4Unlocked && !isTestModeActive) return;
-            if (method === 5 && !method5Unlocked && !isTestModeActive) return;
-        }
-
-        currentMethod = method;
-        // On conserve le numéro de mission mémorisé pour cette partie (pas de reset à 1)
-        seriesStartTime = Date.now();
-        
-        refreshMethodButtonsUI();
-        
-        ['method1-inputs', 'method2-inputs', 'method3-inputs', 'method4-inputs', 'method5-inputs'].forEach((id, idx) => {
-            document.getElementById(id).classList.toggle('hidden', idx + 1 !== method);
-        });
-
-        const consoleTitle = document.getElementById('console-title');
-        if (method === 4) {
-            consoleTitle.innerText = "🔎 IDENTIFIER L'ÉQUATION DE LA DROITE";
-        } else if (method === 5) {
-            consoleTitle.innerText = "📍 PLACER 2 POINTS SUR LE GRAPHIQUE";
-        } else {
-            consoleTitle.innerText = "⚙️ PARAMÈTRES DE LA TRAJECTOIRE";
-        }
-
-        updateInputVisibility();
-        initQuestion();
-    }
-
-    function updateInputVisibility() {
-        const isFraction = (currentLevel === 3);
-
-        document.getElementById('single-input-container').classList.toggle('hidden', isFraction);
-        document.getElementById('fraction-input-container').classList.toggle('hidden', !isFraction);
-
-        document.getElementById('m2-single-coef').classList.toggle('hidden', isFraction);
-        document.getElementById('m2-fraction-coef').classList.toggle('hidden', !isFraction);
-
-        document.getElementById('m3-single-coef').classList.toggle('hidden', isFraction);
-        document.getElementById('m3-fraction-coef').classList.toggle('hidden', !isFraction);
-
-        document.getElementById('m4-single-coef').classList.toggle('hidden', isFraction);
-        document.getElementById('m4-fraction-coef').classList.toggle('hidden', !isFraction);
-
-        const stepVal = currentLevel === 1 ? "1" : "0.05";
-        stepInput.step = stepVal;
-        m2AInput.step = stepVal;
-        m3AInput.step = stepVal;
-        m4AInput.step = stepVal;
-        m4BInput.step = currentLevel === 2 ? "0.5" : "1";
-        
-        updateLiveFormula();
-    }
-
-    function formatBString(bVal) {
-        const bClean = formatNumber(bVal);
-        if (bClean === 0) return "+ 0";
-        return bClean > 0 ? `+ ${bClean}` : `- ${formatNumber(Math.abs(bClean))}`;
-    }
-
-    function formatTargetEquationHTML() {
-        const bClean = formatNumber(targetInterceptB);
-        const bPart = bClean === 0 ? "" : (bClean > 0 ? ` + ${bClean}` : ` - ${formatNumber(Math.abs(bClean))}`);
-
-        if (currentLevel === 3) {
-            const sign = targetSlopeNum < 0 ? "-" : "";
-            const absNum = Math.abs(targetSlopeNum);
-            return `y = ${sign}<div class="fraction-display"><span>${absNum}</span><hr><span>${targetSlopeDen}</span></div>x${bPart}`;
-        } else {
-            let aPart = "";
-            if (targetSlope === 1) aPart = "x";
-            else if (targetSlope === -1) aPart = "-x";
-            else aPart = `${formatNumber(targetSlope)}x`;
-            return `y = ${aPart}${bPart}`;
-        }
-    }
-
-    function updateLiveFormula() {
-        if (currentMethod === 1) {
-            mainEquationLabel.innerText = "📐 Variation verticale par pas unitaire (Δx = 1)";
-            if (currentLevel === 3) {
-                let num = parseFloat(numInput.value);
-                let den = parseFloat(denInput.value);
-                if (isNaN(num) || isNaN(den) || den === 0) {
-                    mainEquationBanner.innerHTML = `Δy = <div class="fraction-display"><span>?</span><hr><span>?</span></div>`;
-                } else {
-                    mainEquationBanner.innerHTML = `Δy = <div class="fraction-display"><span>${num}</span><hr><span>${den}</span></div> ≈ ${formatNumber(num / den)}`;
-                }
-            } else {
-                let stepVal = parseFloat(stepInput.value) || 0;
-                mainEquationBanner.innerText = `Pour Δx = 1  ⇒  Δy = ${stepVal >= 0 ? '+' : ''}${formatNumber(stepVal)}`;
-            }
-        } else if (currentMethod === 2) {
-            mainEquationLabel.innerText = "📐 Relation de proportionnalité des accroissements";
-            let x = parseFloat(m2XInput.value);
-            if (isNaN(x) || x <= 0) {
-                mainEquationBanner.innerHTML = "Choisissez un écart Δx > 0";
-            } else if (currentLevel === 3) {
-                let num = parseFloat(m2NumInput.value);
-                let den = parseFloat(m2DenInput.value);
-                if (isNaN(num) || isNaN(den) || den === 0) {
-                    mainEquationBanner.innerHTML = `Δy = <div class="fraction-display"><span>?</span><hr><span>?</span></div> × ${x}`;
-                } else {
-                    let y = (num / den) * x;
-                    mainEquationBanner.innerHTML = `Δy = <div class="fraction-display"><span>${num}</span><hr><span>${den}</span></div> × ${x} = ${formatNumber(y)}`;
-                }
-            } else {
-                let a = parseFloat(m2AInput.value) || 0;
-                let y = a * x;
-                mainEquationBanner.innerText = `Δy = ${formatNumber(a)} × ${formatNumber(x)} = ${formatNumber(y)}`;
-            }
-        } else if (currentMethod === 3) {
-            mainEquationLabel.innerText = "📐 Équation réduite de la droite (y = ax + b)";
-            let bStr = formatBString(pointA.y);
-            if (currentLevel === 3) {
-                let num = parseFloat(m3NumInput.value);
-                let den = parseFloat(m3DenInput.value);
-                if (isNaN(num) || isNaN(den) || den === 0) {
-                    mainEquationBanner.innerHTML = `y = <div class="fraction-display"><span>?</span><hr><span>?</span></div>x ${bStr}`;
-                } else {
-                    mainEquationBanner.innerHTML = `y = <div class="fraction-display"><span>${num}</span><hr><span>${den}</span></div>x ${bStr}`;
-                }
-            } else {
-                let a = parseFloat(m3AInput.value) || 0;
-                mainEquationBanner.innerHTML = `y = ${formatNumber(a)}x ${bStr}`;
-            }
-        } else if (currentMethod === 4) {
-            mainEquationLabel.innerText = "🔎 Équation de droite proposée (y = ax + b)";
-            let bVal = parseFloat(m4BInput.value);
-            let bStr = isNaN(bVal) ? "+ ?" : formatBString(bVal);
-
-            if (currentLevel === 3) {
-                let num = parseFloat(m4NumInput.value);
-                let den = parseFloat(m4DenInput.value);
-                if (isNaN(num) || isNaN(den) || den === 0) {
-                    mainEquationBanner.innerHTML = `y = <div class="fraction-display"><span>?</span><hr><span>?</span></div>x ${bStr}`;
-                } else {
-                    mainEquationBanner.innerHTML = `y = <div class="fraction-display"><span>${num}</span><hr><span>${den}</span></div>x ${bStr}`;
-                }
-            } else {
-                let a = parseFloat(m4AInput.value);
-                let aStr = isNaN(a) ? "?" : formatNumber(a);
-                mainEquationBanner.innerHTML = `y = ${aStr}x ${bStr}`;
-            }
-        } else if (currentMethod === 5) {
-            mainEquationLabel.innerText = "🎯 ÉQUATION CIBLE À TRACER SUR LE GRAPHIQUE";
-            mainEquationBanner.innerHTML = formatTargetEquationHTML();
-        }
-        
-        drawGrid(); 
-        drawRobot(robotX, robotY);
-    }
-
-    function getUserCoefficient() {
-        if (currentMethod === 1) {
-            if (currentLevel === 3) {
-                const num = parseFloat(numInput.value);
-                const den = parseFloat(denInput.value);
-                return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
-            }
-            return parseFloat(stepInput.value);
-        } else if (currentMethod === 2) {
-            if (currentLevel === 3) {
-                const num = parseFloat(m2NumInput.value);
-                const den = parseFloat(m2DenInput.value);
-                return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
-            }
-            return parseFloat(m2AInput.value);
-        } else if (currentMethod === 3) {
-            if (currentLevel === 3) {
-                const num = parseFloat(m3NumInput.value);
-                const den = parseFloat(m3DenInput.value);
-                return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
-            }
-            return parseFloat(m3AInput.value);
-        } else if (currentMethod === 4) {
-            if (currentLevel === 3) {
-                const num = parseFloat(m4NumInput.value);
-                const den = parseFloat(m4DenInput.value);
-                return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
-            }
-            return parseFloat(m4AInput.value);
-        }
-        return 0;
-    }
-
-    function toggleTestMode() {
-        const isTestModeActive = document.getElementById('testModeCheck').checked;
-        if (!isTestModeActive) {
-            if (!level2Unlocked && currentLevel === 2) currentLevel = 1;
-            if (!level3Unlocked && currentLevel === 3) currentLevel = 1;
-            if (!method2Unlocked && currentMethod === 2) currentMethod = 1;
-            if (!method3Unlocked && currentMethod === 3) currentMethod = 1;
-            if (!method4Unlocked && currentMethod === 4) currentMethod = 1;
-            if (!method5Unlocked && currentMethod === 5) currentMethod = 1;
-        }
-        refreshLevelButtonsUI();
-        refreshMethodButtonsUI();
-        updateInputVisibility();
-        updateProgressBar();
-        initQuestion();
-    }
-
-    function updateProgressBar() {
-        const isTestModeActive = document.getElementById('testModeCheck').checked;
-
-        document.getElementById('badge-dec').className = (level2Unlocked || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
-        document.getElementById('badge-frac').className = ((level3Unlocked && method2Unlocked) || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
-        document.getElementById('badge-m3').className = (method3Unlocked || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
-        document.getElementById('badge-m4').className = (method4Unlocked || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
-        document.getElementById('badge-m5').className = (method5Unlocked || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
-
-        if (isTestModeActive) {
-            document.getElementById('progress-bar').style.width = '100%';
-            document.getElementById('progress-percent').innerText = '100%';
-            document.getElementById('next-unlock-desc').innerHTML = `🛠️ <b>Mode Test Actif</b> — Tous les niveaux et modes sont ouverts`;
-            return;
-        }
-
-        let currentRate = 0;
-        let descHtml = '';
-
-        if (!level2Unlocked) {
-            currentRate = getStageRate(1, 1);
-            descHtml = `🎯 Objectif : <b>80%</b> en M1-Entiers (${currentRate}%) → Décimaux`;
-        } else if (!level3Unlocked || !method2Unlocked) {
-            currentRate = getStageRate(1, 2);
-            descHtml = `🎯 Objectif : <b>80%</b> en M1-Décimaux (${currentRate}%) → Fractions & Mode 2`;
-        } else if (!method3Unlocked) {
-            currentRate = getBestMethodRate(2);
-            descHtml = `🎯 Objectif : <b>80%</b> en Mode 2 (${currentRate}%) → Mode 3`;
-        } else if (!method4Unlocked) {
-            currentRate = getBestMethodRate(3);
-            descHtml = `🎯 Objectif : <b>80%</b> en Mode 3 (${currentRate}%) → Mode 4`;
-        } else if (!method5Unlocked) {
-            currentRate = getBestMethodRate(4);
-            descHtml = `🎯 Objectif : <b>80%</b> en Mode 4 (${currentRate}%) → Mode 5`;
-        } else {
-            currentRate = 100;
-            descHtml = `🌟 <b>Tous les modes et niveaux sont débloqués !</b>`;
-        }
-
-        const pPercent = Math.min(100, Math.round((currentRate / 80) * 100));
-        document.getElementById('progress-bar').style.width = (method5Unlocked ? 100 : pPercent) + '%';
-        document.getElementById('progress-percent').innerText = (method5Unlocked ? '100%' : `${currentRate}% / 80%`);
-        document.getElementById('next-unlock-desc').innerHTML = descHtml;
-    }
-
-    function checkUnlocks() {
-        const isTestModeActive = document.getElementById('testModeCheck').checked;
-        if (isTestModeActive) return;
-
-        let unlockedSomething = false;
-
-        // 1. Décimaux débloqués dès 80% en Entiers (Mode 1 ou mode courant)
-        const rateL1 = Math.max(getStageRate(1, 1), getStageRate(currentMethod, 1));
-        if (rateL1 >= 80 && !level2Unlocked) {
-            level2Unlocked = true;
-            unlockedSomething = true;
-            unlockBadge('CAP_DECIMAUX');
-            enqueueExplanationModal('lvl2');
-        }
-
-        // 2. Fractions débloquées dès 80% en Décimaux
-        const rateL2 = Math.max(getStageRate(1, 2), getStageRate(currentMethod, 2));
-        if (level2Unlocked && rateL2 >= 80 && !level3Unlocked) {
-            level3Unlocked = true;
-            unlockedSomething = true;
-            unlockBadge('MAITRE_FRACTIONS');
-            enqueueExplanationModal('lvl3');
-        }
-
-        // 3. Mode 2 débloqué dès que les 3 types de nombres sont déverrouillés pour le niveau 1
-        if (level2Unlocked && level3Unlocked && !method2Unlocked) {
-            method2Unlocked = true;
-            unlockedSomething = true;
-            enqueueExplanationModal('m2');
-        }
-
-        // 4. Mode 3 débloqué dès 80% en Mode 2
-        if (method2Unlocked && getBestMethodRate(2) >= 80 && !method3Unlocked) {
-            method3Unlocked = true;
-            unlockedSomething = true;
-            enqueueExplanationModal('m3');
-        }
-
-        // 5. Mode 4 débloqué dès 80% en Mode 3
-        if (method3Unlocked && getBestMethodRate(3) >= 80 && !method4Unlocked) {
-            method4Unlocked = true;
-            unlockedSomething = true;
-            enqueueExplanationModal('m4');
-        }
-
-        // 6. Mode 5 débloqué dès 80% en Mode 4
-        if (method4Unlocked && getBestMethodRate(4) >= 80 && !method5Unlocked) {
-            method5Unlocked = true;
-            unlockedSomething = true;
-            unlockBadge('GRAND_CHELEM');
-            enqueueExplanationModal('m5');
-        }
-
-        if (unlockedSomething) {
-            playUnlockTune();
-            refreshLevelButtonsUI();
-            refreshMethodButtonsUI();
-            updateGradeUI();
-        }
-    }
-
-    function toCanvasCoords(mathX, mathY) {
-        return {
-            x: padding + (mathX / unitScaleX) * cellSize,
-            y: canvas.height - padding - ((mathY / unitScaleY) - yMinGrid) * cellSize
+        btn.onclick = () => {
+          state.selectedLevel = niv.id;
+          state.selectedAppGroupId = null; // Retour à l'accueil du niveau
+          renderAll();
         };
+        container.appendChild(btn);
+      }
     }
 
-    function fromCanvasCoordsToSnappedMath(px, py) {
-        const rawGridX = (px - padding) / cellSize;
-        const rawGridY = yMinGrid + (canvas.height - padding - py) / cellSize;
+    function getVisibleStepsForCurrentLevel() {
+      const allSteps = getNormalizedSteps();
+      return allSteps.filter(app => {
+        if (app.statut === "archive") return false;
+        if (app.statut === "brouillon" && !isPreviewMode) return false;
+        if (!(app.niveaux || []).includes(state.selectedLevel)) return false;
+        if (state.filterType !== "tous" && app.type !== state.filterType) return false;
 
-        const gX = Math.max(0, Math.min(gridSize, Math.round(rawGridX)));
-        const gY = Math.max(yMinGrid, Math.min(yMaxGrid, Math.round(rawGridY)));
-
-        return {
-            x: formatNumber(gX * unitScaleX),
-            y: formatNumber(gY * unitScaleY),
-            gridX: gX,
-            gridY: gY
-        };
+        if (state.searchQuery.trim() !== "") {
+          const q = state.searchQuery.toLowerCase();
+          const inTitle = (app.titre || "").toLowerCase().includes(q);
+          const inGroup = (app.groupeTitre || "").toLowerCase().includes(q);
+          const inDesc = (app.description || "").toLowerCase().includes(q);
+          const inTags = (app.motsCles || []).some(m => m.toLowerCase().includes(q));
+          if (!inTitle && !inGroup && !inDesc && !inTags) return false;
+        }
+        return true;
+      });
     }
 
-    function pickRandom(arr) {
-        return arr[Math.floor(Math.random() * arr.length)];
-    }
+    function renderMainView() {
+      const toolbar = document.getElementById("main-toolbar");
+      const visibleSteps = getVisibleStepsForCurrentLevel();
+      const groups = buildAppGroups(visibleSteps);
 
-    function generateProblem() {
-        let valid = false;
-        let attempts = 0;
-
-        if (currentMethod >= 4) {
-            yMinGrid = -5;
-            yMaxGrid = 5;
+      // Si une application multi-niveaux est ouverte, afficher uniquement ses niveaux
+      if (state.selectedAppGroupId) {
+        const activeGroup = groups.find(g => g.groupId === state.selectedAppGroupId);
+        if (activeGroup && activeGroup.steps.length > 1) {
+          toolbar.style.display = "none";
+          renderAppDetailView(activeGroup);
+          return;
         } else {
-            yMinGrid = 0;
-            yMaxGrid = 10;
+          state.selectedAppGroupId = null;
         }
+      }
 
-        while (!valid && attempts < 500) {
-            attempts++;
-
-            if (currentMethod <= 3) {
-                if (currentLevel === 1) {
-                    const steepSlopes = [-5, -4, -3, -2, 2, 3, 4, 5];
-                    const unitSlopes = [-1, 1];
-                    let pool = (Math.random() < 0.85) ? steepSlopes : unitSlopes;
-                    let filtered = pool.filter(s => s !== lastGeneratedSlope);
-                    if (filtered.length === 0) filtered = pool;
-                    let s = pickRandom(filtered);
-
-                    unitScaleX = (currentMethod === 1) ? 1 : pickRandom([1, 1, 2]);
-                    let absS = Math.abs(s);
-                    let validScalesY = [];
-                    [1, 2, 5].forEach(sy => {
-                        let minSteps = (currentMethod === 1) ? 2 : 1;
-                        if ((minSteps * unitScaleX * absS) % sy === 0 && (minSteps * unitScaleX * absS) / sy <= 8) {
-                            validScalesY.push(sy);
-                        }
-                    });
-                    if (validScalesY.length === 0) validScalesY = [1];
-                    unitScaleY = pickRandom(validScalesY);
-
-                    let possibleGridDx = [];
-                    let minGridDx = (currentMethod === 1) ? 2 : 1;
-                    for (let gDx = minGridDx; gDx <= 8; gDx++) {
-                        let dyMath = s * gDx * unitScaleX;
-                        if (dyMath % unitScaleY === 0) {
-                            let gDy = Math.abs(dyMath / unitScaleY);
-                            if (gDy >= 1 && gDy <= 8) possibleGridDx.push(gDx);
-                        }
-                    }
-                    if (possibleGridDx.length === 0) continue;
-
-                    let gDx = pickRandom(possibleGridDx);
-                    let gDy = (s * gDx * unitScaleX) / unitScaleY;
-                    let gXA = (currentMethod === 3) ? 0 : (Math.floor(Math.random() * Math.min(4, 9 - gDx)) + 1);
-                    let gXB = gXA + gDx;
-
-                    let minGYA = Math.max(1, 1 - gDy);
-                    let maxGYA = Math.min(9, 9 - gDy);
-                    if (minGYA > maxGYA) continue;
-
-                    let gYA = Math.floor(Math.random() * (maxGYA - minGYA + 1)) + minGYA;
-                    let gYB = gYA + gDy;
-
-                    pointA = { x: gXA * unitScaleX, y: gYA * unitScaleY };
-                    pointB = { x: gXB * unitScaleX, y: gYB * unitScaleY };
-                    targetSlope = s;
-                    targetSlopeNum = s;
-                    targetSlopeDen = 1;
-                    targetInterceptB = pointA.y - s * pointA.x;
-                    lastGeneratedSlope = s;
-                    valid = true;
-
-                } else if (currentLevel === 2) {
-                    const decCandidates = [
-                        { s: 0.5, stepG: 2, sy: 1 }, { s: -0.5, stepG: 2, sy: 1 },
-                        { s: 1.5, stepG: 2, sy: 1 }, { s: -1.5, stepG: 2, sy: 1 },
-                        { s: 2.5, stepG: 2, sy: 1 }, { s: -2.5, stepG: 2, sy: 1 },
-                        { s: 3.5, stepG: 2, sy: 1 }, { s: -3.5, stepG: 2, sy: 1 },
-                        { s: 0.25, stepG: 4, sy: 1 }, { s: -0.25, stepG: 4, sy: 1 },
-                        { s: 0.75, stepG: 4, sy: 1 }, { s: -0.75, stepG: 4, sy: 1 },
-                        { s: 1.25, stepG: 4, sy: 1 }, { s: -1.25, stepG: 4, sy: 1 },
-                        { s: 0.2, stepG: 5, sy: 1 }, { s: -0.2, stepG: 5, sy: 1 },
-                        { s: 0.4, stepG: 5, sy: 1 }, { s: -0.4, stepG: 5, sy: 1 },
-                        { s: 0.6, stepG: 5, sy: 1 }, { s: -0.6, stepG: 5, sy: 1 },
-                        { s: 0.8, stepG: 5, sy: 1 }, { s: -0.8, stepG: 5, sy: 1 },
-                        { s: 1.2, stepG: 5, sy: 1 }, { s: -1.2, stepG: 5, sy: 1 }
-                    ];
-                    let pool = decCandidates.filter(c => c.s !== lastGeneratedSlope);
-                    let chosen = pickRandom(pool);
-
-                    unitScaleX = 1;
-                    unitScaleY = chosen.sy;
-
-                    let possibleMult = [];
-                    for (let m = 1; m * chosen.stepG <= 8; m++) {
-                        let gDx = m * chosen.stepG;
-                        let gDy = Math.round((chosen.s * gDx) / unitScaleY);
-                        if (Math.abs(gDy) >= 1 && Math.abs(gDy) <= 8) possibleMult.push(gDx);
-                    }
-                    if (possibleMult.length === 0) continue;
-
-                    let gDx = pickRandom(possibleMult);
-                    let gDy = Math.round((chosen.s * gDx) / unitScaleY);
-                    let gXA = (currentMethod === 3) ? 0 : (Math.floor(Math.random() * Math.min(3, 9 - gDx)) + 1);
-                    let gXB = gXA + gDx;
-
-                    let minGYA = Math.max(1, 1 - gDy);
-                    let maxGYA = Math.min(9, 9 - gDy);
-                    if (minGYA > maxGYA) continue;
-
-                    let gYA = Math.floor(Math.random() * (maxGYA - minGYA + 1)) + minGYA;
-                    let gYB = gYA + gDy;
-
-                    pointA = { x: gXA * unitScaleX, y: gYA * unitScaleY };
-                    pointB = { x: gXB * unitScaleX, y: gYB * unitScaleY };
-                    targetSlope = chosen.s;
-                    targetInterceptB = pointA.y - chosen.s * pointA.x;
-                    lastGeneratedSlope = chosen.s;
-                    valid = true;
-
-                } else if (currentLevel === 3) {
-                    const fracCandidates = [
-                        { num: 1, den: 3 }, { num: -1, den: 3 },
-                        { num: 2, den: 3 }, { num: -2, den: 3 },
-                        { num: 4, den: 3 }, { num: -4, den: 3 },
-                        { num: 5, den: 3 }, { num: -5, den: 3 },
-                        { num: 1, den: 6 }, { num: -1, den: 6 },
-                        { num: 5, den: 6 }, { num: -5, den: 6 },
-                        { num: 1, den: 7 }, { num: -1, den: 7 },
-                        { num: 2, den: 7 }, { num: -2, den: 7 },
-                        { num: 3, den: 7 }, { num: -3, den: 7 },
-                        { num: 3, den: 4 }, { num: -3, den: 4 },
-                        { num: 2, den: 5 }, { num: -2, den: 5 },
-                        { num: 3, den: 5 }, { num: -3, den: 5 }
-                    ];
-                    let pool = fracCandidates.filter(f => (f.num / f.den) !== lastGeneratedSlope);
-                    let chosen = pickRandom(pool);
-
-                    unitScaleX = 1;
-                    unitScaleY = 1;
-
-                    let possibleMult = [];
-                    for (let m = 1; m * chosen.den <= 8; m++) {
-                        let gDx = m * chosen.den;
-                        let gDy = m * chosen.num;
-                        if (Math.abs(gDy) >= 1 && Math.abs(gDy) <= 8) possibleMult.push({ gDx, gDy });
-                    }
-                    if (possibleMult.length === 0) continue;
-
-                    let mult = pickRandom(possibleMult);
-                    let gXA = (currentMethod === 3) ? 0 : (Math.floor(Math.random() * Math.min(3, 9 - mult.gDx)) + 1);
-                    let gXB = gXA + mult.gDx;
-
-                    let minGYA = Math.max(1, 1 - mult.gDy);
-                    let maxGYA = Math.min(9, 9 - mult.gDy);
-                    if (minGYA > maxGYA) continue;
-
-                    let gYA = Math.floor(Math.random() * (maxGYA - minGYA + 1)) + minGYA;
-                    let gYB = gYA + mult.gDy;
-
-                    pointA = { x: gXA, y: gYA };
-                    pointB = { x: gXB, y: gYB };
-                    targetSlope = chosen.num / chosen.den;
-                    targetSlopeNum = chosen.num;
-                    targetSlopeDen = chosen.den;
-                    targetInterceptB = pointA.y - targetSlope * pointA.x;
-                    lastGeneratedSlope = targetSlope;
-                    valid = true;
-                }
-            } else {
-                unitScaleX = 1;
-                unitScaleY = 1;
-
-                const bPool = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
-                const negBPool = [-4, -3, -2, -1];
-                let bChosen = (Math.random() < 0.55) ? pickRandom(negBPool) : pickRandom(bPool);
-
-                if (currentLevel === 1) {
-                    const steepSlopes = [-4, -3, -2, 2, 3, 4];
-                    const unitSlopes = [-1, 1];
-                    let pool = (Math.random() < 0.85) ? steepSlopes : unitSlopes;
-                    let filtered = pool.filter(s => s !== lastGeneratedSlope);
-                    let s = pickRandom(filtered.length ? filtered : pool);
-
-                    let validXBs = [];
-                    for (let xB = 1; xB <= 9; xB++) {
-                        let yB = bChosen + s * xB;
-                        if (yB >= -4 && yB <= 4) validXBs.push({ x: xB, y: yB });
-                    }
-                    if (validXBs.length === 0) continue;
-
-                    let chosenB = pickRandom(validXBs);
-                    pointA = { x: 0, y: bChosen };
-                    pointB = { x: chosenB.x, y: chosenB.y };
-                    targetSlope = s;
-                    targetSlopeNum = s;
-                    targetSlopeDen = 1;
-                    targetInterceptB = bChosen;
-                    lastGeneratedSlope = s;
-                    valid = true;
-
-                } else if (currentLevel === 2) {
-                    const decCandidates = [
-                        { s: 0.5, stepX: 2 }, { s: -0.5, stepX: 2 },
-                        { s: 1.5, stepX: 2 }, { s: -1.5, stepX: 2 },
-                        { s: 2.5, stepX: 2 }, { s: -2.5, stepX: 2 },
-                        { s: 0.25, stepX: 4 }, { s: -0.25, stepX: 4 },
-                        { s: 0.75, stepX: 4 }, { s: -0.75, stepX: 4 },
-                        { s: 1.25, stepX: 4 }, { s: -1.25, stepX: 4 },
-                        { s: 0.2, stepX: 5 }, { s: -0.2, stepX: 5 },
-                        { s: 0.4, stepX: 5 }, { s: -0.4, stepX: 5 },
-                        { s: 0.6, stepX: 5 }, { s: -0.6, stepX: 5 },
-                        { s: 0.8, stepX: 5 }, { s: -0.8, stepX: 5 }
-                    ];
-                    let pool = decCandidates.filter(c => c.s !== lastGeneratedSlope);
-                    let chosen = pickRandom(pool);
-
-                    let validXBs = [];
-                    for (let m = 1; m * chosen.stepX <= 9; m++) {
-                        let xB = m * chosen.stepX;
-                        let yB = bChosen + chosen.s * xB;
-                        if (Number.isInteger(yB) && yB >= -4 && yB <= 4) {
-                            validXBs.push({ x: xB, y: yB });
-                        }
-                    }
-                    if (validXBs.length === 0) continue;
-
-                    let chosenB = pickRandom(validXBs);
-                    pointA = { x: 0, y: bChosen };
-                    pointB = { x: chosenB.x, y: chosenB.y };
-                    targetSlope = chosen.s;
-                    targetSlopeNum = chosen.s * chosen.stepX;
-                    targetSlopeDen = chosen.stepX;
-                    targetInterceptB = bChosen;
-                    lastGeneratedSlope = chosen.s;
-                    valid = true;
-
-                } else if (currentLevel === 3) {
-                    const fracCandidates = [
-                        { num: 1, den: 3 }, { num: -1, den: 3 },
-                        { num: 2, den: 3 }, { num: -2, den: 3 },
-                        { num: 4, den: 3 }, { num: -4, den: 3 },
-                        { num: 5, den: 3 }, { num: -5, den: 3 },
-                        { num: 3, den: 4 }, { num: -3, den: 4 },
-                        { num: 1, den: 4 }, { num: -1, den: 4 },
-                        { num: 2, den: 5 }, { num: -2, den: 5 },
-                        { num: 3, den: 5 }, { num: -3, den: 5 },
-                        { num: 4, den: 5 }, { num: -4, den: 5 },
-                        { num: 1, den: 6 }, { num: -1, den: 6 },
-                        { num: 5, den: 6 }, { num: -5, den: 6 },
-                        { num: 2, den: 7 }, { num: -2, den: 7 }
-                    ];
-                    let pool = fracCandidates.filter(f => (f.num / f.den) !== lastGeneratedSlope);
-                    let chosen = pickRandom(pool);
-
-                    let validXBs = [];
-                    for (let m = 1; m * chosen.den <= 9; m++) {
-                        let xB = m * chosen.den;
-                        let yB = bChosen + m * chosen.num;
-                        if (yB >= -4 && yB <= 4) {
-                            validXBs.push({ x: xB, y: yB });
-                        }
-                    }
-                    if (validXBs.length === 0) continue;
-
-                    let chosenB = pickRandom(validXBs);
-                    pointA = { x: 0, y: bChosen };
-                    pointB = { x: chosenB.x, y: chosenB.y };
-                    targetSlope = chosen.num / chosen.den;
-                    targetSlopeNum = chosen.num;
-                    targetSlopeDen = chosen.den;
-                    targetInterceptB = bChosen;
-                    lastGeneratedSlope = targetSlope;
-                    valid = true;
-                }
-            }
-        }
-
-        if (!valid) {
-            unitScaleX = 1; unitScaleY = 1;
-            if (currentMethod >= 4) {
-                pointA = { x: 0, y: -2 }; pointB = { x: 3, y: 4 };
-                targetSlope = 2; targetSlopeNum = 2; targetSlopeDen = 1; targetInterceptB = -2;
-            } else {
-                pointA = { x: 1, y: 2 }; pointB = { x: 4, y: 8 };
-                targetSlope = 2; targetSlopeNum = 2; targetSlopeDen = 1; targetInterceptB = 0;
-            }
-        }
-
-        document.getElementById('m3-b-display').innerText = formatNumber(pointA.y);
+      toolbar.style.display = "flex";
+      renderPathOverview(groups);
     }
 
-    function drawFullLineAcrossGrid(slope, interceptB, strokeStyle, lineWidth = 2.5, dashArray = []) {
-        const xMinMath = 0;
-        const xMaxMath = gridSize * unitScaleX;
-        const yMinMath = yMinGrid * unitScaleY;
-        const yMaxMath = yMaxGrid * unitScaleY;
+    // --- Vue 1 : Vue d'ensemble par chapitres (1 carte par application) ---
+    function renderPathOverview(groups) {
+      const container = document.getElementById("path-container");
+      const allChapters = state.catalogue?.chapitres || [];
 
-        let pts = [];
-        let yAt0 = interceptB;
-        if (yAt0 >= yMinMath - 1e-6 && yAt0 <= yMaxMath + 1e-6) pts.push({ x: xMinMath, y: yAt0 });
+      if (groups.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            Aucune activité disponible pour ce filtre pour le moment.
+          </div>`;
+        return;
+      }
 
-        let yAtMax = slope * xMaxMath + interceptB;
-        if (yAtMax >= yMinMath - 1e-6 && yAtMax <= yMaxMath + 1e-6) pts.push({ x: xMaxMath, y: yAtMax });
+      const levelChapters = allChapters
+        .filter(c => c.niveau === state.selectedLevel)
+        .sort((a, b) => (a.ordre || 99) - (b.ordre || 99));
 
-        if (Math.abs(slope) > 1e-9) {
-            let xAtBottom = (yMinMath - interceptB) / slope;
-            if (xAtBottom > xMinMath + 1e-6 && xAtBottom < xMaxMath - 1e-6) pts.push({ x: xAtBottom, y: yMinMath });
+      const levelChapterIds = new Set(levelChapters.map(c => c.id));
+      const revisionGroups = groups.filter(g => !levelChapterIds.has(g.chapitre));
 
-            let xAtTop = (yMaxMath - interceptB) / slope;
-            if (xAtTop > xMinMath + 1e-6 && xAtTop < xMaxMath - 1e-6) pts.push({ x: xAtTop, y: yMaxMath });
+      let html = "";
+
+      if (revisionGroups.length > 0) {
+        html += renderChapterBlock(
+          {
+            id: "revisions",
+            titre: "Révisions & Bases indispensables",
+            couleur: "#0ea5e9",
+            icone: "ruler"
+          },
+          revisionGroups,
+          "Automatismes transversaux recommandés pour ce niveau"
+        );
+      }
+
+      for (const chap of levelChapters) {
+        const chapGroups = groups.filter(g => g.chapitre === chap.id);
+        if (chapGroups.length > 0) {
+          html += renderChapterBlock(chap, chapGroups);
         }
+      }
 
-        if (pts.length >= 2) {
-            pts.sort((a, b) => a.x - b.x);
-            const p1 = toCanvasCoords(pts[0].x, pts[0].y);
-            const p2 = toCanvasCoords(pts[pts.length - 1].x, pts[pts.length - 1].y);
+      container.innerHTML = html;
 
-            ctx.save();
-            ctx.strokeStyle = strokeStyle;
-            ctx.lineWidth = lineWidth;
-            ctx.setLineDash(dashArray);
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
-            ctx.restore();
-        }
+      // Clic sur "Ouvrir l'application" (pour les applications multi-niveaux)
+      container.querySelectorAll("[data-open-group]").forEach(el => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const gid = el.getAttribute("data-open-group");
+          state.selectedAppGroupId = gid;
+          renderMainView();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      // Clic direct sur "Démarrer" (pour les applications à niveau unique)
+      container.querySelectorAll("[data-launch-id]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const appId = btn.getAttribute("data-launch-id");
+          const app = getNormalizedSteps().find(a => a.id === appId);
+          if (app) launchApp(app);
+        });
+      });
     }
 
-    function drawGrid() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const aidsActive = areVisualAidsActive();
-        
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        
-        ctx.strokeStyle = '#1e293b'; 
-        ctx.lineWidth = 1.25;
-        const origin = toCanvasCoords(0, 0);
+    function renderChapterBlock(chap, groups, customSubtitle = null) {
+      // Compter le total des étapes validées dans ce chapitre
+      const allTrackedSteps = groups.flatMap(g => g.steps).filter(a => a.suiviActif !== false);
+      const doneCount = allTrackedSteps.filter(a => {
+        const sc = state.bestScores[a.id]?.bestScore;
+        return getMedalForApp(a, sc) !== null;
+      }).length;
 
-        for (let i = 0; i <= gridSize; i++) {
-            const posV = padding + i * cellSize;
-            ctx.beginPath(); ctx.moveTo(posV, padding); ctx.lineTo(posV, canvas.height - padding); ctx.stroke();
-        }
-        for (let i = 0; i <= gridSize; i++) {
-            const posH = canvas.height - padding - i * cellSize;
-            ctx.beginPath(); ctx.moveTo(padding, posH); ctx.lineTo(canvas.width - padding, posH); ctx.stroke();
-        }
+      const pct = allTrackedSteps.length > 0 ? Math.round((doneCount / allTrackedSteps.length) * 100) : 0;
+      const color = chap.couleur || "#2563eb";
+      const icon = ICONS[chap.icone] || ICONS.default;
 
-        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(padding, origin.y); ctx.lineTo(canvas.width - padding, origin.y); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(origin.x, padding); ctx.lineTo(origin.x, canvas.height - padding); ctx.stroke();
+      const cardsHtml = groups.map(grp => {
+        return grp.steps.length > 1
+          ? renderGroupSummaryCard(grp)
+          : renderSingleStepCard(grp.steps[0], false);
+      }).join("");
 
-        ctx.save();
-        ctx.font = 'bold 17px "Share Tech Mono", monospace';
-        ctx.lineJoin = 'round';
+      return `
+        <article class="chapter-section">
+          <div class="chapter-stripe" style="background: ${color}"></div>
+          <div class="chapter-header">
+            <div class="chapter-title-wrap">
+              <div class="chapter-icon" style="background: ${color}">${icon}</div>
+              <div>
+                <h2 class="chapter-title">${escapeHtml(chap.titre)}</h2>
+                <div class="chapter-subtitle">${customSubtitle || `${groups.length} application${groups.length > 1 ? "s" : ""}`}</div>
+              </div>
+            </div>
+            ${allTrackedSteps.length > 0 ? `
+              <div class="chapter-progress">
+                <span>${doneCount}/${allTrackedSteps.length} étape${allTrackedSteps.length > 1 ? "s" : ""} validée${doneCount > 1 ? "s" : ""}</span>
+                <div class="mini-bar">
+                  <div class="mini-bar-fill" style="width: ${pct}%; background: ${color}"></div>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+          <div class="path-grid">${cardsHtml}</div>
+        </article>
+      `;
+    }
 
-        for (let i = 0; i <= gridSize; i++) {
-            const posV = padding + i * cellSize;
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(posV, origin.y - 5);
-            ctx.lineTo(posV, origin.y + 5);
-            ctx.stroke();
+    // Carte compacte unique pour une application contenant plusieurs niveaux/étapes
+    function renderGroupSummaryCard(group) {
+      const steps = group.steps;
+      const totalSteps = steps.length;
+      let validatedSteps = 0;
+      let totalPossibleXp = 0;
+      let earnedXp = 0;
+      let bestStreakMax = 0;
+      let totalSeries = 0;
+      let latestGrade = "";
+      const groupBadgesSet = new Set();
+      const medalsIcons = [];
+      let hasNew = false;
 
-            if (i !== 0 || yMinGrid === 0) {
-                const labelXVal = String(formatNumber(i * unitScaleX));
-                const labelYPos = (yMinGrid < 0) ? (origin.y + 24) : (canvas.height - padding + 26);
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.strokeStyle = '#0f172a';
-                ctx.lineWidth = 5;
-                ctx.strokeText(labelXVal, posV, labelYPos);
-                ctx.fillStyle = '#ffffff';
-                ctx.fillText(labelXVal, posV, labelYPos);
-            }
-        }
+      for (const st of steps) {
+        if (isNewApp(st.datePublication)) hasNew = true;
+        const baseXp = Number(st.xp ?? state.catalogue?.reglesParDefaut?.xpBase ?? 100);
+        totalPossibleXp += baseXp;
 
-        for (let i = 0; i <= gridSize; i++) {
-            const gY = yMinGrid + i;
-            const posH = canvas.height - padding - i * cellSize;
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(origin.x - 5, posH);
-            ctx.lineTo(origin.x + 5, posH);
-            ctx.stroke();
-
-            const labelYVal = String(formatNumber(gY * unitScaleY));
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'middle';
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 5;
-            ctx.strokeText(labelYVal, padding - 12, posH);
-            ctx.fillStyle = gY < 0 ? '#fda4af' : '#ffffff';
-            ctx.fillText(labelYVal, padding - 12, posH);
-        }
-
-        ctx.font = 'extrabold 18px "Inter", sans-serif';
-        ctx.fillStyle = '#38bdf8';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('x', canvas.width - padding + 14, origin.y);
-        ctx.textAlign = 'center';
-        ctx.fillText('y', origin.x, padding - 22);
-        ctx.restore();
-
-        if (currentMethod === 4) {
-            drawFullLineAcrossGrid(targetSlope, targetInterceptB, '#6366f1', 3.5);
-        }
-
-        const activeCoef = getUserCoefficient();
-        if (aidsActive && currentMethod <= 4 && activeCoef !== null && !isNaN(activeCoef) && animationPhase === 'idle' && !showGlobalDisplacement) {
-            if (currentMethod === 4) {
-                const bUser = parseFloat(m4BInput.value) || 0;
-                drawFullLineAcrossGrid(activeCoef, bUser, 'rgba(59, 130, 246, 0.55)', 2.5, [6, 6]);
-            } else {
-                ctx.save();
-                ctx.strokeStyle = 'rgba(59, 130, 246, 0.5)';
-                ctx.lineWidth = 2.5;
-                ctx.setLineDash([6, 6]);
-                ctx.beginPath();
-                
-                let pStart = toCanvasCoords(pointA.x, pointA.y);
-                ctx.moveTo(pStart.x, pStart.y);
-
-                if (currentMethod === 3) {
-                    let projX = pointB.x;
-                    let projY = pointA.y + (activeCoef * (pointB.x - pointA.x));
-                    let pProj = toCanvasCoords(projX, projY);
-                    ctx.lineTo(pProj.x, pProj.y);
-                } else {
-                    let projX = pointA.x;
-                    let projY = pointA.y;
-                    let stepSize = currentMethod === 1 ? 1 : (parseFloat(m2XInput.value) || 1);
-                    if (stepSize <= 0) stepSize = 1;
-                    
-                    let guard = 0;
-                    while (projX < pointB.x - 1e-6 && guard < 50) {
-                        guard++;
-                        let nextX = Math.min(pointB.x, projX + stepSize);
-                        let actualStep = nextX - projX;
-                        projX = nextX;
-                        let p1 = toCanvasCoords(projX, projY);
-                        ctx.lineTo(p1.x, p1.y);
-                        projY += activeCoef * actualStep;
-                        let p2 = toCanvasCoords(projX, projY);
-                        ctx.lineTo(p2.x, p2.y);
-                    }
-                }
-                ctx.stroke();
-                ctx.restore();
-            }
-        }
-
-        if (currentMethod === 5) {
-            if (placedP1 && placedP2 && Math.abs(placedP2.x - placedP1.x) > 1e-6) {
-                const sUser = (placedP2.y - placedP1.y) / (placedP2.x - placedP1.x);
-                const bUser = placedP1.y - sUser * placedP1.x;
-                drawFullLineAcrossGrid(sUser, bUser, '#10b981', 3);
-            }
-
-            if (placedP1) {
-                const cp1 = toCanvasCoords(placedP1.x, placedP1.y);
-                ctx.fillStyle = '#f59e0b';
-                ctx.beginPath(); ctx.arc(cp1.x, cp1.y, 8, 0, Math.PI * 2); ctx.fill();
-                if (aidsActive) {
-                    drawLabel(ctx, `P₁(${formatNumber(placedP1.x)} ; ${formatNumber(placedP1.y)})`, Math.max(85, cp1.x), cp1.y - 26, 'rgba(15, 23, 42, 0.95)', '#fbbf24', '#f59e0b');
-                }
-            }
-
-            if (placedP2) {
-                const cp2 = toCanvasCoords(placedP2.x, placedP2.y);
-                ctx.fillStyle = '#10b981';
-                ctx.beginPath(); ctx.arc(cp2.x, cp2.y, 8, 0, Math.PI * 2); ctx.fill();
-                if (aidsActive) {
-                    drawLabel(ctx, `P₂(${formatNumber(placedP2.x)} ; ${formatNumber(placedP2.y)})`, Math.min(canvas.width - 85, cp2.x), cp2.y - 26, 'rgba(15, 23, 42, 0.95)', '#34d399', '#10b981');
-                }
-            }
-
-            if (hoverMathPoint && animationPhase === 'idle') {
-                const ch = toCanvasCoords(hoverMathPoint.x, hoverMathPoint.y);
-                ctx.strokeStyle = !placedP1 ? '#f59e0b' : '#10b981';
-                ctx.lineWidth = 2.5;
-                ctx.beginPath(); ctx.arc(ch.x, ch.y, 10, 0, Math.PI * 2); ctx.stroke();
-                if (aidsActive) {
-                    drawLabel(ctx, `(${formatNumber(hoverMathPoint.x)} ; ${formatNumber(hoverMathPoint.y)})`, Math.min(canvas.width - 80, Math.max(80, ch.x)), ch.y + 28, 'rgba(15, 23, 42, 0.95)', '#f8fafc', '#64748b');
-                }
-            }
-        }
-
-        if (showDisplacement) {
-            if (currentMethod >= 3) {
-                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
-                ctx.beginPath();
-                let pStart = toCanvasCoords(startX, startY);
-                ctx.moveTo(pStart.x, pStart.y);
-                let pRobot = toCanvasCoords(robotX, robotY);
-                ctx.lineTo(pRobot.x, pRobot.y);
-                ctx.stroke();
-            } else {
-                ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.setLineDash([5, 5]);
-                ctx.beginPath();
-                let pStart = toCanvasCoords(pointA.x, pointA.y);
-                ctx.moveTo(pStart.x, pStart.y);
-                
-                for (let i = 1; i < trajectoryPoints.length; i++) {
-                    let prev = trajectoryPoints[i-1]; let curr = trajectoryPoints[i];
-                    ctx.lineTo(toCanvasCoords(curr.x, prev.y).x, toCanvasCoords(curr.x, prev.y).y);
-                    ctx.lineTo(toCanvasCoords(curr.x, curr.y).x, toCanvasCoords(curr.x, curr.y).y);
-                }
-                
-                if (animationPhase === 'horizontal') {
-                    ctx.lineTo(toCanvasCoords(robotX, robotY).x, toCanvasCoords(robotX, robotY).y);
-                } else if (animationPhase === 'vertical') {
-                    ctx.lineTo(toCanvasCoords(targetX, startY).x, toCanvasCoords(targetX, startY).y);
-                    ctx.lineTo(toCanvasCoords(robotX, robotY).x, toCanvasCoords(robotX, robotY).y);
-                }
-                ctx.stroke(); ctx.setLineDash([]);
-
-                ctx.save();
-                ctx.font = 'bold 14px "Share Tech Mono", monospace';
-                ctx.strokeStyle = '#0f172a';
-                ctx.lineWidth = 4;
-                ctx.fillStyle = '#fbbf24';
-                for (let i = 1; i < trajectoryPoints.length; i++) {
-                    let prev = trajectoryPoints[i-1]; let curr = trajectoryPoints[i];
-                    let pPrev = toCanvasCoords(prev.x, prev.y);
-                    let pCorner = toCanvasCoords(curr.x, prev.y);
-                    let pCurr = toCanvasCoords(curr.x, curr.y);
-                    
-                    ctx.textAlign = 'center';
-                    let dxVal = curr.x - prev.x;
-                    let dxTxt = `+${formatNumber(dxVal)}`;
-                    ctx.strokeText(dxTxt, (pPrev.x + pCorner.x) / 2, pCorner.y - 8);
-                    ctx.fillText(dxTxt, (pPrev.x + pCorner.x) / 2, pCorner.y - 8);
-
-                    ctx.textAlign = 'left';
-                    let dyVal = curr.y - prev.y;
-                    let dyTxt = dyVal > 0 ? `+${formatNumber(dyVal)}` : `${formatNumber(dyVal)}`;
-                    ctx.strokeText(dyTxt, pCorner.x + 8, (pCorner.y + pCurr.y) / 2 + 4);
-                    ctx.fillText(dyTxt, pCorner.x + 8, (pCorner.y + pCurr.y) / 2 + 4);
-                }
-                ctx.restore();
-            }
-        }
-
-        if (showGlobalDisplacement && currentMethod <= 4) {
-            ctx.save();
-            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
-            let pStart = toCanvasCoords(pointA.x, pointA.y);
-            let pEnd = toCanvasCoords(currentMathX, currentMathY);
-            let deltaX_Y = Math.min(canvas.height - 26, Math.max(pStart.y, pEnd.y) + 32);
-            let deltaY_X = Math.min(canvas.width - 95, Math.max(pStart.x, pEnd.x) + 28);
-
-            ctx.beginPath(); ctx.moveTo(pStart.x, deltaX_Y); ctx.lineTo(pEnd.x, deltaX_Y); ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.font = 'bold 15px "Share Tech Mono", monospace';
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 4;
-            ctx.fillStyle = '#e879f9';
-            ctx.textAlign = 'center';
-            const dxGlobalTxt = `Δx = ${formatNumber(currentMathX - pointA.x)}`;
-            ctx.strokeText(dxGlobalTxt, (pStart.x + pEnd.x) / 2, deltaX_Y + 18);
-            ctx.fillText(dxGlobalTxt, (pStart.x + pEnd.x) / 2, deltaX_Y + 18);
-
-            ctx.textAlign = 'left';
-            let gDy = currentMathY - pointA.y;
-            const dyGlobalTxt = `Δy = ${gDy >= 0 ? '+' : ''}${formatNumber(gDy)}`;
-            ctx.strokeText(dyGlobalTxt, deltaY_X + 10, (pStart.y + pEnd.y) / 2 + 5);
-            ctx.fillText(dyGlobalTxt, deltaY_X + 10, (pStart.y + pEnd.y) / 2 + 5);
-            ctx.restore();
-        }
-
-        if (currentMethod <= 4) {
-            const pA = toCanvasCoords(pointA.x, pointA.y);
-            ctx.fillStyle = '#3b82f6';
-            ctx.beginPath(); ctx.arc(pA.x, pA.y, 7, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.arc(pA.x, pA.y, 12, 0, Math.PI * 2); ctx.stroke();
-
-            if (aidsActive) {
-                const labelA = `A(${formatNumber(pointA.x)} ; ${formatNumber(pointA.y)})`;
-                drawLabel(ctx, labelA, Math.max(85, pA.x), pA.y - 28, 'rgba(15, 23, 42, 0.95)', '#93c5fd', '#3b82f6');
-            } else {
-                drawLabel(ctx, `A`, pA.x + 22, pA.y - 18, 'rgba(15, 23, 42, 0.95)', '#93c5fd', '#3b82f6');
-            }
-
-            const pB = toCanvasCoords(pointB.x, pointB.y);
-            ctx.fillStyle = '#ef4444';
-            ctx.beginPath(); ctx.arc(pB.x, pB.y, 15, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#ffffff'; ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText('🔋', pB.x, pB.y + 5);
-
-            if (aidsActive) {
-                const labelB = `B(${formatNumber(pointB.x)} ; ${formatNumber(pointB.y)})`;
-                drawLabel(ctx, labelB, Math.min(canvas.width - 85, pB.x), pB.y - 32, 'rgba(15, 23, 42, 0.95)', '#fca5a5', '#ef4444');
-            } else {
-                drawLabel(ctx, `B`, pB.x + 24, pB.y - 22, 'rgba(15, 23, 42, 0.95)', '#fca5a5', '#ef4444');
-            }
-        }
-
-        if (currentMethod < 3) {
-            trajectoryPoints.forEach(p => {
-                const cp = toCanvasCoords(p.x, p.y);
-                ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.arc(cp.x, cp.y, 5, 0, Math.PI * 2); ctx.fill();
+        const rec = state.bestScores[st.id];
+        if (rec) {
+          totalSeries += rec.attempts || 0;
+          const d = rec.lastDetails || {};
+          if (typeof d.record_serie === "number" && d.record_serie > bestStreakMax) {
+            bestStreakMax = d.record_serie;
+          }
+          if (typeof d.grade === "string" && d.grade.trim()) {
+            latestGrade = d.grade.trim();
+          }
+          if (Array.isArray(d.badges)) {
+            d.badges.forEach(b => {
+              if (typeof b === "string" && b.trim()) groupBadgesSet.add(b.trim());
             });
-        }
-    }
-
-    function drawRobot(x, y) {
-        const cp = toCanvasCoords(x, y);
-        ctx.save();
-        ctx.translate(cp.x, cp.y);
-
-        let pulseIntensity = (Math.sin(Date.now() / 150) + 1) / 2;
-        ctx.shadowColor = '#10b981';
-        ctx.shadowBlur = 10 + pulseIntensity * 8;
-
-        ctx.fillStyle = '#10b981';
-        ctx.beginPath();
-        ctx.arc(0, 0, 14, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#38bdf8';
-        ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 5;
-        ctx.beginPath();
-        ctx.arc(-5, -2, 3, 0, Math.PI * 2);
-        ctx.arc(5, -2, 3, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = '#047857';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-8, 5);
-        ctx.lineTo(8, 5);
-        ctx.stroke();
-
-        ctx.restore();
-    }
-
-    function smoothAnimationLoop() {
-        if (animationPhase === 'idle') return;
-        progress += 1;
-        let t = progress / duration; if (t > 1) t = 1;
-
-        robotX = startX + (targetX - startX) * t;
-        robotY = startY + (targetY - startY) * t;
-        
-        playEngineHum();
-        drawGrid(); 
-        drawRobot(robotX, robotY);
-
-        if (t < 1) { 
-            animationFrameId = requestAnimationFrame(smoothAnimationLoop); 
-        } else { 
-            handlePhaseEnd(); 
-        }
-    }
-
-    function handlePhaseEnd() {
-        progress = 0;
-        if (animationPhase === 'diagonal') {
-            currentMathX = targetX;
-            currentMathY = targetY;
-            animationPhase = 'idle';
-            showGlobalDisplacement = true;
-            checkArrival();
-        } else if (animationPhase === 'horizontal') {
-            currentMathX = targetX;
-            animationPhase = 'vertical';
-            let actualStepX = currentMathX - startX;
-            startX = robotX; startY = robotY; targetX = currentMathX;
-            targetY = currentMathY + (userSlope * actualStepX);
-            timeoutId = setTimeout(() => { if (animationPhase !== 'idle') animationFrameId = requestAnimationFrame(smoothAnimationLoop); }, 70);
-        } else if (animationPhase === 'vertical') {
-            currentMathY = targetY;
-            trajectoryPoints.push({ x: currentMathX, y: currentMathY });
-
-            if (currentMathX < pointB.x && Math.abs(currentMathX - pointB.x) > 0.01) {
-                animationPhase = 'horizontal';
-                startX = robotX; startY = robotY;
-                targetX = Math.min(pointB.x, currentMathX + stepXSize);
-                targetY = currentMathY;
-                timeoutId = setTimeout(() => { if (animationPhase !== 'idle') animationFrameId = requestAnimationFrame(smoothAnimationLoop); }, 70);
-            } else {
-                animationPhase = 'idle'; showGlobalDisplacement = true; checkArrival();
+          }
+          const m = getMedalForApp(st, rec.bestScore);
+          if (m) {
+            validatedSteps++;
+            if (m === "or") {
+              medalsIcons.push("🥇");
+              earnedXp += baseXp + (rec.bestScore === 100 ? 25 : 0);
+            } else if (m === "argent") {
+              medalsIcons.push("🥈");
+              earnedXp += Math.round(baseXp * 0.7);
+            } else if (m === "bronze") {
+              medalsIcons.push("🥉");
+              earnedXp += Math.round(baseXp * 0.4);
             }
+          }
         }
+      }
+
+      const pct = Math.round((validatedSteps / totalSteps) * 100);
+      const borderClass = validatedSteps === totalSteps
+        ? " medal-or"
+        : validatedSteps > 0
+        ? " medal-argent"
+        : "";
+
+      const summaryChips = [];
+      if (latestGrade) summaryChips.push(latestGrade);
+      if (groupBadgesSet.size > 0) summaryChips.push(`🏅 ${groupBadgesSet.size} succès`);
+      if (totalSeries > 0) summaryChips.push(`↻ ${totalSeries} série${totalSeries > 1 ? "s" : ""}`);
+      if (bestStreakMax > 0) summaryChips.push(`🔥 Record : ${bestStreakMax}`);
+
+      return `
+        <div class="app-card clickable-card${borderClass}" data-open-group="${escapeHtml(group.groupId)}">
+          <div>
+            <div class="card-top">
+              <div class="badges-row">
+                <span class="badge badge-levels">📚 ${totalSteps} niveaux</span>
+                ${hasNew ? `<span class="badge badge-new">✨ Nouveau</span>` : ""}
+              </div>
+              <div class="medal-badge" title="Médailles obtenues dans cette application">
+                ${medalsIcons.join("")}
+              </div>
+            </div>
+
+            <h3 class="app-title">${group.icone ? group.icone + " " : ""}${escapeHtml(group.titre)}</h3>
+            <p class="app-desc">${escapeHtml(group.description)}</p>
+
+            <div class="group-progress-wrap">
+              <div class="group-progress-head">
+                <span>Progression</span>
+                <span>${validatedSteps} / ${totalSteps} niveaux validés</span>
+              </div>
+              <div class="group-bar-bg">
+                <div class="group-bar-fill" style="width: ${pct}%"></div>
+              </div>
+            </div>
+
+            ${summaryChips.length > 0 ? `
+              <div class="details-chips">
+                ${summaryChips.map(c => `<span class="detail-chip">${escapeHtml(c)}</span>`).join("")}
+              </div>
+            ` : ""}
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="app-meta">
+              <span>XP gagnés : <span class="score-pill">${earnedXp} / ${totalPossibleXp} XP</span></span>
+              <span>${pct} %</span>
+            </div>
+
+            <button class="launch-btn" data-open-group="${escapeHtml(group.groupId)}">
+              📂 Choisir un niveau (${totalSteps})
+            </button>
+          </div>
+        </div>
+      `;
     }
 
-    function checkArrival() {
-        drawGrid(); drawRobot(robotX, robotY);
-        
-        let isSuccess = false;
-        if (currentMethod === 4) {
-            isSuccess = Math.abs(userSlope - targetSlope) < 0.01 && Math.abs(userInterceptB - targetInterceptB) < 0.01;
-        } else if (currentMethod === 5) {
-            const p1Ok = placedP1 && Math.abs(placedP1.x) < 0.01 && Math.abs(placedP1.y - targetInterceptB) < 0.01;
-            const p2Ok = placedP2 && Math.abs(placedP2.x) > 0.01 && Math.abs(placedP2.y - (targetSlope * placedP2.x + targetInterceptB)) < 0.01;
-            isSuccess = Boolean(p1Ok && p2Ok);
+    // --- Vue 2 : Détail d'une application choisie (affiche ses différents niveaux) ---
+    function renderAppDetailView(group) {
+      const container = document.getElementById("path-container");
+      const allChapters = state.catalogue?.chapitres || [];
+      const chap = allChapters.find(c => c.id === group.chapitre);
+
+      let validated = 0;
+      let earnedXp = 0;
+      const medals = [];
+
+      for (const st of group.steps) {
+        const rec = state.bestScores[st.id];
+        const m = getMedalForApp(st, rec?.bestScore);
+        const baseXp = Number(st.xp ?? state.catalogue?.reglesParDefaut?.xpBase ?? 100);
+        if (m) {
+          validated++;
+          if (m === "or") { medals.push("🥇"); earnedXp += baseXp + (rec.bestScore === 100 ? 25 : 0); }
+          if (m === "argent") { medals.push("🥈"); earnedXp += Math.round(baseXp * 0.7); }
+          if (m === "bronze") { medals.push("🥉"); earnedXp += Math.round(baseXp * 0.4); }
+        }
+      }
+
+      const stepsHtml = group.steps.map(step => renderSingleStepCard(step, true)).join("");
+
+      container.innerHTML = `
+        <section class="app-detail-view">
+          <div class="detail-nav-bar">
+            <button class="btn" id="btn-back-to-path">← Retour au parcours</button>
+            ${chap ? `<span class="badge">${escapeHtml(chap.titre)}</span>` : ""}
+          </div>
+
+          <div class="detail-hero">
+            <div>
+              <h2>${group.icone ? group.icone + " " : ""}${escapeHtml(group.titre)}</h2>
+              <p>${escapeHtml(group.description)}</p>
+            </div>
+
+            <div class="detail-stats-box">
+              <div class="detail-stat-item">
+                <strong>${validated} / ${group.steps.length}</strong>
+                <span>Niveaux validés</span>
+              </div>
+              <div class="detail-stat-item">
+                <strong>${earnedXp} XP</strong>
+                <span>Gagnés</span>
+              </div>
+              <div class="detail-stat-item">
+                <strong>${medals.length > 0 ? medals.join(" ") : "—"}</strong>
+                <span>Médailles</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="path-grid" style="padding-left: 0;">
+            ${stepsHtml}
+          </div>
+        </section>
+      `;
+
+      document.getElementById("btn-back-to-path").onclick = () => {
+        state.selectedAppGroupId = null;
+        renderMainView();
+      };
+
+      container.querySelectorAll("[data-launch-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const appId = btn.getAttribute("data-launch-id");
+          const app = getNormalizedSteps().find(a => a.id === appId);
+          if (app) launchApp(app);
+        });
+      });
+    }
+
+    // Carte d'un niveau individuel (utilisée dans la vue détail d'une appli, ou directement si appli à 1 niveau)
+    function renderSingleStepCard(app, isInsideGroupView = false) {
+      const record = state.bestScores[app.id];
+      const medal = app.suiviActif !== false ? getMedalForApp(app, record?.bestScore) : null;
+      const prereqCheck = checkPrerequisites(app);
+      const isBientot = app.statut === "verrouille";
+      const isLocked = isBientot || !prereqCheck.unlocked;
+
+      const medalIcon = medal === "or" ? "🥇" : medal === "argent" ? "🥈" : medal === "bronze" ? "🥉" : "";
+      const medalClass = medal ? ` medal-${medal}` : "";
+
+      let prereqHtml = "";
+      if (isBientot) {
+        prereqHtml = `<div class="prereq-notice">🚧 Activité en préparation, bientôt disponible.</div>`;
+      } else if (!prereqCheck.unlocked) {
+        const txt = prereqCheck.missing
+          .map(m => `<strong>${escapeHtml(m.titre)}</strong> (${m.minScore} % min.)`)
+          .join(", ");
+        prereqHtml = `<div class="prereq-notice">🔒 Prérequis : valide ${txt}</div>`;
+      }
+
+      return `
+        <div class="app-card${isLocked ? " locked" : ""}${medalClass}">
+          <div>
+            <div class="card-top">
+              <div class="badges-row">
+                ${isInsideGroupView && app.ordre ? `<span class="badge badge-levels">Étape ${app.ordre}</span>` : ""}
+                <span class="badge">${TYPE_LABELS[app.type] || "📘 Activité"}</span>
+                ${app.dureeEstimeeMin ? `<span class="badge">⏱ ${app.dureeEstimeeMin} min</span>` : ""}
+                ${isNewApp(app.datePublication) ? `<span class="badge badge-new">✨ Nouveau</span>` : ""}
+                ${app.statut === "brouillon" ? `<span class="badge badge-draft">Brouillon</span>` : ""}
+              </div>
+              <div class="medal-badge" title="${medal ? "Médaille obtenue" : ""}">${medalIcon}</div>
+            </div>
+
+            <h3 class="app-title">${escapeHtml(app.titre)}</h3>
+            <p class="app-desc">${escapeHtml(app.description || "")}</p>
+            ${renderDetailsChips(record)}
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            ${prereqHtml}
+
+            <div class="app-meta">
+              ${app.suiviActif === false
+                ? `<span>Exploration libre</span><span>Sans note</span>`
+                : `<span>Meilleur : <span class="score-pill">${record ? record.bestScore + " %" : "—"}</span></span>
+                   <span>+${app.xp || 100} XP</span>`
+              }
+            </div>
+
+            <button class="launch-btn" data-launch-id="${app.id}" ${isLocked ? "disabled" : ""}>
+              ${isLocked ? "🔒 Verrouillé" : (record ? "↻ S'entraîner à nouveau" : "▶ Démarrer")}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDetailsChips(record) {
+      if (!record) return "";
+      const d = record.lastDetails || {};
+      const chips = [];
+
+      if (record.attempts > 1) {
+        chips.push(`↻ ${record.attempts} séries`);
+      }
+      if (typeof d.record_serie === "number" && d.record_serie > 0) {
+        chips.push(`🔥 Record : ${d.record_serie}`);
+      }
+      if (typeof d.grade === "string" && d.grade.trim()) {
+        chips.push(d.grade.trim());
+      }
+      if (Array.isArray(d.badges) && d.badges.length > 0) {
+        chips.push(`🏅 ${d.badges.length} succès`);
+      } else if (typeof d.succes_count === "number" && d.succes_count > 0) {
+        chips.push(`🏆 ${d.succes_count} succès`);
+      }
+      if (Array.isArray(d.paliers_debloques) && d.paliers_debloques.length > 0) {
+        chips.push(`🎯 Paliers : ${d.paliers_debloques.join(", ")}`);
+      }
+      if (d.enroulement_etendu === true) {
+        chips.push(`🌀 Enroulement étendu`);
+      }
+      if (typeof d.bonnes_brutes === "string") {
+        chips.push(`✅ Dernière : ${d.bonnes_brutes}`);
+      }
+      if (typeof d.aides_utilisees === "number") {
+        chips.push(`💡 Aides : ${d.aides_utilisees}`);
+      }
+
+      if (chips.length === 0) return "";
+      return `
+        <div class="details-chips">
+          ${chips.map(c => `<span class="detail-chip">${escapeHtml(c)}</span>`).join("")}
+        </div>
+      `;
+    }
+
+    function launchApp(app) {
+      const sep = app.url.includes("?") ? "&" : "?";
+      let targetUrl = `${app.url}${sep}code=${encodeURIComponent(state.studentCode)}`;
+
+      // Bascule automatique en mode Seconde sur Trigo Master si l'élève est sur l'onglet Seconde
+      if (state.selectedLevel === "2nde" && (app.id.startsWith("trigo-") || app.groupe === "trigo-master")) {
+        targetUrl += "&mode=seconde";
+      }
+
+      if (app.modeOuverture === "iframe") {
+        document.getElementById("iframe-title").textContent = app.titre;
+        document.getElementById("iframe-frame").src = targetUrl;
+        document.getElementById("iframe-modal").classList.add("open");
+      } else {
+        window.open(targetUrl, "_blank", "noopener");
+        showToast("Application ouverte dans un nouvel onglet. Ton score sera synchronisé à ton retour !");
+      }
+    }
+
+    // --- Événements ---
+    function bindEvents() {
+      document.getElementById("brand-home").onclick = () => {
+        state.selectedAppGroupId = null;
+        renderMainView();
+      };
+
+      document.getElementById("btn-change-code").onclick = () => {
+        document.getElementById("input-student-code").value = state.studentCode;
+        document.getElementById("code-modal").classList.add("open");
+      };
+
+      document.getElementById("code-form").onsubmit = (e) => {
+        e.preventDefault();
+        const val = document.getElementById("input-student-code").value.trim().toUpperCase();
+        if (!val) return;
+        document.getElementById("code-modal").classList.remove("open");
+        state.selectedAppGroupId = null;
+        setStudentCode(val, true);
+      };
+
+      document.getElementById("btn-demo-code").onclick = () => {
+        document.getElementById("code-modal").classList.remove("open");
+        state.selectedAppGroupId = null;
+        setStudentCode("TEST-TRIGO", true);
+      };
+
+      document.getElementById("btn-profile-badges").onclick = () => {
+        openProfileBadgesModal();
+      };
+
+      document.getElementById("btn-close-badges-modal").onclick = () => {
+        document.getElementById("badges-profile-modal").classList.remove("open");
+      };
+
+      document.getElementById("badges-profile-modal").onclick = (e) => {
+        if (e.target.id === "badges-profile-modal") {
+          document.getElementById("badges-profile-modal").classList.remove("open");
+        }
+      };
+
+      document.getElementById("btn-refresh").onclick = async () => {
+        await syncScoresFromSupabase();
+        renderAll();
+        showToast("Scores synchronisés !");
+      };
+
+      document.getElementById("filter-type").onchange = (e) => {
+        state.filterType = e.target.value;
+        renderMainView();
+      };
+
+      document.getElementById("filter-search").oninput = (e) => {
+        state.searchQuery = e.target.value;
+        renderMainView();
+      };
+
+      document.getElementById("btn-close-iframe").onclick = async () => {
+        document.getElementById("iframe-modal").classList.remove("open");
+        document.getElementById("iframe-frame").src = "about:blank";
+        await syncScoresFromSupabase();
+        renderAll();
+      };
+
+      // Réception directe d'un score depuis une application en iframe (shared/tracker.js)
+      window.addEventListener("message", (event) => {
+        const data = event.data;
+        if (!data || data.type !== "MATH_RESULT" || !data.app_id) return;
+
+        const sc = Number(data.score) || 0;
+        const prev = state.bestScores[data.app_id];
+        if (!prev) {
+          state.bestScores[data.app_id] = {
+            bestScore: sc,
+            lastScore: sc,
+            attempts: 1,
+            lastDetails: data.details || {}
+          };
         } else {
-            isSuccess = Math.abs(currentMathY - pointB.y) < 0.02 && Math.abs(currentMathX - pointB.x) < 0.02;
+          prev.attempts += 1;
+          prev.lastScore = sc;
+          if (data.details) prev.lastDetails = data.details;
+          if (sc > prev.bestScore) prev.bestScore = sc;
         }
+        renderAll();
+        showToast(`🎉 Résultat enregistré : ${sc} % !`);
+      });
 
-        if (isSuccess) {
-            playSuccessTune();
-            const st = getStageState();
-            const wasAutonomous = !areVisualAidsActive();
-            const prevWins = st.totalWins;
-
-            st.totalWins += 1;
-            st.seriesCorrectCount += 1;
-            st.seriesScore += currentQuestionPoints;
-            const liveRate = Math.round((st.seriesScore / (totalQuestions * 10)) * 100);
-            if (liveRate > st.bestRate) st.bestRate = liveRate;
-
-            currentStreak++;
-            if (currentStreak > bestStreak) bestStreak = currentStreak;
-
-            // Succès (Badges)
-            unlockBadge('PREMIER_VOL');
-            if (wasAutonomous) unlockBadge('AUTONOME');
-            if (currentStreak >= 5) unlockBadge('SERIE_5');
-
-            updateScaffoldingUI();
-
-            if (prevWins === 1 && st.totalWins === 2) {
-                showUnlockToast("Mode Autonomie Activé !", "Après 2 succès, les aides visuelles sont masquées pour valider votre lecture autonome.");
-            }
-
-            messageDiv.className = 'text-emerald-300 bg-emerald-950/90 border border-emerald-700 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
-            messageDiv.innerText = `🎯 Mission réussie ! +${currentQuestionPoints} points.`;
-            score += currentQuestionPoints; 
-            infoScore.innerText = `${score} pts`;
-            
-            checkUnlocks();
-            updateGradeUI();
-            updateProgressBar();
-            saveProgressLocal();
-
-            launchBtn.classList.add('hidden'); retryBtn.classList.add('hidden'); nextBtn.classList.remove('hidden');
-        } else {
-            playErrorTune();
-            currentStreak = 0;
-            messageDiv.className = 'text-rose-300 bg-rose-950/90 border border-rose-700 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
-            currentQuestionPoints = Math.max(0, currentQuestionPoints - 2);
-            infoPts.innerText = `${currentQuestionPoints} pts`;
-            
-            launchBtn.classList.add('hidden');
-            if (currentQuestionPoints > 0) {
-                if (currentMethod === 4) {
-                    messageDiv.innerText = `❌ Équation incorrecte : vérifiez l'ordonnée à l'origine b (en x=0) et la pente a = Δy/Δx.`;
-                } else if (currentMethod === 5) {
-                    const p1Ok = placedP1 && Math.abs(placedP1.x) < 0.01 && Math.abs(placedP1.y - targetInterceptB) < 0.01;
-                    messageDiv.innerText = !p1Ok
-                        ? `❌ L'ordonnée à l'origine P₁(0 ; ${formatNumber(placedP1.y)}) ne correspond pas à b = ${formatNumber(targetInterceptB)}.`
-                        : `❌ Le point P₂(${formatNumber(placedP2.x)} ; ${formatNumber(placedP2.y)}) ne vérifie pas l'équation.`;
-                } else {
-                    messageDiv.innerText = `❌ Trajectoire imprécise : arrivée en (${formatNumber(currentMathX)} ; ${formatNumber(currentMathY)}) au lieu de B(${formatNumber(pointB.x)} ; ${formatNumber(pointB.y)}).`;
-                }
-                retryBtn.classList.remove('hidden');
-            } else {
-                messageDiv.innerText = `❌ Énergie épuisée pour cette balise. Passez à la cible suivante.`; 
-                nextBtn.classList.remove('hidden');
-            }
+      // Resynchronisation automatique quand l'élève revient d'un onglet externe
+      document.addEventListener("visibilitychange", async () => {
+        if (!document.hidden && state.studentCode) {
+          await syncScoresFromSupabase();
+          renderAll();
         }
+      });
     }
 
-    function resetMode5Points() {
-        placedP1 = null;
-        placedP2 = null;
-        m5P1Status.innerText = "À placer (x = 0)";
-        m5P1Status.className = "text-slate-400 text-[11px]";
-        m5P2Status.innerText = "À placer (x > 0)";
-        m5P2Status.className = "text-slate-400 text-[11px]";
-        robotX = 0;
-        robotY = 0;
-        drawGrid();
-        drawRobot(robotX, robotY);
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 3500);
     }
 
-    canvas.addEventListener('mousemove', (e) => {
-        if (currentMethod !== 5 || animationPhase !== 'idle') return;
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        const px = (e.clientX - rect.left) * scaleX;
-        const py = (e.clientY - rect.top) * scaleY;
-
-        let snapped = fromCanvasCoordsToSnappedMath(px, py);
-        if (!placedP1) {
-            snapped.x = 0;
-            snapped.gridX = 0;
-        }
-        hoverMathPoint = snapped;
-        drawGrid();
-        drawRobot(robotX, robotY);
-    });
-
-    canvas.addEventListener('mouseleave', () => {
-        if (currentMethod !== 5) return;
-        hoverMathPoint = null;
-        drawGrid();
-        drawRobot(robotX, robotY);
-    });
-
-    canvas.addEventListener('click', (e) => {
-        if (currentMethod !== 5 || animationPhase !== 'idle') return;
-        getAudioContext();
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        const px = (e.clientX - rect.left) * scaleX;
-        const py = (e.clientY - rect.top) * scaleY;
-
-        let snapped = fromCanvasCoordsToSnappedMath(px, py);
-
-        if (!placedP1) {
-            placedP1 = { x: 0, y: snapped.y };
-            robotX = 0;
-            robotY = snapped.y;
-            playBeep(700, 'sine', 0.08);
-            m5P1Status.innerText = `P₁(0 ; ${formatNumber(placedP1.y)})`;
-            m5P1Status.className = "text-amber-400 font-bold text-[11px]";
-        } else {
-            if (snapped.x === 0) {
-                placedP1 = { x: 0, y: snapped.y };
-                robotX = 0;
-                robotY = snapped.y;
-                playBeep(700, 'sine', 0.08);
-                m5P1Status.innerText = `P₁(0 ; ${formatNumber(placedP1.y)})`;
-            } else {
-                placedP2 = { x: snapped.x, y: snapped.y };
-                playBeep(920, 'sine', 0.1);
-                m5P2Status.innerText = `P₂(${formatNumber(placedP2.x)} ; ${formatNumber(placedP2.y)})`;
-                m5P2Status.className = "text-emerald-400 font-bold text-[11px]";
-            }
-        }
-        drawGrid();
-        drawRobot(robotX, robotY);
-    });
-
-    function initQuestion() {
-        clearTimeout(timeoutId); cancelAnimationFrame(animationFrameId);
-        generateProblem();
-
-        const st = getStageState();
-        updateScaffoldingUI();
-        updateTutorialText();
-
-        currentMathX = pointA.x; currentMathY = pointA.y;
-        robotX = pointA.x; robotY = pointA.y;
-        trajectoryPoints = [{ x: pointA.x, y: pointA.y }];
-        
-        animationPhase = 'idle'; progress = 0; messageDiv.innerText = '';
-        messageDiv.className = 'text-center text-xs font-bold min-h-[1.75rem] px-2 py-1 flex items-center justify-center rounded-lg transition-all';
-        showDisplacement = false; showGlobalDisplacement = false;
-        
-        currentQuestionPoints = 10;
-        infoQuestion.innerText = `Mission ${st.currentQuestion} / ${totalQuestions}`;
-        infoPts.innerText = `${currentQuestionPoints} pts`;
-        
-        launchBtn.classList.remove('hidden'); retryBtn.classList.add('hidden'); nextBtn.classList.add('hidden');
-        
-        stepInput.value = 0; numInput.value = ''; denInput.value = '';
-        m2AInput.value = 0; m2NumInput.value = ''; m2DenInput.value = '';
-        m3AInput.value = 0; m3NumInput.value = ''; m3DenInput.value = '';
-        m4AInput.value = 0; m4NumInput.value = ''; m4DenInput.value = ''; m4BInput.value = 0;
-
-        if (currentMethod === 2) {
-            m2XInput.max = pointB.x - pointA.x;
-            m2XInput.value = pointB.x - pointA.x;
-        }
-
-        if (currentMethod === 5) {
-            resetMode5Points();
-        }
-
-        updateInputVisibility();
-        updateProgressBar();
-        drawGrid(); 
-        drawRobot(robotX, robotY);
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function changeLevel(lvl) {
-        const isTestModeActive = document.getElementById('testModeCheck').checked;
-        if (lvl === 2 && !level2Unlocked && !isTestModeActive) return;
-        if (lvl === 3 && !level3Unlocked && !isTestModeActive) return;
-
-        currentLevel = lvl;
-        // On conserve le numéro de mission mémorisé pour cette partie (pas de reset à 1)
-        getAudioContext();
-        playBeep(500 + (lvl * 120), 'sine', 0.1);
-
-        refreshLevelButtonsUI();
-        updateInputVisibility();
-        initQuestion();
-    }
-
-    launchBtn.addEventListener('click', () => {
-        getAudioContext();
-        
-        if (currentMethod === 5) {
-            if (!placedP1 || !placedP2) {
-                messageDiv.className = 'text-rose-300 bg-rose-950/90 border border-rose-800 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
-                messageDiv.innerText = "❌ Placez d'abord P₁ sur l'axe vertical (x = 0) puis un second point P₂ sur la grille.";
-                return;
-            }
-            showDisplacement = true; showGlobalDisplacement = false;
-            launchBtn.classList.add('hidden');
-            animationPhase = 'diagonal';
-            startX = placedP1.x; startY = placedP1.y;
-            targetX = placedP2.x; targetY = placedP2.y;
-            progress = 0;
-            animationFrameId = requestAnimationFrame(smoothAnimationLoop);
-            return;
-        }
-
-        const slope = getUserCoefficient();
-        if (slope === null || isNaN(slope)) {
-            messageDiv.className = 'text-rose-300 bg-rose-950/90 border border-rose-800 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
-            messageDiv.innerText = "❌ Veuillez saisir une valeur valide pour la pente.";
-            return;
-        }
-        
-        userSlope = slope;
-
-        if (currentMethod === 1) {
-            stepXSize = 1; 
-        } else if (currentMethod === 2) {
-            let inputX = parseFloat(m2XInput.value);
-            if (isNaN(inputX) || inputX <= 0) {
-                messageDiv.className = 'text-rose-300 bg-rose-950/90 border border-rose-800 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
-                messageDiv.innerText = "❌ Écart horizontal Δx invalide.";
-                return;
-            }
-            stepXSize = inputX;
-        } else if (currentMethod === 3) {
-            stepXSize = pointB.x - pointA.x; 
-        } else if (currentMethod === 4) {
-            const bVal = parseFloat(m4BInput.value);
-            if (isNaN(bVal)) {
-                messageDiv.className = 'text-rose-300 bg-rose-950/90 border border-rose-800 px-3 py-1.5 w-full text-center rounded-xl text-xs font-bold';
-                messageDiv.innerText = "❌ Veuillez saisir une valeur pour l'ordonnée à l'origine b.";
-                return;
-            }
-            userInterceptB = bVal;
-            stepXSize = pointB.x - pointA.x;
-        }
-
-        showDisplacement = true; showGlobalDisplacement = false;
-        launchBtn.classList.add('hidden');
-        
-        if (currentMethod === 3) {
-            animationPhase = 'diagonal';
-            startX = pointA.x; startY = pointA.y;
-            targetX = pointB.x;
-            targetY = pointA.y + (userSlope * stepXSize); 
-            progress = 0;
-            animationFrameId = requestAnimationFrame(smoothAnimationLoop);
-        } else if (currentMethod === 4) {
-            animationPhase = 'diagonal';
-            startX = 0; startY = userInterceptB;
-            robotX = startX; robotY = startY;
-            targetX = pointB.x;
-            targetY = userInterceptB + (userSlope * pointB.x);
-            progress = 0;
-            animationFrameId = requestAnimationFrame(smoothAnimationLoop);
-        } else {
-            animationPhase = 'horizontal';
-            startX = robotX; startY = robotY;
-            targetX = Math.min(pointB.x, currentMathX + stepXSize);
-            targetY = currentMathY;
-            progress = 0;
-            animationFrameId = requestAnimationFrame(smoothAnimationLoop);
-        }
-    });
-
-    retryBtn.addEventListener('click', () => {
-        if (currentMethod === 5) {
-            robotX = placedP1 ? placedP1.x : 0;
-            robotY = placedP1 ? placedP1.y : 0;
-        } else {
-            currentMathX = pointA.x; currentMathY = pointA.y;
-            robotX = pointA.x; robotY = pointA.y;
-        }
-        trajectoryPoints = [{ x: pointA.x, y: pointA.y }];
-        animationPhase = 'idle'; progress = 0; messageDiv.innerText = '';
-        messageDiv.className = 'text-center text-xs font-bold min-h-[1.75rem] px-2 py-1 flex items-center justify-center rounded-lg transition-all';
-        showDisplacement = false; showGlobalDisplacement = false;
-        launchBtn.classList.remove('hidden'); retryBtn.classList.add('hidden');
-        drawGrid(); drawRobot(robotX, robotY);
-    });
-
-    nextBtn.addEventListener('click', () => {
-        const st = getStageState();
-        if (st.currentQuestion < totalQuestions) { 
-            st.currentQuestion++;
-            saveProgressLocal();
-            initQuestion(); 
-        } else {
-            playUnlockTune();
-            const finalPct = Math.round((st.seriesScore / (totalQuestions * 10)) * 100);
-            if (finalPct > st.bestRate) st.bestRate = finalPct;
-            if (finalPct === 100) unlockBadge('SANS_FAUTE');
-            checkUnlocks();
-            updateGradeUI();
-            sendResultToPortal(finalPct, true);
-            showUnlockToast(
-                "Étape de 5 missions terminée !",
-                `Taux de réussite : ${finalPct}% (${st.seriesCorrectCount}/${totalQuestions}). Résultat, grade et succès transmis au portail !`
-            );
-            // Nouvelle série possible tout en conservant bestRate, déblocages et succès
-            st.currentQuestion = 1;
-            st.seriesScore = 0;
-            st.seriesCorrectCount = 0;
-            seriesStartTime = Date.now();
-            saveProgressLocal();
-            initQuestion();
-        }
-    });
-
-    // =========================================================================
-    // INITIALISATION
-    // =========================================================================
-    loadProgressLocal();
-    refreshLevelButtonsUI();
-    refreshMethodButtonsUI();
-    updateGradeUI();
-
-    let initialMethod = 1;
-    if (TAB_PARAM) {
-        const parsedTab = parseInt(TAB_PARAM, 10);
-        if (parsedTab >= 1 && parsedTab <= 5) {
-            initialMethod = parsedTab;
-        }
-    }
-    switchMethod(initialMethod, Boolean(TAB_PARAM));
-</script>
+    init();
+  </script>
 </body>
 </html>
+
 
