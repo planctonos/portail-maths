@@ -88,20 +88,20 @@
     <!-- Bannière de notification de déblocage -->
     <div id="unlock-toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-full max-w-md px-4"></div>
 
-    <!-- Modale d'explication pédagogique au déblocage -->
+    <!-- Modale d'explication pédagogique (affichée au moment où l'élève choisit la nouvelle activité) -->
     <div id="unlock-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
         <div class="bg-slate-900 border-2 border-emerald-500/70 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
             <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
                 <span id="unlock-modal-icon" class="text-3xl">🚀</span>
                 <div>
-                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Nouvelle étape débloquée !</p>
-                    <h2 id="unlock-modal-title" class="text-lg font-extrabold text-white">Titre du déblocage</h2>
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Découverte de l'activité</p>
+                    <h2 id="unlock-modal-title" class="text-lg font-extrabold text-white">Titre de l'activité</h2>
                 </div>
             </div>
             <div id="unlock-modal-body" class="text-sm text-slate-200 space-y-2.5 leading-relaxed"></div>
             <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
                 <button onclick="closeUnlockModal()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm transition-all shadow-lg">
-                    Compris, continuer !
+                    Compris, c'est parti !
                 </button>
             </div>
         </div>
@@ -125,7 +125,7 @@
                     <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Grade actuel</span>
                     <p id="modal-current-grade" class="text-base font-extrabold text-amber-400">🔰 Recrue Robot</p>
                 </div>
-                <span id="modal-badges-count" class="text-xs font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-lg font-bold">0 / 7 succès</span>
+                <span id="modal-badges-count" class="text-xs font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-lg font-bold">0 / 12 succès</span>
             </div>
             <div id="badges-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
             <p class="text-[11px] text-slate-400 text-center">
@@ -188,9 +188,9 @@
         <!-- Colonne Droite : Niveaux, Aides Visuelles, Progression, Afficheur d'Équation & Saisie -->
         <div class="lg:col-span-5 flex flex-col justify-between gap-1.5 min-h-0 h-full overflow-y-auto pr-0.5">
             
-            <!-- 0. Sélecteur de Niveaux, Aides Visuelles & Outils -->
+            <!-- 0. Sélecteur de Niveaux (Mode 1) ou Bandeau Mixte (Modes 2 à 5), Aides Visuelles & Outils -->
             <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2 shadow-lg space-y-1.5 shrink-0">
-                <div class="grid grid-cols-3 gap-1.5">
+                <div id="level-buttons-row" class="grid grid-cols-3 gap-1.5">
                     <button id="btn-lvl-1" class="px-2 py-1 rounded-lg text-xs font-bold border-2 border-emerald-500 bg-emerald-500/10 text-emerald-400 transition-all duration-200 text-center truncate" onclick="changeLevel(1)">
                         Niv. 1 (Entiers)
                     </button>
@@ -201,6 +201,9 @@
                         Niv. 3 (Fractions) 🔒
                     </button>
                 </div>
+                <div id="mixed-mode-banner" class="hidden px-2.5 py-1 rounded-lg text-xs font-bold border border-indigo-500/40 bg-indigo-500/10 text-indigo-300 text-center">
+                    🎲 Nombres mélangés : Entiers, Décimaux & Fractions
+                </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-slate-800/80">
                     <span id="scaffolding-badge" class="px-2 py-0.5 rounded-lg text-[11px] font-bold border border-blue-500/40 bg-blue-500/10 text-blue-300">
@@ -208,7 +211,7 @@
                     </span>
                     <div class="flex items-center gap-1.5">
                         <button onclick="openBadgesModal()" id="grade-badge-btn" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/10 border border-amber-500/40 text-amber-300 hover:bg-amber-500/20 transition-colors" title="Voir mon grade et mes succès">
-                            🔰 Recrue
+                            🔰 Recrue (0)
                         </button>
                         <span id="student-badge" class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-slate-950 border border-slate-700 text-indigo-300" title="Code élève Portail Maths">
                             👤 ANONYME
@@ -283,6 +286,25 @@
                         <span id="console-title">⚙️ PARAMÈTRES DE LA TRAJECTOIRE</span>
                         <span class="h-2 w-2 rounded-full bg-blue-500 animate-ping"></span>
                     </h3>
+
+                    <!-- Sélecteur du type de nombre à saisir (Modes 2, 3 et 4) -->
+                    <div id="input-format-selector" class="hidden flex items-center justify-between gap-2 bg-slate-950/90 px-2.5 py-1.5 rounded-xl border border-indigo-500/30 text-xs">
+                        <span class="text-[11px] font-bold text-indigo-300 shrink-0">Type de <i>a</i> :</span>
+                        <div class="flex items-center gap-3">
+                            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-200 hover:text-white">
+                                <input type="radio" name="slopeFormat" value="int" checked onchange="setInputFormat('int')" class="accent-emerald-500">
+                                <span>Entier</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-200 hover:text-white">
+                                <input type="radio" name="slopeFormat" value="dec" onchange="setInputFormat('dec')" class="accent-emerald-500">
+                                <span>Décimal</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-200 hover:text-white">
+                                <input type="radio" name="slopeFormat" value="frac" onchange="setInputFormat('frac')" class="accent-emerald-500">
+                                <span>Fraction</span>
+                            </label>
+                        </div>
+                    </div>
 
                     <!-- METHODE 1 : PAS UNITAIRE -->
                     <div id="method1-inputs" class="space-y-1.5">
@@ -370,7 +392,7 @@
 
                             <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800">
                                 <label for="m4BInput" class="text-xs font-semibold text-slate-300">2. Ordonnée à l'origine (<i>b</i>) :</label>
-                                <input type="number" id="m4BInput" step="1" value="0" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-lg px-2 py-1 text-center font-mono text-sm text-amber-400">
+                                <input type="number" id="m4BInput" step="0.5" value="0" oninput="updateLiveFormula()" class="w-20 bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-lg px-2 py-1 text-center font-mono text-sm text-amber-400">
                             </div>
                         </div>
                     </div>
@@ -434,7 +456,7 @@
     ).trim().toUpperCase();
     const MODE_SECONDE = urlParams.get('mode') === 'seconde';
     const TAB_PARAM = urlParams.get('tab');
-    const STORAGE_KEY = `mission_robot_droites_save_v2_${STUDENT_CODE}`;
+    const STORAGE_KEY = `mission_robot_droites_save_v3_${STUDENT_CODE}`;
 
     const sessionStartTime = Date.now();
     let seriesStartTime = Date.now();
@@ -443,11 +465,16 @@
 
     document.getElementById('student-badge').innerText = `👤 ${STUDENT_CODE}`;
 
-    // Définition des succès (badges)
+    // Définition des succès (badges) — un succès dédié par activité + succès transversaux
     const BADGES_CATALOG = [
-        { id: 'PREMIER_VOL', icon: '🎯', name: 'Premier Vol', desc: 'Réussir sa toute première mission.' },
+        { id: 'PREMIER_VOL', icon: '🚀', name: 'Premier Vol', desc: 'Réussir sa toute première mission.' },
         { id: 'CAP_DECIMAUX', icon: '🔢', name: 'Cap Décimaux', desc: 'Atteindre 80% en Entiers pour débloquer les Décimaux.' },
         { id: 'MAITRE_FRACTIONS', icon: '➗', name: 'Maître Fractions', desc: 'Atteindre 80% en Décimaux pour débloquer les Fractions.' },
+        { id: 'MAITRISE_PAS', icon: '🐾', name: 'Maîtrise du pas', desc: 'Valider l\'activité 1 (Pas unitaire Δx = 1).' },
+        { id: 'PROPORTIONNALITE', icon: '📐', name: 'Proportionnalité acquise', desc: 'Atteindre 80% sur l\'activité 2 (Δy = a × Δx).' },
+        { id: 'PENTE_DROITE', icon: '📈', name: 'Pente de la droite', desc: 'Atteindre 80% sur l\'activité 3 (y = ax + b guidé).' },
+        { id: 'EQUATION_COMPLETE', icon: '🔎', name: 'Équation complète', desc: 'Atteindre 80% sur l\'activité 4 (Lire y = ax + b).' },
+        { id: 'TRACE_DROITE', icon: '🎯', name: 'Tracé de droite', desc: 'Atteindre 80% sur l\'activité 5 (Tracer y = ax + b).' },
         { id: 'SANS_FAUTE', icon: '⚡', name: 'Sans-Faute', desc: 'Terminer une étape de 5 missions avec 100% de réussite.' },
         { id: 'AUTONOME', icon: '🦅', name: 'Pilote Autonome', desc: 'Réussir une mission sans aucune aide visuelle.' },
         { id: 'SERIE_5', icon: '🔥', name: 'Série Infernale', desc: 'Enchaîner 5 missions réussies d\'affilée.' },
@@ -456,9 +483,13 @@
 
     let unlockedBadges = [];
     let seenModals = {};
-    let stageProgressMap = {}; // Clé "mX_lY" -> { currentQuestion, seriesScore, seriesCorrectCount, bestRate, totalWins }
+    let stageProgressMap = {}; // Mode 1 : "m1_l1", "m1_l2", "m1_l3" | Modes 2-5 : "m2_mix" ... "m5_mix"
+
+    let inputFormatChoice = 'int'; // 'int' | 'dec' | 'frac' (pour Modes 2, 3, 4)
+    let activeProblemNumberType = 1; // 1 = entier, 2 = décimal, 3 = fraction
 
     function getStageKey(method = currentMethod, level = currentLevel) {
+        if (method >= 2) return `m${method}_mix`;
         return `m${method}_l${level}`;
     }
 
@@ -476,13 +507,14 @@
         return stageProgressMap[k];
     }
 
-    function getStageRate(method, level) {
+    function getStageRate(method, level = 1) {
         const st = getStageState(method, level);
         const liveRate = Math.round((st.seriesScore / (totalQuestions * 10)) * 100);
         return Math.max(st.bestRate, liveRate);
     }
 
     function getBestMethodRate(method) {
+        if (method >= 2) return getStageRate(method, 0);
         return Math.max(
             getStageRate(method, 1),
             getStageRate(method, 2),
@@ -542,57 +574,58 @@
         modal.classList.remove('flex');
     }
 
-    // File d'attente de fenêtres explicatives pédagogiques
+    // File d'attente de fenêtres explicatives pédagogiques (affichées AU MOMENT où l'élève choisit l'activité)
     const modalQueue = [];
     const UNLOCK_EXPLANATIONS = {
         'lvl2': {
             icon: '🔢',
-            title: 'Nombres Décimaux débloqués !',
+            title: 'Nombres Décimaux',
             body: `
-                <p>Bravo ! Tu maîtrises les déplacements verticaux avec des <b>nombres entiers</b> (≥ 80% de réussite).</p>
-                <p><b>Lien avec la suite :</b> Sur un graphique, la pente n'est pas toujours entière ! Par exemple, si le robot monte de 1 unité en avançant de 2 cases, son pas vertical pour Δx = 1 vaut <b>0,5</b>.</p>
-                <p class="text-emerald-300 font-semibold">Tu peux maintenant t'entraîner sur le Niveau 2 (Décimaux) pour atteindre 80% et débloquer les Fractions.</p>
+                <p>Tu maîtrises les déplacements verticaux avec des <b>nombres entiers</b>.</p>
+                <p><b>Lien avec cette étape :</b> Sur un graphique, la pente n'est pas toujours entière ! Par exemple, si le robot monte de 1 unité en avançant de 2 cases, son pas vertical pour Δx = 1 vaut <b>0,5</b>.</p>
+                <p class="text-emerald-300 font-semibold">Atteins 80% sur cette étape pour débloquer les Fractions et le Mode 2.</p>
             `
         },
         'lvl3': {
             icon: '➗',
-            title: 'Fractions débloquées !',
+            title: 'Fractions (Δy / Δx)',
             body: `
-                <p>Excellent ! Tu gères les pentes décimales avec précision.</p>
-                <p><b>Lien avec la suite :</b> Certaines pentes comme <b>1/3</b> ou <b>2/7</b> ne s'écrivent pas exactement sous forme décimale. Utiliser la fraction <b>Δy / Δx</b> permet de rester 100% exact !</p>
+                <p>Tu gères maintenant les pentes décimales avec précision.</p>
+                <p><b>Lien avec cette étape :</b> Certaines pentes comme <b>1/3</b> ou <b>2/7</b> ne s'écrivent pas exactement sous forme décimale. Utiliser la fraction <b>Δy / Δx</b> permet de rester 100% exact !</p>
             `
         },
         'm2': {
             icon: '📐',
-            title: 'Type 2 débloqué : Δy = a × Δx',
+            title: 'Activité 2 : Δy = a × Δx',
             body: `
-                <p>Félicitations ! Tu as débloqué les <b>3 types de nombres</b> (Entiers, Décimaux et Fractions) en Mode 1.</p>
-                <p><b>Lien avec la suite :</b> Dans le Mode 1, tu calculais la montée pour 1 seul pas (Δx = 1). En réalité, le déplacement vertical est <b>proportionnel</b> au déplacement horizontal : <b>Δy = a × Δx</b>.</p>
-                <p class="text-emerald-300 font-semibold">Tu peux désormais choisir directement un grand pas Δx pour relier A à B plus vite !</p>
+                <p>Dans l'activité 1, tu calculais la montée pour 1 seul pas (Δx = 1).</p>
+                <p><b>Lien avec cette étape :</b> En réalité, le déplacement vertical est <b>proportionnel</b> au déplacement horizontal : <b>Δy = a × Δx</b>. Tu peux choisir un grand pas Δx pour relier A à B plus vite !</p>
+                <p class="text-emerald-300 font-semibold">À partir d'ici, entiers, décimaux et fractions sont mélangés : choisis toi-même le format de saisie (Entier, Décimal ou Fraction).</p>
             `
         },
         'm3': {
             icon: '📈',
-            title: 'Type 3 débloqué : y = ax + b (Guidé)',
+            title: 'Activité 3 : y = ax + b (Guidé)',
             body: `
-                <p>Superbe progression ! Tu sais relier Δy et Δx grâce au coefficient directeur <b>a</b>.</p>
-                <p><b>Lien avec la suite :</b> Lorsque le robot démarre sur l'axe vertical (en x = 0), son altitude de départ s'appelle l'<b>ordonnée à l'origine b</b>. La position du robot suit alors directement l'équation réduite <b>y = ax + b</b> !</p>
+                <p>Tu sais maintenant relier Δy et Δx grâce au coefficient directeur <b>a</b>.</p>
+                <p><b>Lien avec cette étape :</b> Lorsque le robot démarre sur l'axe vertical (en x = 0), son altitude de départ s'appelle l'<b>ordonnée à l'origine b</b>. La position du robot suit alors directement l'équation réduite <b>y = ax + b</b> !</p>
             `
         },
         'm4': {
             icon: '🔎',
-            title: 'Type 4 débloqué : Lire y = ax + b',
+            title: 'Activité 4 : Lire y = ax + b',
             body: `
-                <p>Bien joué ! Tu maîtrises le calcul de la pente <b>a</b> quand <b>b</b> est donné.</p>
-                <p><b>Lien avec la suite :</b> Maintenant, la droite est déjà tracée sur le graphique. À toi de lire <b>b</b> à l'intersection avec l'axe vertical (x = 0), puis de déterminer la pente <b>a = Δy / Δx</b> pour retrouver toute l'équation.</p>
+                <p>Tu maîtrises le calcul de la pente <b>a</b> quand <b>b</b> est donné.</p>
+                <p><b>Lien avec cette étape :</b> Maintenant, la droite est déjà tracée sur le graphique. Lis <b>b</b> à l'intersection avec l'axe vertical (x = 0), puis détermine la pente <b>a = Δy / Δx</b> entre deux points de la droite.</p>
+                <p class="text-amber-300 text-xs">Astuce : à partir de la 3e mission, le point A ne sera plus forcément placé sur l'axe vertical !</p>
             `
         },
         'm5': {
             icon: '🎯',
-            title: 'Type 5 Ultime débloqué : Tracer y = ax + b',
+            title: 'Activité 5 : Tracer y = ax + b',
             body: `
-                <p>Impressionnant ! Tu sais lire l'équation complète d'une droite sur un graphique.</p>
-                <p><b>Lien avec la suite :</b> Faisons maintenant le chemin inverse ! On te donne l'équation <b>y = ax + b</b> : place d'abord <b>P₁(0 ; b)</b> sur l'axe vertical, puis utilise la pente <b>a</b> pour placer un second point <b>P₂</b> et tracer la droite.</p>
+                <p>Tu sais lire l'équation complète d'une droite sur un graphique.</p>
+                <p><b>Lien avec cette étape :</b> Faisons le chemin inverse ! On te donne l'équation <b>y = ax + b</b> : place d'abord <b>P₁(0 ; b)</b> sur l'axe vertical, puis utilise la pente <b>a</b> pour placer un second point <b>P₂</b> et tracer la droite.</p>
             `
         }
     };
@@ -600,6 +633,7 @@
     function enqueueExplanationModal(key) {
         if (seenModals[key] || !UNLOCK_EXPLANATIONS[key]) return;
         seenModals[key] = true;
+        saveProgressLocal();
         modalQueue.push(UNLOCK_EXPLANATIONS[key]);
         if (document.getElementById('unlock-modal').classList.contains('hidden')) {
             showNextExplanationModal();
@@ -698,7 +732,7 @@
             bonnes_brutes: `${st.seriesCorrectCount}/${totalQuestions}`,
             aides_utilisees: areVisualAidsActive() ? 1 : 0,
             paliers_debloques: paliersDebloques,
-            paliers_travailles: [`M${currentMethod}-N${currentLevel}`],
+            paliers_travailles: [currentMethod >= 2 ? `M${currentMethod}-Mixte` : `M${currentMethod}-N${currentLevel}`],
             record_serie: bestStreak,
             succes_count: unlockedBadges.length,
             grade: gradeObj.full,
@@ -893,7 +927,7 @@
     let currentLevel = 1;
     let score = 0;
     let currentQuestionPoints = 10;
-    const totalQuestions = 5; // Limité à 5 missions par étape
+    const totalQuestions = 5;
 
     let level2Unlocked = false;
     let level3Unlocked = false;
@@ -1010,7 +1044,7 @@
         if (currentMethod === 1) {
             tutText.innerHTML = `🚩 <b>Mode 1 (Pas unitaire) :</b> Le robot avance de Δx = 1 vers la droite à chaque étape. Entrez la variation verticale Δy pour relier <span class="text-blue-400 font-bold">${coordA}</span> à <span class="text-rose-400 font-bold">${coordB}</span>.`;
         } else if (currentMethod === 2) {
-            tutText.innerHTML = `🚩 <b>Mode 2 (Proportionnalité) :</b> Choisissez l'écart horizontal Δx et déterminez la pente <i>a</i> telle que Δy = <i>a</i> × Δx entre <span class="text-blue-400 font-bold">${coordA}</span> et <span class="text-rose-400 font-bold">${coordB}</span>.`;
+            tutText.innerHTML = `🚩 <b>Mode 2 (Proportionnalité) :</b> Choisissez le format de <i>a</i> (entier, décimal ou fraction), l'écart Δx et la pente <i>a</i> telle que Δy = <i>a</i> × Δx entre <span class="text-blue-400 font-bold">${coordA}</span> et <span class="text-rose-400 font-bold">${coordB}</span>.`;
         } else if (currentMethod === 3) {
             tutText.innerHTML = `🚩 <b>Mode 3 (Équation guidée) :</b> Le robot part de l'ordonnée à l'origine <span class="text-blue-400 font-bold">${coordA}</span>. Calculez la pente <i>a</i> pour atteindre <span class="text-rose-400 font-bold">${coordB}</span>.`;
         } else if (currentMethod === 4) {
@@ -1088,7 +1122,6 @@
         }
 
         currentMethod = method;
-        // On conserve le numéro de mission mémorisé pour cette partie (pas de reset à 1)
         seriesStartTime = Date.now();
         
         refreshMethodButtonsUI();
@@ -1106,12 +1139,34 @@
             consoleTitle.innerText = "⚙️ PARAMÈTRES DE LA TRAJECTOIRE";
         }
 
+        // Afficher la fenêtre explicative au moment où l'élève choisit l'activité (une seule fois)
+        if (method >= 2) {
+            enqueueExplanationModal(`m${method}`);
+        }
+
         updateInputVisibility();
         initQuestion();
     }
 
+    function isFractionInputActive() {
+        if (currentMethod === 1) return currentLevel === 3;
+        return inputFormatChoice === 'frac';
+    }
+
+    function setInputFormat(fmt) {
+        inputFormatChoice = fmt;
+        updateInputVisibility();
+    }
+
     function updateInputVisibility() {
-        const isFraction = (currentLevel === 3);
+        const isMixedMethod = (currentMethod >= 2);
+        const showFormatSelector = (currentMethod >= 2 && currentMethod <= 4);
+
+        document.getElementById('level-buttons-row').classList.toggle('hidden', isMixedMethod);
+        document.getElementById('mixed-mode-banner').classList.toggle('hidden', !isMixedMethod);
+        document.getElementById('input-format-selector').classList.toggle('hidden', !showFormatSelector);
+
+        const isFraction = isFractionInputActive();
 
         document.getElementById('single-input-container').classList.toggle('hidden', isFraction);
         document.getElementById('fraction-input-container').classList.toggle('hidden', !isFraction);
@@ -1125,12 +1180,17 @@
         document.getElementById('m4-single-coef').classList.toggle('hidden', isFraction);
         document.getElementById('m4-fraction-coef').classList.toggle('hidden', !isFraction);
 
-        const stepVal = currentLevel === 1 ? "1" : "0.05";
+        let stepVal = "1";
+        if (currentMethod === 1) {
+            stepVal = currentLevel === 1 ? "1" : "0.05";
+        } else {
+            stepVal = inputFormatChoice === 'dec' ? "0.05" : "1";
+        }
         stepInput.step = stepVal;
         m2AInput.step = stepVal;
         m3AInput.step = stepVal;
         m4AInput.step = stepVal;
-        m4BInput.step = currentLevel === 2 ? "0.5" : "1";
+        m4BInput.step = "0.5";
         
         updateLiveFormula();
     }
@@ -1145,7 +1205,7 @@
         const bClean = formatNumber(targetInterceptB);
         const bPart = bClean === 0 ? "" : (bClean > 0 ? ` + ${bClean}` : ` - ${formatNumber(Math.abs(bClean))}`);
 
-        if (currentLevel === 3) {
+        if (activeProblemNumberType === 3) {
             const sign = targetSlopeNum < 0 ? "-" : "";
             const absNum = Math.abs(targetSlopeNum);
             return `y = ${sign}<div class="fraction-display"><span>${absNum}</span><hr><span>${targetSlopeDen}</span></div>x${bPart}`;
@@ -1161,7 +1221,7 @@
     function updateLiveFormula() {
         if (currentMethod === 1) {
             mainEquationLabel.innerText = "📐 Variation verticale par pas unitaire (Δx = 1)";
-            if (currentLevel === 3) {
+            if (isFractionInputActive()) {
                 let num = parseFloat(numInput.value);
                 let den = parseFloat(denInput.value);
                 if (isNaN(num) || isNaN(den) || den === 0) {
@@ -1178,7 +1238,7 @@
             let x = parseFloat(m2XInput.value);
             if (isNaN(x) || x <= 0) {
                 mainEquationBanner.innerHTML = "Choisissez un écart Δx > 0";
-            } else if (currentLevel === 3) {
+            } else if (isFractionInputActive()) {
                 let num = parseFloat(m2NumInput.value);
                 let den = parseFloat(m2DenInput.value);
                 if (isNaN(num) || isNaN(den) || den === 0) {
@@ -1195,7 +1255,7 @@
         } else if (currentMethod === 3) {
             mainEquationLabel.innerText = "📐 Équation réduite de la droite (y = ax + b)";
             let bStr = formatBString(pointA.y);
-            if (currentLevel === 3) {
+            if (isFractionInputActive()) {
                 let num = parseFloat(m3NumInput.value);
                 let den = parseFloat(m3DenInput.value);
                 if (isNaN(num) || isNaN(den) || den === 0) {
@@ -1212,7 +1272,7 @@
             let bVal = parseFloat(m4BInput.value);
             let bStr = isNaN(bVal) ? "+ ?" : formatBString(bVal);
 
-            if (currentLevel === 3) {
+            if (isFractionInputActive()) {
                 let num = parseFloat(m4NumInput.value);
                 let den = parseFloat(m4DenInput.value);
                 if (isNaN(num) || isNaN(den) || den === 0) {
@@ -1236,28 +1296,28 @@
 
     function getUserCoefficient() {
         if (currentMethod === 1) {
-            if (currentLevel === 3) {
+            if (isFractionInputActive()) {
                 const num = parseFloat(numInput.value);
                 const den = parseFloat(denInput.value);
                 return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
             }
             return parseFloat(stepInput.value);
         } else if (currentMethod === 2) {
-            if (currentLevel === 3) {
+            if (isFractionInputActive()) {
                 const num = parseFloat(m2NumInput.value);
                 const den = parseFloat(m2DenInput.value);
                 return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
             }
             return parseFloat(m2AInput.value);
         } else if (currentMethod === 3) {
-            if (currentLevel === 3) {
+            if (isFractionInputActive()) {
                 const num = parseFloat(m3NumInput.value);
                 const den = parseFloat(m3DenInput.value);
                 return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
             }
             return parseFloat(m3AInput.value);
         } else if (currentMethod === 4) {
-            if (currentLevel === 3) {
+            if (isFractionInputActive()) {
                 const num = parseFloat(m4NumInput.value);
                 const den = parseFloat(m4DenInput.value);
                 return (isNaN(num) || isNaN(den) || den === 0) ? null : (num / den);
@@ -1335,51 +1395,66 @@
 
         let unlockedSomething = false;
 
-        // 1. Décimaux débloqués dès 80% en Entiers (Mode 1 ou mode courant)
-        const rateL1 = Math.max(getStageRate(1, 1), getStageRate(currentMethod, 1));
+        // 1. Décimaux débloqués dès 80% en Entiers (Mode 1)
+        const rateL1 = getStageRate(1, 1);
         if (rateL1 >= 80 && !level2Unlocked) {
             level2Unlocked = true;
             unlockedSomething = true;
             unlockBadge('CAP_DECIMAUX');
-            enqueueExplanationModal('lvl2');
+            showUnlockToast("Niveau 2 (Décimaux) débloqué !", "Clique sur Niv. 2 (Décimaux) pour découvrir les pentes décimales.");
         }
 
-        // 2. Fractions débloquées dès 80% en Décimaux
-        const rateL2 = Math.max(getStageRate(1, 2), getStageRate(currentMethod, 2));
+        // 2. Fractions débloquées dès 80% en Décimaux (Mode 1)
+        const rateL2 = getStageRate(1, 2);
         if (level2Unlocked && rateL2 >= 80 && !level3Unlocked) {
             level3Unlocked = true;
             unlockedSomething = true;
             unlockBadge('MAITRE_FRACTIONS');
-            enqueueExplanationModal('lvl3');
+            showUnlockToast("Niveau 3 (Fractions) débloqué !", "Clique sur Niv. 3 (Fractions) pour découvrir les pentes fractionnaires.");
         }
 
-        // 3. Mode 2 débloqué dès que les 3 types de nombres sont déverrouillés pour le niveau 1
+        // 3. Mode 2 débloqué dès que les 3 types de nombres sont déverrouillés pour le Mode 1
         if (level2Unlocked && level3Unlocked && !method2Unlocked) {
             method2Unlocked = true;
             unlockedSomething = true;
-            enqueueExplanationModal('m2');
+            unlockBadge('MAITRISE_PAS');
+            showUnlockToast("Type 2 débloqué : Δy = a × Δx !", "Sélectionne l'onglet 2 en haut pour commencer (nombres mélangés).");
         }
 
         // 4. Mode 3 débloqué dès 80% en Mode 2
-        if (method2Unlocked && getBestMethodRate(2) >= 80 && !method3Unlocked) {
-            method3Unlocked = true;
-            unlockedSomething = true;
-            enqueueExplanationModal('m3');
+        if (method2Unlocked && getBestMethodRate(2) >= 80) {
+            unlockBadge('PROPORTIONNALITE');
+            if (!method3Unlocked) {
+                method3Unlocked = true;
+                unlockedSomething = true;
+                showUnlockToast("Type 3 débloqué : y = ax + b !", "Sélectionne l'onglet 3 en haut pour découvrir l'équation réduite.");
+            }
         }
 
         // 5. Mode 4 débloqué dès 80% en Mode 3
-        if (method3Unlocked && getBestMethodRate(3) >= 80 && !method4Unlocked) {
-            method4Unlocked = true;
-            unlockedSomething = true;
-            enqueueExplanationModal('m4');
+        if (method3Unlocked && getBestMethodRate(3) >= 80) {
+            unlockBadge('PENTE_DROITE');
+            if (!method4Unlocked) {
+                method4Unlocked = true;
+                unlockedSomething = true;
+                showUnlockToast("Type 4 débloqué : Lire y = ax + b !", "Sélectionne l'onglet 4 en haut pour lire une équation sur graphique.");
+            }
         }
 
         // 6. Mode 5 débloqué dès 80% en Mode 4
-        if (method4Unlocked && getBestMethodRate(4) >= 80 && !method5Unlocked) {
-            method5Unlocked = true;
-            unlockedSomething = true;
-            unlockBadge('GRAND_CHELEM');
-            enqueueExplanationModal('m5');
+        if (method4Unlocked && getBestMethodRate(4) >= 80) {
+            unlockBadge('EQUATION_COMPLETE');
+            if (!method5Unlocked) {
+                method5Unlocked = true;
+                unlockedSomething = true;
+                unlockBadge('GRAND_CHELEM');
+                showUnlockToast("Type 5 Ultime débloqué : Tracer y = ax + b !", "Sélectionne l'onglet 5 en haut pour tracer tes propres droites.");
+            }
+        }
+
+        // 7. Succès dédié au Mode 5 dès 80%
+        if (method5Unlocked && getBestMethodRate(5) >= 80) {
+            unlockBadge('TRACE_DROITE');
         }
 
         if (unlockedSomething) {
@@ -1428,11 +1503,19 @@
             yMaxGrid = 10;
         }
 
+        // Mode 1 : suit le niveau choisi (1, 2 ou 3) ; Modes 2 à 5 : mélange aléatoire entiers, décimaux, fractions
+        const numType = (currentMethod === 1) ? currentLevel : pickRandom([1, 2, 3]);
+        activeProblemNumberType = numType;
+
+        // Mode 4 : à partir de la 3e mission (ou après 2 réussites), le point A n'est plus forcément sur l'axe vertical
+        const stMode4 = getStageState(4, 0);
+        const mode4ShiftPointA = (currentMethod === 4) && (stMode4.currentQuestion >= 3 || stMode4.totalWins >= 2);
+
         while (!valid && attempts < 500) {
             attempts++;
 
             if (currentMethod <= 3) {
-                if (currentLevel === 1) {
+                if (numType === 1) {
                     const steepSlopes = [-5, -4, -3, -2, 2, 3, 4, 5];
                     const unitSlopes = [-1, 1];
                     let pool = (Math.random() < 0.85) ? steepSlopes : unitSlopes;
@@ -1484,7 +1567,7 @@
                     lastGeneratedSlope = s;
                     valid = true;
 
-                } else if (currentLevel === 2) {
+                } else if (numType === 2) {
                     const decCandidates = [
                         { s: 0.5, stepG: 2, sy: 1 }, { s: -0.5, stepG: 2, sy: 1 },
                         { s: 1.5, stepG: 2, sy: 1 }, { s: -1.5, stepG: 2, sy: 1 },
@@ -1532,7 +1615,7 @@
                     lastGeneratedSlope = chosen.s;
                     valid = true;
 
-                } else if (currentLevel === 3) {
+                } else if (numType === 3) {
                     const fracCandidates = [
                         { num: 1, den: 3 }, { num: -1, den: 3 },
                         { num: 2, den: 3 }, { num: -2, den: 3 },
@@ -1589,23 +1672,29 @@
                 const negBPool = [-4, -3, -2, -1];
                 let bChosen = (Math.random() < 0.55) ? pickRandom(negBPool) : pickRandom(bPool);
 
-                if (currentLevel === 1) {
+                if (numType === 1) {
                     const steepSlopes = [-4, -3, -2, 2, 3, 4];
                     const unitSlopes = [-1, 1];
                     let pool = (Math.random() < 0.85) ? steepSlopes : unitSlopes;
                     let filtered = pool.filter(s => s !== lastGeneratedSlope);
                     let s = pickRandom(filtered.length ? filtered : pool);
 
-                    let validXBs = [];
-                    for (let xB = 1; xB <= 9; xB++) {
-                        let yB = bChosen + s * xB;
-                        if (yB >= -4 && yB <= 4) validXBs.push({ x: xB, y: yB });
+                    let validPts = [];
+                    for (let x = 0; x <= 9; x++) {
+                        let y = bChosen + s * x;
+                        if (y >= -4 && y <= 4) validPts.push({ x, y });
                     }
-                    if (validXBs.length === 0) continue;
-
-                    let chosenB = pickRandom(validXBs);
-                    pointA = { x: 0, y: bChosen };
-                    pointB = { x: chosenB.x, y: chosenB.y };
+                    if (mode4ShiftPointA) {
+                        let nonZeroPts = validPts.filter(p => p.x >= 1);
+                        if (nonZeroPts.length < 2) continue;
+                        pointA = nonZeroPts[0];
+                        pointB = nonZeroPts[nonZeroPts.length - 1];
+                    } else {
+                        let nonZeroPts = validPts.filter(p => p.x >= 1);
+                        if (nonZeroPts.length === 0) continue;
+                        pointA = { x: 0, y: bChosen };
+                        pointB = pickRandom(nonZeroPts);
+                    }
                     targetSlope = s;
                     targetSlopeNum = s;
                     targetSlopeDen = 1;
@@ -1613,7 +1702,7 @@
                     lastGeneratedSlope = s;
                     valid = true;
 
-                } else if (currentLevel === 2) {
+                } else if (numType === 2) {
                     const decCandidates = [
                         { s: 0.5, stepX: 2 }, { s: -0.5, stepX: 2 },
                         { s: 1.5, stepX: 2 }, { s: -1.5, stepX: 2 },
@@ -1629,19 +1718,23 @@
                     let pool = decCandidates.filter(c => c.s !== lastGeneratedSlope);
                     let chosen = pickRandom(pool);
 
-                    let validXBs = [];
+                    let validPts = [];
                     for (let m = 1; m * chosen.stepX <= 9; m++) {
-                        let xB = m * chosen.stepX;
-                        let yB = bChosen + chosen.s * xB;
-                        if (Number.isInteger(yB) && yB >= -4 && yB <= 4) {
-                            validXBs.push({ x: xB, y: yB });
+                        let x = m * chosen.stepX;
+                        let y = bChosen + chosen.s * x;
+                        if (Number.isInteger(y) && y >= -4 && y <= 4) {
+                            validPts.push({ x, y });
                         }
                     }
-                    if (validXBs.length === 0) continue;
-
-                    let chosenB = pickRandom(validXBs);
-                    pointA = { x: 0, y: bChosen };
-                    pointB = { x: chosenB.x, y: chosenB.y };
+                    if (mode4ShiftPointA && validPts.length >= 2) {
+                        pointA = validPts[0];
+                        pointB = validPts[validPts.length - 1];
+                    } else if (validPts.length >= 1 && !mode4ShiftPointA) {
+                        pointA = { x: 0, y: bChosen };
+                        pointB = pickRandom(validPts);
+                    } else {
+                        continue;
+                    }
                     targetSlope = chosen.s;
                     targetSlopeNum = chosen.s * chosen.stepX;
                     targetSlopeDen = chosen.stepX;
@@ -1649,7 +1742,7 @@
                     lastGeneratedSlope = chosen.s;
                     valid = true;
 
-                } else if (currentLevel === 3) {
+                } else if (numType === 3) {
                     const fracCandidates = [
                         { num: 1, den: 3 }, { num: -1, den: 3 },
                         { num: 2, den: 3 }, { num: -2, den: 3 },
@@ -1667,19 +1760,23 @@
                     let pool = fracCandidates.filter(f => (f.num / f.den) !== lastGeneratedSlope);
                     let chosen = pickRandom(pool);
 
-                    let validXBs = [];
+                    let validPts = [];
                     for (let m = 1; m * chosen.den <= 9; m++) {
-                        let xB = m * chosen.den;
-                        let yB = bChosen + m * chosen.num;
-                        if (yB >= -4 && yB <= 4) {
-                            validXBs.push({ x: xB, y: yB });
+                        let x = m * chosen.den;
+                        let y = bChosen + m * chosen.num;
+                        if (y >= -4 && y <= 4) {
+                            validPts.push({ x, y });
                         }
                     }
-                    if (validXBs.length === 0) continue;
-
-                    let chosenB = pickRandom(validXBs);
-                    pointA = { x: 0, y: bChosen };
-                    pointB = { x: chosenB.x, y: chosenB.y };
+                    if (mode4ShiftPointA && validPts.length >= 2) {
+                        pointA = validPts[0];
+                        pointB = validPts[validPts.length - 1];
+                    } else if (validPts.length >= 1 && !mode4ShiftPointA) {
+                        pointA = { x: 0, y: bChosen };
+                        pointB = pickRandom(validPts);
+                    } else {
+                        continue;
+                    }
                     targetSlope = chosen.num / chosen.den;
                     targetSlopeNum = chosen.num;
                     targetSlopeDen = chosen.den;
@@ -1693,7 +1790,8 @@
         if (!valid) {
             unitScaleX = 1; unitScaleY = 1;
             if (currentMethod >= 4) {
-                pointA = { x: 0, y: -2 }; pointB = { x: 3, y: 4 };
+                pointA = mode4ShiftPointA ? { x: 1, y: 0 } : { x: 0, y: -2 };
+                pointB = { x: 3, y: 4 };
                 targetSlope = 2; targetSlopeNum = 2; targetSlopeDen = 1; targetInterceptB = -2;
             } else {
                 pointA = { x: 1, y: 2 }; pointB = { x: 4, y: 8 };
@@ -2306,9 +2404,12 @@
         if (lvl === 3 && !level3Unlocked && !isTestModeActive) return;
 
         currentLevel = lvl;
-        // On conserve le numéro de mission mémorisé pour cette partie (pas de reset à 1)
         getAudioContext();
         playBeep(500 + (lvl * 120), 'sine', 0.1);
+
+        // Afficher la fenêtre explicative au moment où l'élève choisit Décimaux ou Fractions (une seule fois)
+        if (lvl === 2) enqueueExplanationModal('lvl2');
+        if (lvl === 3) enqueueExplanationModal('lvl3');
 
         refreshLevelButtonsUI();
         updateInputVisibility();
@@ -2428,7 +2529,6 @@
                 "Étape de 5 missions terminée !",
                 `Taux de réussite : ${finalPct}% (${st.seriesCorrectCount}/${totalQuestions}). Résultat, grade et succès transmis au portail !`
             );
-            // Nouvelle série possible tout en conservant bestRate, déblocages et succès
             st.currentQuestion = 1;
             st.seriesScore = 0;
             st.seriesCorrectCount = 0;
