@@ -1329,7 +1329,8 @@
               bestScore: sc,
               lastScore: sc,
               attempts: 1,
-              lastDetails: r.details || {}
+              lastDetails: r.details || {},
+              lastDate: r.created_at ? new Date(r.created_at).getTime() : 0
             };
           } else {
             map[id].attempts += 1;
@@ -1560,15 +1561,19 @@
           gradesByApp.push({
             appId,
             titre: step ? (step.groupeTitre || step.titre) : appId,
-            grade: d.grade.trim()
+            grade: d.grade.trim(),
+            lastDate: rec.lastDate || 0
           });
         }
       }
 
-      // Dédupliquer les grades par titre d'application (garder le dernier)
+      // Dédupliquer les grades par titre d'application en gardant le plus récent (tri par date décroissante)
+      gradesByApp.sort((a, b) => (b.lastDate || 0) - (a.lastDate || 0));
       const dedupGradesMap = new Map();
       for (const g of gradesByApp) {
-        dedupGradesMap.set(g.titre, g.grade);
+        if (!dedupGradesMap.has(g.titre)) {
+          dedupGradesMap.set(g.titre, g.grade);
+        }
       }
 
       return {
@@ -1807,6 +1812,7 @@
       let bestStreakMax = 0;
       let totalSeries = 0;
       let latestGrade = "";
+      let latestGradeDate = -1;
       const groupBadgesSet = new Set();
       const medalsIcons = [];
       let hasNew = false;
@@ -1824,7 +1830,11 @@
             bestStreakMax = d.record_serie;
           }
           if (typeof d.grade === "string" && d.grade.trim()) {
-            latestGrade = d.grade.trim();
+            const dt = rec.lastDate || 0;
+            if (dt >= latestGradeDate) {
+              latestGradeDate = dt;
+              latestGrade = d.grade.trim();
+            }
           }
           if (Array.isArray(d.badges)) {
             d.badges.forEach(b => {
@@ -2175,11 +2185,13 @@
             bestScore: sc,
             lastScore: sc,
             attempts: 1,
-            lastDetails: data.details || {}
+            lastDetails: data.details || {},
+            lastDate: Date.now()
           };
         } else {
           prev.attempts += 1;
           prev.lastScore = sc;
+          prev.lastDate = Date.now();
           if (data.details) prev.lastDetails = data.details;
           if (sc > prev.bestScore) prev.bestScore = sc;
         }
@@ -2216,5 +2228,6 @@
   </script>
 </body>
 </html>
+
 
 
