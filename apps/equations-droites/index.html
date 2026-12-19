@@ -85,8 +85,54 @@
 </head>
 <body class="text-slate-100 h-screen max-h-screen overflow-hidden flex flex-col justify-between p-1.5 md:p-2.5 select-none">
 
-    <!-- Bannière de notification de déblocage (remplace alert()) -->
+    <!-- Bannière de notification de déblocage -->
     <div id="unlock-toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-full max-w-md px-4"></div>
+
+    <!-- Modale d'explication pédagogique au déblocage -->
+    <div id="unlock-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border-2 border-emerald-500/70 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+                <span id="unlock-modal-icon" class="text-3xl">🚀</span>
+                <div>
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Nouvelle étape débloquée !</p>
+                    <h2 id="unlock-modal-title" class="text-lg font-extrabold text-white">Titre du déblocage</h2>
+                </div>
+            </div>
+            <div id="unlock-modal-body" class="text-sm text-slate-200 space-y-2.5 leading-relaxed"></div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                <button onclick="closeUnlockModal()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm transition-all shadow-lg">
+                    Compris, continuer !
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Grade & Succès -->
+    <div id="badges-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border-2 border-indigo-500/70 rounded-2xl max-w-xl w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl">🏅</span>
+                    <div>
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-400">Profil Portail Maths</p>
+                        <h2 class="text-lg font-extrabold text-white">Grade & Succès déverrouillés</h2>
+                    </div>
+                </div>
+                <button onclick="closeBadgesModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">×</button>
+            </div>
+            <div class="bg-slate-950/90 border border-indigo-500/30 rounded-xl p-3 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Grade actuel</span>
+                    <p id="modal-current-grade" class="text-base font-extrabold text-amber-400">🔰 Recrue Robot</p>
+                </div>
+                <span id="modal-badges-count" class="text-xs font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-lg font-bold">0 / 7 succès</span>
+            </div>
+            <div id="badges-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            <p class="text-[11px] text-slate-400 text-center">
+                Tes succès et ton grade sont enregistrés automatiquement dans ton profil élève sur le Portail Maths.
+            </p>
+        </div>
+    </div>
 
     <!-- Header Compact Tout-en-un -->
     <header class="max-w-7xl mx-auto w-full shrink-0 mb-1.5">
@@ -121,7 +167,7 @@
         </div>
     </header>
 
-    <!-- Zone Principale Sans Scroll (Graphique 100% hauteur à gauche, Contrôles à droite) -->
+    <!-- Zone Principale Sans Scroll -->
     <main class="max-w-7xl mx-auto w-full flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
         
         <!-- Colonne Gauche : Graphique plein format -->
@@ -129,7 +175,7 @@
             <div class="flex-1 min-h-0 flex items-center justify-center bg-slate-950 border-2 border-slate-800 rounded-2xl p-1.5 relative overflow-hidden shadow-inner">
                 <canvas id="gridCanvas" width="720" height="720" class="rounded-xl cursor-crosshair shadow-2xl"></canvas>
                 
-                <!-- Overlay de Tutoriel Explicatif Spatial (masqué après 2 succès) -->
+                <!-- Overlay de Tutoriel Explicatif Spatial -->
                 <div id="tutorial-overlay" class="absolute bottom-3 left-3 right-3 bg-slate-900/95 border border-blue-500/40 px-3 py-2 rounded-xl text-xs backdrop-blur-md shadow-2xl transition-all duration-300 pointer-events-auto">
                     <div class="flex justify-between items-center gap-2">
                         <p id="tut-text" class="text-slate-200 leading-snug">Configurez le pas vertical de sorte que la trajectoire en escaliers relie le point A au point B.</p>
@@ -161,6 +207,9 @@
                         💡 Aides visuelles : Actives (0/2)
                     </span>
                     <div class="flex items-center gap-1.5">
+                        <button onclick="openBadgesModal()" id="grade-badge-btn" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/10 border border-amber-500/40 text-amber-300 hover:bg-amber-500/20 transition-colors" title="Voir mon grade et mes succès">
+                            🔰 Recrue
+                        </button>
                         <span id="student-badge" class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-slate-950 border border-slate-700 text-indigo-300" title="Code élève Portail Maths">
                             👤 ANONYME
                         </span>
@@ -179,7 +228,7 @@
             <div class="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-xl p-2.5 shadow-lg space-y-1.5 shrink-0">
                 <div class="flex justify-between items-center border-b border-slate-800/80 pb-1">
                     <span class="text-[11px] text-slate-400 tracking-wider uppercase font-bold">Progression Pédagogique</span>
-                    <span id="info-question" class="text-xs font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-md font-bold">Mission 1 / 10</span>
+                    <span id="info-question" class="text-xs font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-md font-bold">Mission 1 / 5</span>
                 </div>
                 
                 <div class="grid grid-cols-3 gap-1.5">
@@ -188,8 +237,8 @@
                         <span id="info-pts" class="text-xs md:text-sm font-bold text-amber-400 font-mono-arcade">10 pts</span>
                     </div>
                     <div class="bg-slate-950/70 border border-slate-800/60 px-2 py-1 rounded-lg text-center">
-                        <span class="block text-[9px] text-slate-500 uppercase font-bold">Réussites Niveau</span>
-                        <span id="info-level-wins" class="text-xs md:text-sm font-bold text-blue-400 font-mono-arcade">0 / 3</span>
+                        <span class="block text-[9px] text-slate-500 uppercase font-bold">Taux étape</span>
+                        <span id="info-stage-rate" class="text-xs md:text-sm font-bold text-blue-400 font-mono-arcade">0%</span>
                     </div>
                     <div class="bg-slate-950/70 border border-slate-800/60 px-2 py-1 rounded-lg text-center">
                         <span class="block text-[9px] text-slate-500 uppercase font-bold">Score Total</span>
@@ -197,20 +246,21 @@
                     </div>
                 </div>
 
-                <!-- Barre de progression visuelle pour débloquer le prochain niveau/mode -->
+                <!-- Barre de progression visuelle pour débloquer le prochain niveau/mode (seuil 80%) -->
                 <div class="space-y-1">
                     <div class="flex justify-between text-[10px] text-slate-300">
-                        <span id="next-unlock-desc" class="truncate">🎯 Objectif : <b>3 réussites</b> ou <b>30 pts</b> → Décimaux & Mode 2</span>
+                        <span id="next-unlock-desc" class="truncate">🎯 Objectif : <b>80%</b> en Entiers → Décimaux</span>
                         <span id="progress-percent" class="font-mono font-bold text-emerald-400 shrink-0 ml-1">0%</span>
                     </div>
                     <div class="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden border border-slate-800">
                         <div id="progress-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full w-0 transition-all duration-300"></div>
                     </div>
                     <div class="flex justify-between text-[9px] text-slate-500 font-mono">
-                        <span id="badge-30">30p: Déc/M2</span>
-                        <span id="badge-60">60p: Mode 3</span>
-                        <span id="badge-90">90p: Frac/Lire</span>
-                        <span id="badge-120">120p: Tracer</span>
+                        <span id="badge-dec">Décimaux</span>
+                        <span id="badge-frac">Fractions/M2</span>
+                        <span id="badge-m3">Mode 3</span>
+                        <span id="badge-m4">Mode 4</span>
+                        <span id="badge-m5">Mode 5</span>
                     </div>
                 </div>
             </div>
@@ -384,17 +434,197 @@
     ).trim().toUpperCase();
     const MODE_SECONDE = urlParams.get('mode') === 'seconde';
     const TAB_PARAM = urlParams.get('tab');
-    const STORAGE_KEY = `mission_robot_droites_save_${STUDENT_CODE}`;
+    const STORAGE_KEY = `mission_robot_droites_save_v2_${STUDENT_CODE}`;
 
     const sessionStartTime = Date.now();
     let seriesStartTime = Date.now();
-    let seriesScore = 0;
-    let seriesCorrectFirstTry = 0;
-    let seriesCorrectCount = 0;
     let currentStreak = 0;
     let bestStreak = 0;
 
     document.getElementById('student-badge').innerText = `👤 ${STUDENT_CODE}`;
+
+    // Définition des succès (badges)
+    const BADGES_CATALOG = [
+        { id: 'PREMIER_VOL', icon: '🎯', name: 'Premier Vol', desc: 'Réussir sa toute première mission.' },
+        { id: 'CAP_DECIMAUX', icon: '🔢', name: 'Cap Décimaux', desc: 'Atteindre 80% en Entiers pour débloquer les Décimaux.' },
+        { id: 'MAITRE_FRACTIONS', icon: '➗', name: 'Maître Fractions', desc: 'Atteindre 80% en Décimaux pour débloquer les Fractions.' },
+        { id: 'SANS_FAUTE', icon: '⚡', name: 'Sans-Faute', desc: 'Terminer une étape de 5 missions avec 100% de réussite.' },
+        { id: 'AUTONOME', icon: '🦅', name: 'Pilote Autonome', desc: 'Réussir une mission sans aucune aide visuelle.' },
+        { id: 'SERIE_5', icon: '🔥', name: 'Série Infernale', desc: 'Enchaîner 5 missions réussies d\'affilée.' },
+        { id: 'GRAND_CHELEM', icon: '🌟', name: 'Grand Chelem', desc: 'Débloquer les 5 types de missions.' }
+    ];
+
+    let unlockedBadges = [];
+    let seenModals = {};
+    let stageProgressMap = {}; // Clé "mX_lY" -> { currentQuestion, seriesScore, seriesCorrectCount, bestRate, totalWins }
+
+    function getStageKey(method = currentMethod, level = currentLevel) {
+        return `m${method}_l${level}`;
+    }
+
+    function getStageState(method = currentMethod, level = currentLevel) {
+        const k = getStageKey(method, level);
+        if (!stageProgressMap[k]) {
+            stageProgressMap[k] = {
+                currentQuestion: 1,
+                seriesScore: 0,
+                seriesCorrectCount: 0,
+                bestRate: 0,
+                totalWins: 0
+            };
+        }
+        return stageProgressMap[k];
+    }
+
+    function getStageRate(method, level) {
+        const st = getStageState(method, level);
+        const liveRate = Math.round((st.seriesScore / (totalQuestions * 10)) * 100);
+        return Math.max(st.bestRate, liveRate);
+    }
+
+    function getBestMethodRate(method) {
+        return Math.max(
+            getStageRate(method, 1),
+            getStageRate(method, 2),
+            getStageRate(method, 3)
+        );
+    }
+
+    function computeCurrentGrade() {
+        if (method5Unlocked && getBestMethodRate(5) >= 80) return { short: '🏆 Maître', full: '🏆 Maître des Droites' };
+        if (method5Unlocked) return { short: '🛰️ Architecte', full: '🛰️ Architecte de Droites' };
+        if (method4Unlocked) return { short: '🔭 Analyste', full: '🔭 Analyste Graphique' };
+        if (method3Unlocked) return { short: '📐 Navigateur', full: '📐 Navigateur Affine' };
+        if (method2Unlocked || level2Unlocked) return { short: '🧭 Pilote', full: '🧭 Pilote de Pente' };
+        return { short: '🔰 Recrue', full: '🔰 Recrue Robot' };
+    }
+
+    function updateGradeUI() {
+        const g = computeCurrentGrade();
+        const btn = document.getElementById('grade-badge-btn');
+        if (btn) btn.innerText = `${g.short} (${unlockedBadges.length})`;
+    }
+
+    function unlockBadge(badgeId) {
+        if (unlockedBadges.includes(badgeId)) return;
+        const b = BADGES_CATALOG.find(item => item.id === badgeId);
+        if (!b) return;
+        unlockedBadges.push(badgeId);
+        updateGradeUI();
+        showUnlockToast(`Succès débloqué : ${b.icon} ${b.name}`, b.desc);
+    }
+
+    function openBadgesModal() {
+        const g = computeCurrentGrade();
+        document.getElementById('modal-current-grade').innerText = g.full;
+        document.getElementById('modal-badges-count').innerText = `${unlockedBadges.length} / ${BADGES_CATALOG.length} succès`;
+        const list = document.getElementById('badges-list');
+        list.innerHTML = BADGES_CATALOG.map(b => {
+            const ok = unlockedBadges.includes(b.id);
+            return `
+                <div class="p-2.5 rounded-xl border ${ok ? 'bg-indigo-950/60 border-indigo-500/50' : 'bg-slate-950/60 border-slate-800 opacity-55'} flex items-start gap-2.5">
+                    <span class="text-xl">${ok ? b.icon : '🔒'}</span>
+                    <div>
+                        <p class="text-xs font-bold ${ok ? 'text-white' : 'text-slate-400'}">${b.name}</p>
+                        <p class="text-[11px] text-slate-400 leading-snug">${b.desc}</p>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        const modal = document.getElementById('badges-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeBadgesModal() {
+        const modal = document.getElementById('badges-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    // File d'attente de fenêtres explicatives pédagogiques
+    const modalQueue = [];
+    const UNLOCK_EXPLANATIONS = {
+        'lvl2': {
+            icon: '🔢',
+            title: 'Nombres Décimaux débloqués !',
+            body: `
+                <p>Bravo ! Tu maîtrises les déplacements verticaux avec des <b>nombres entiers</b> (≥ 80% de réussite).</p>
+                <p><b>Lien avec la suite :</b> Sur un graphique, la pente n'est pas toujours entière ! Par exemple, si le robot monte de 1 unité en avançant de 2 cases, son pas vertical pour Δx = 1 vaut <b>0,5</b>.</p>
+                <p class="text-emerald-300 font-semibold">Tu peux maintenant t'entraîner sur le Niveau 2 (Décimaux) pour atteindre 80% et débloquer les Fractions.</p>
+            `
+        },
+        'lvl3': {
+            icon: '➗',
+            title: 'Fractions débloquées !',
+            body: `
+                <p>Excellent ! Tu gères les pentes décimales avec précision.</p>
+                <p><b>Lien avec la suite :</b> Certaines pentes comme <b>1/3</b> ou <b>2/7</b> ne s'écrivent pas exactement sous forme décimale. Utiliser la fraction <b>Δy / Δx</b> permet de rester 100% exact !</p>
+            `
+        },
+        'm2': {
+            icon: '📐',
+            title: 'Type 2 débloqué : Δy = a × Δx',
+            body: `
+                <p>Félicitations ! Tu as débloqué les <b>3 types de nombres</b> (Entiers, Décimaux et Fractions) en Mode 1.</p>
+                <p><b>Lien avec la suite :</b> Dans le Mode 1, tu calculais la montée pour 1 seul pas (Δx = 1). En réalité, le déplacement vertical est <b>proportionnel</b> au déplacement horizontal : <b>Δy = a × Δx</b>.</p>
+                <p class="text-emerald-300 font-semibold">Tu peux désormais choisir directement un grand pas Δx pour relier A à B plus vite !</p>
+            `
+        },
+        'm3': {
+            icon: '📈',
+            title: 'Type 3 débloqué : y = ax + b (Guidé)',
+            body: `
+                <p>Superbe progression ! Tu sais relier Δy et Δx grâce au coefficient directeur <b>a</b>.</p>
+                <p><b>Lien avec la suite :</b> Lorsque le robot démarre sur l'axe vertical (en x = 0), son altitude de départ s'appelle l'<b>ordonnée à l'origine b</b>. La position du robot suit alors directement l'équation réduite <b>y = ax + b</b> !</p>
+            `
+        },
+        'm4': {
+            icon: '🔎',
+            title: 'Type 4 débloqué : Lire y = ax + b',
+            body: `
+                <p>Bien joué ! Tu maîtrises le calcul de la pente <b>a</b> quand <b>b</b> est donné.</p>
+                <p><b>Lien avec la suite :</b> Maintenant, la droite est déjà tracée sur le graphique. À toi de lire <b>b</b> à l'intersection avec l'axe vertical (x = 0), puis de déterminer la pente <b>a = Δy / Δx</b> pour retrouver toute l'équation.</p>
+            `
+        },
+        'm5': {
+            icon: '🎯',
+            title: 'Type 5 Ultime débloqué : Tracer y = ax + b',
+            body: `
+                <p>Impressionnant ! Tu sais lire l'équation complète d'une droite sur un graphique.</p>
+                <p><b>Lien avec la suite :</b> Faisons maintenant le chemin inverse ! On te donne l'équation <b>y = ax + b</b> : place d'abord <b>P₁(0 ; b)</b> sur l'axe vertical, puis utilise la pente <b>a</b> pour placer un second point <b>P₂</b> et tracer la droite.</p>
+            `
+        }
+    };
+
+    function enqueueExplanationModal(key) {
+        if (seenModals[key] || !UNLOCK_EXPLANATIONS[key]) return;
+        seenModals[key] = true;
+        modalQueue.push(UNLOCK_EXPLANATIONS[key]);
+        if (document.getElementById('unlock-modal').classList.contains('hidden')) {
+            showNextExplanationModal();
+        }
+    }
+
+    function showNextExplanationModal() {
+        if (modalQueue.length === 0) return;
+        const item = modalQueue.shift();
+        document.getElementById('unlock-modal-icon').innerText = item.icon;
+        document.getElementById('unlock-modal-title').innerText = item.title;
+        document.getElementById('unlock-modal-body').innerHTML = item.body;
+        const modal = document.getElementById('unlock-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeUnlockModal() {
+        const modal = document.getElementById('unlock-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        if (modalQueue.length > 0) {
+            setTimeout(showNextExplanationModal, 200);
+        }
+    }
 
     function getAppId() {
         return `equations-droites-m${currentMethod}`;
@@ -410,7 +640,9 @@
                 method3Unlocked,
                 method4Unlocked,
                 method5Unlocked,
-                successCounterMap,
+                stageProgressMap,
+                unlockedBadges,
+                seenModals,
                 bestStreak
             };
             localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -431,11 +663,14 @@
             if (p.method3Unlocked) method3Unlocked = true;
             if (p.method4Unlocked) method4Unlocked = true;
             if (p.method5Unlocked) method5Unlocked = true;
-            if (p.successCounterMap && typeof p.successCounterMap === 'object') {
-                successCounterMap = p.successCounterMap;
+            if (p.stageProgressMap && typeof p.stageProgressMap === 'object') {
+                stageProgressMap = p.stageProgressMap;
             }
+            if (Array.isArray(p.unlockedBadges)) unlockedBadges = p.unlockedBadges;
+            if (p.seenModals && typeof p.seenModals === 'object') seenModals = p.seenModals;
             if (typeof p.bestStreak === 'number') bestStreak = p.bestStreak;
             infoScore.innerText = `${score} pts`;
+            updateGradeUI();
         } catch (e) {
             console.warn('Lecture sauvegarde locale impossible :', e);
         }
@@ -443,6 +678,7 @@
 
     async function sendResultToPortal(scorePct, isSeriesEnd = false) {
         const appId = getAppId();
+        const st = getStageState();
         const durationSec = Math.max(1, Math.round((Date.now() - (isSeriesEnd ? seriesStartTime : sessionStartTime)) / 1000));
         const paliersDebloques = [];
         if (level2Unlocked) paliersDebloques.push('Décimaux');
@@ -452,13 +688,21 @@
         if (method4Unlocked) paliersDebloques.push('M4');
         if (method5Unlocked) paliersDebloques.push('M5');
 
+        const gradeObj = computeCurrentGrade();
+        const badgeNames = unlockedBadges.map(id => {
+            const b = BADGES_CATALOG.find(item => item.id === id);
+            return b ? `${b.icon} ${b.name}` : id;
+        });
+
         const details = {
-            bonnes_brutes: isSeriesEnd ? `${seriesCorrectCount}/${totalQuestions}` : `${getCurrentSuccessCount()} réussites`,
+            bonnes_brutes: `${st.seriesCorrectCount}/${totalQuestions}`,
             aides_utilisees: areVisualAidsActive() ? 1 : 0,
             paliers_debloques: paliersDebloques,
             paliers_travailles: [`M${currentMethod}-N${currentLevel}`],
             record_serie: bestStreak,
-            succes_count: getCurrentSuccessCount(),
+            succes_count: unlockedBadges.length,
+            grade: gradeObj.full,
+            badges: badgeNames,
             mode_seconde: MODE_SECONDE
         };
 
@@ -542,21 +786,15 @@
             const ctx = getAudioContext();
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
-            
             osc.type = type;
             osc.frequency.value = freq;
-            
             gain.gain.setValueAtTime(vol, ctx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-            
             osc.connect(gain);
             gain.connect(ctx.destination);
-            
             osc.start();
             osc.stop(ctx.currentTime + duration);
-        } catch (e) {
-            console.log("Audio non initialisé : ", e);
-        }
+        } catch (e) {}
     }
 
     function playSuccessTune() {
@@ -642,7 +880,7 @@
     const infoQuestion = document.getElementById('info-question');
     const infoPts = document.getElementById('info-pts');
     const infoScore = document.getElementById('info-score');
-    const infoLevelWins = document.getElementById('info-level-wins');
+    const infoStageRate = document.getElementById('info-stage-rate');
 
     const gridSize = 10;
     const padding = 68; 
@@ -653,10 +891,9 @@
 
     let currentMethod = 1;
     let currentLevel = 1;
-    let currentQuestion = 1;
     let score = 0;
     let currentQuestionPoints = 10;
-    const totalQuestions = 10;
+    const totalQuestions = 5; // Limité à 5 missions par étape
 
     let level2Unlocked = false;
     let level3Unlocked = false;
@@ -664,8 +901,6 @@
     let method3Unlocked = false;
     let method4Unlocked = false;
     let method5Unlocked = false;
-
-    let successCounterMap = {};
 
     let pointA = { x: 0, y: 0 };
     let pointB = { x: 0, y: 0 };
@@ -704,12 +939,8 @@
     let showDisplacement = false;
     let showGlobalDisplacement = false;
 
-    function getSuccessKey() {
-        return `m${currentMethod}_l${currentLevel}`;
-    }
-
     function getCurrentSuccessCount() {
-        return successCounterMap[getSuccessKey()] || 0;
+        return getStageState().totalWins;
     }
 
     function areVisualAidsActive() {
@@ -720,8 +951,8 @@
         const scCount = getCurrentSuccessCount();
         const badge = document.getElementById('scaffolding-badge');
         const tutOverlay = document.getElementById('tutorial-overlay');
-        if (infoLevelWins) {
-            infoLevelWins.innerText = `${Math.min(3, scCount)} / 3`;
+        if (infoStageRate) {
+            infoStageRate.innerText = `${getStageRate(currentMethod, currentLevel)}%`;
         }
 
         if (scCount < 2) {
@@ -857,10 +1088,7 @@
         }
 
         currentMethod = method;
-        currentQuestion = 1;
-        seriesScore = 0;
-        seriesCorrectCount = 0;
-        seriesCorrectFirstTry = 0;
+        // On conserve le numéro de mission mémorisé pour cette partie (pas de reset à 1)
         seriesStartTime = Date.now();
         
         refreshMethodButtonsUI();
@@ -1059,10 +1287,11 @@
     function updateProgressBar() {
         const isTestModeActive = document.getElementById('testModeCheck').checked;
 
-        document.getElementById('badge-30').className = (level2Unlocked || score >= 30 || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
-        document.getElementById('badge-60').className = (method3Unlocked || score >= 60 || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
-        document.getElementById('badge-90').className = (method4Unlocked || score >= 90 || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
-        document.getElementById('badge-120').className = (method5Unlocked || score >= 120 || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
+        document.getElementById('badge-dec').className = (level2Unlocked || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
+        document.getElementById('badge-frac').className = ((level3Unlocked && method2Unlocked) || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
+        document.getElementById('badge-m3').className = (method3Unlocked || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
+        document.getElementById('badge-m4').className = (method4Unlocked || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
+        document.getElementById('badge-m5').className = (method5Unlocked || isTestModeActive) ? "text-emerald-400 font-bold" : "text-slate-500";
 
         if (isTestModeActive) {
             document.getElementById('progress-bar').style.width = '100%';
@@ -1071,46 +1300,33 @@
             return;
         }
 
-        let nextUnlockScore = 30;
-        let nextUnlockName = "Niv. 2 (Décimaux) & Mode 2";
-        let prevUnlockScore = 0;
+        let currentRate = 0;
+        let descHtml = '';
 
         if (!level2Unlocked) {
-            nextUnlockScore = 30;
-            nextUnlockName = "Niv. 2 (Décimaux) & Mode 2";
-            prevUnlockScore = 0;
+            currentRate = getStageRate(1, 1);
+            descHtml = `🎯 Objectif : <b>80%</b> en M1-Entiers (${currentRate}%) → Décimaux`;
+        } else if (!level3Unlocked || !method2Unlocked) {
+            currentRate = getStageRate(1, 2);
+            descHtml = `🎯 Objectif : <b>80%</b> en M1-Décimaux (${currentRate}%) → Fractions & Mode 2`;
         } else if (!method3Unlocked) {
-            nextUnlockScore = 60;
-            nextUnlockName = "Mode 3 (y = ax + b guidé)";
-            prevUnlockScore = 30;
+            currentRate = getBestMethodRate(2);
+            descHtml = `🎯 Objectif : <b>80%</b> en Mode 2 (${currentRate}%) → Mode 3`;
         } else if (!method4Unlocked) {
-            nextUnlockScore = 90;
-            nextUnlockName = "Niv. 3 (Fractions) & Mode 4 (Lire)";
-            prevUnlockScore = 60;
+            currentRate = getBestMethodRate(3);
+            descHtml = `🎯 Objectif : <b>80%</b> en Mode 3 (${currentRate}%) → Mode 4`;
         } else if (!method5Unlocked) {
-            nextUnlockScore = 120;
-            nextUnlockName = "Mode 5 (Tracer y = ax + b)";
-            prevUnlockScore = 90;
+            currentRate = getBestMethodRate(4);
+            descHtml = `🎯 Objectif : <b>80%</b> en Mode 4 (${currentRate}%) → Mode 5`;
         } else {
-            nextUnlockScore = 120;
-            prevUnlockScore = 120;
+            currentRate = 100;
+            descHtml = `🌟 <b>Tous les modes et niveaux sont débloqués !</b>`;
         }
 
-        const scWins = getCurrentSuccessCount();
-        const winRatio = Math.min(1, scWins / 3);
-        const range = nextUnlockScore - prevUnlockScore;
-        const scoreRatio = range > 0 ? Math.min(1, Math.max(0, (score - prevUnlockScore) / range)) : 1;
-        const pPercent = method5Unlocked ? 100 : Math.min(100, Math.floor(Math.max(winRatio, scoreRatio) * 100));
-        
-        document.getElementById('progress-bar').style.width = pPercent + '%';
-        document.getElementById('progress-percent').innerText = pPercent + '%';
-        
-        const descEl = document.getElementById('next-unlock-desc');
-        if (method5Unlocked && level3Unlocked) {
-            descEl.innerHTML = `🌟 <b>Tous les modes et niveaux sont débloqués !</b> (${score} pts)`;
-        } else {
-            descEl.innerHTML = `🎯 Déblocage : <b>3 réussites</b> (${Math.min(3, scWins)}/3) ou <b>${nextUnlockScore} pts</b> → ${nextUnlockName}`;
-        }
+        const pPercent = Math.min(100, Math.round((currentRate / 80) * 100));
+        document.getElementById('progress-bar').style.width = (method5Unlocked ? 100 : pPercent) + '%';
+        document.getElementById('progress-percent').innerText = (method5Unlocked ? '100%' : `${currentRate}% / 80%`);
+        document.getElementById('next-unlock-desc').innerHTML = descHtml;
     }
 
     function checkUnlocks() {
@@ -1118,38 +1334,59 @@
         if (isTestModeActive) return;
 
         let unlockedSomething = false;
-        const currentWins = getCurrentSuccessCount();
 
-        if ((score >= 30 || currentWins >= 3) && (!level2Unlocked || !method2Unlocked)) {
+        // 1. Décimaux débloqués dès 80% en Entiers (Mode 1 ou mode courant)
+        const rateL1 = Math.max(getStageRate(1, 1), getStageRate(currentMethod, 1));
+        if (rateL1 >= 80 && !level2Unlocked) {
             level2Unlocked = true;
+            unlockedSomething = true;
+            unlockBadge('CAP_DECIMAUX');
+            enqueueExplanationModal('lvl2');
+        }
+
+        // 2. Fractions débloquées dès 80% en Décimaux
+        const rateL2 = Math.max(getStageRate(1, 2), getStageRate(currentMethod, 2));
+        if (level2Unlocked && rateL2 >= 80 && !level3Unlocked) {
+            level3Unlocked = true;
+            unlockedSomething = true;
+            unlockBadge('MAITRE_FRACTIONS');
+            enqueueExplanationModal('lvl3');
+        }
+
+        // 3. Mode 2 débloqué dès que les 3 types de nombres sont déverrouillés pour le niveau 1
+        if (level2Unlocked && level3Unlocked && !method2Unlocked) {
             method2Unlocked = true;
             unlockedSomething = true;
-            showUnlockToast("Niveau 2 & Mode 2 Débloqués !", "Les nombres décimaux et la proportionnalité (Δy = a × Δx) sont disponibles.");
+            enqueueExplanationModal('m2');
         }
 
-        if ((score >= 60 || (level2Unlocked && currentWins >= 3 && (currentLevel >= 2 || currentMethod >= 2))) && !method3Unlocked) {
+        // 4. Mode 3 débloqué dès 80% en Mode 2
+        if (method2Unlocked && getBestMethodRate(2) >= 80 && !method3Unlocked) {
             method3Unlocked = true;
             unlockedSomething = true;
-            showUnlockToast("Mode 3 Débloqué !", "Découvrez l'équation de droite guidée (y = ax + b).");
+            enqueueExplanationModal('m3');
         }
 
-        if ((score >= 90 || (method3Unlocked && currentWins >= 3 && currentMethod >= 3)) && (!level3Unlocked || !method4Unlocked)) {
-            level3Unlocked = true;
+        // 5. Mode 4 débloqué dès 80% en Mode 3
+        if (method3Unlocked && getBestMethodRate(3) >= 80 && !method4Unlocked) {
             method4Unlocked = true;
             unlockedSomething = true;
-            showUnlockToast("Fractions & Mode 4 Débloqués !", "Le Niveau 3 (Fractions) et la lecture d'équation sur graphique sont ouverts.");
+            enqueueExplanationModal('m4');
         }
 
-        if ((score >= 120 || (method4Unlocked && currentWins >= 3 && currentMethod >= 4)) && !method5Unlocked) {
+        // 6. Mode 5 débloqué dès 80% en Mode 4
+        if (method4Unlocked && getBestMethodRate(4) >= 80 && !method5Unlocked) {
             method5Unlocked = true;
             unlockedSomething = true;
-            showUnlockToast("Mode 5 Ultime Débloqué !", "Tracez vous-même une droite à partir de son équation y = ax + b.");
+            unlockBadge('GRAND_CHELEM');
+            enqueueExplanationModal('m5');
         }
 
         if (unlockedSomething) {
             playUnlockTune();
             refreshLevelButtonsUI();
             refreshMethodButtonsUI();
+            updateGradeUI();
         }
     }
 
@@ -1789,7 +2026,6 @@
 
     function drawRobot(x, y) {
         const cp = toCanvasCoords(x, y);
-        
         ctx.save();
         ctx.translate(cp.x, cp.y);
 
@@ -1886,19 +2122,27 @@
 
         if (isSuccess) {
             playSuccessTune();
-            
-            const key = getSuccessKey();
-            const prevSuccess = successCounterMap[key] || 0;
-            successCounterMap[key] = prevSuccess + 1;
-            updateScaffoldingUI();
+            const st = getStageState();
+            const wasAutonomous = !areVisualAidsActive();
+            const prevWins = st.totalWins;
 
-            seriesCorrectCount++;
-            if (currentQuestionPoints === 10) seriesCorrectFirstTry++;
-            seriesScore += currentQuestionPoints;
+            st.totalWins += 1;
+            st.seriesCorrectCount += 1;
+            st.seriesScore += currentQuestionPoints;
+            const liveRate = Math.round((st.seriesScore / (totalQuestions * 10)) * 100);
+            if (liveRate > st.bestRate) st.bestRate = liveRate;
+
             currentStreak++;
             if (currentStreak > bestStreak) bestStreak = currentStreak;
 
-            if (prevSuccess === 1 && successCounterMap[key] === 2) {
+            // Succès (Badges)
+            unlockBadge('PREMIER_VOL');
+            if (wasAutonomous) unlockBadge('AUTONOME');
+            if (currentStreak >= 5) unlockBadge('SERIE_5');
+
+            updateScaffoldingUI();
+
+            if (prevWins === 1 && st.totalWins === 2) {
                 showUnlockToast("Mode Autonomie Activé !", "Après 2 succès, les aides visuelles sont masquées pour valider votre lecture autonome.");
             }
 
@@ -1908,6 +2152,7 @@
             infoScore.innerText = `${score} pts`;
             
             checkUnlocks();
+            updateGradeUI();
             updateProgressBar();
             saveProgressLocal();
 
@@ -2017,6 +2262,7 @@
         clearTimeout(timeoutId); cancelAnimationFrame(animationFrameId);
         generateProblem();
 
+        const st = getStageState();
         updateScaffoldingUI();
         updateTutorialText();
 
@@ -2029,7 +2275,7 @@
         showDisplacement = false; showGlobalDisplacement = false;
         
         currentQuestionPoints = 10;
-        infoQuestion.innerText = `Mission ${currentQuestion} / ${totalQuestions}`;
+        infoQuestion.innerText = `Mission ${st.currentQuestion} / ${totalQuestions}`;
         infoPts.innerText = `${currentQuestionPoints} pts`;
         
         launchBtn.classList.remove('hidden'); retryBtn.classList.add('hidden'); nextBtn.classList.add('hidden');
@@ -2060,7 +2306,7 @@
         if (lvl === 3 && !level3Unlocked && !isTestModeActive) return;
 
         currentLevel = lvl;
-        currentQuestion = 1;
+        // On conserve le numéro de mission mémorisé pour cette partie (pas de reset à 1)
         getAudioContext();
         playBeep(500 + (lvl * 120), 'sine', 0.1);
 
@@ -2165,22 +2411,29 @@
     });
 
     nextBtn.addEventListener('click', () => {
-        if (currentQuestion < totalQuestions) { 
-            currentQuestion++; 
+        const st = getStageState();
+        if (st.currentQuestion < totalQuestions) { 
+            st.currentQuestion++;
+            saveProgressLocal();
             initQuestion(); 
         } else {
             playUnlockTune();
-            const finalPct = Math.round((seriesScore / (totalQuestions * 10)) * 100);
+            const finalPct = Math.round((st.seriesScore / (totalQuestions * 10)) * 100);
+            if (finalPct > st.bestRate) st.bestRate = finalPct;
+            if (finalPct === 100) unlockBadge('SANS_FAUTE');
+            checkUnlocks();
+            updateGradeUI();
             sendResultToPortal(finalPct, true);
             showUnlockToast(
-                "Série de 10 missions terminée !",
-                `Score de la série : ${finalPct}% (${seriesCorrectCount}/${totalQuestions}). Résultat transmis au portail !`
+                "Étape de 5 missions terminée !",
+                `Taux de réussite : ${finalPct}% (${st.seriesCorrectCount}/${totalQuestions}). Résultat, grade et succès transmis au portail !`
             );
-            currentQuestion = 1;
-            seriesScore = 0;
-            seriesCorrectCount = 0;
-            seriesCorrectFirstTry = 0;
+            // Nouvelle série possible tout en conservant bestRate, déblocages et succès
+            st.currentQuestion = 1;
+            st.seriesScore = 0;
+            st.seriesCorrectCount = 0;
             seriesStartTime = Date.now();
+            saveProgressLocal();
             initQuestion();
         }
     });
@@ -2191,6 +2444,7 @@
     loadProgressLocal();
     refreshLevelButtonsUI();
     refreshMethodButtonsUI();
+    updateGradeUI();
 
     let initialMethod = 1;
     if (TAB_PARAM) {
