@@ -2,7 +2,7 @@
   "meta": {
     "schemaVersion": "1.0",
     "anneeScolaire": "2026-2027",
-    "derniereMiseAJour": "2026-12-13"
+    "derniereMiseAJour": "2026-12-19"
   },
   "reglesParDefaut": {
     "seuils": {
@@ -479,7 +479,7 @@
       "id": "equations-droites-m1",
       "groupe": "equations-droites",
       "titre": "1. Δx = 1 (Pas)",
-      "description": "Calculer le pas vertical pour un décalage de 1 vers la droite",
+      "description": "Calculer le pas vertical Δy pour un décalage unitaire Δx = 1 (entiers, décimaux, fractions).",
       "chapitre": "2nde-nombres",
       "niveaux": [
         "2nde",
@@ -491,12 +491,14 @@
       "motsCles": [
         "droite",
         "équation",
-        "affine"
+        "affine",
+        "pente",
+        "pas"
       ],
       "url": "./apps/equations-droites/index.html?tab=1",
       "modeOuverture": "nouvel_onglet",
       "suiviActif": true,
-      "ordre": 13,
+      "ordre": 1,
       "difficulte": 1,
       "dureeEstimeeMin": 5,
       "prerequis": [],
@@ -504,6 +506,150 @@
       "seuilsPerso": null,
       "statut": "actif",
       "datePublication": "2026-12-16"
+    },
+    {
+      "id": "equations-droites-m2",
+      "groupe": "equations-droites",
+      "titre": "2. Δy = a × Δx",
+      "description": "Utiliser la proportionnalité des accroissements avec entiers, décimaux et fractions mélangés.",
+      "chapitre": "2nde-nombres",
+      "niveaux": [
+        "2nde",
+        "1ere-generale",
+        "1ere-spe",
+        "1ere-techno"
+      ],
+      "type": "entrainement",
+      "motsCles": [
+        "droite",
+        "proportionnalité",
+        "coefficient directeur",
+        "pente"
+      ],
+      "url": "./apps/equations-droites/index.html?tab=2",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "ordre": 2,
+      "difficulte": 2,
+      "dureeEstimeeMin": 6,
+      "prerequis": [
+        {
+          "appId": "equations-droites-m1",
+          "scoreMin": 80
+        }
+      ],
+      "xp": 110,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-19"
+    },
+    {
+      "id": "equations-droites-m3",
+      "groupe": "equations-droites",
+      "titre": "3. y = ax + b (Guidé)",
+      "description": "Déterminer le coefficient directeur a à partir de l'ordonnée à l'origine b connue.",
+      "chapitre": "2nde-nombres",
+      "niveaux": [
+        "2nde",
+        "1ere-generale",
+        "1ere-spe",
+        "1ere-techno"
+      ],
+      "type": "entrainement",
+      "motsCles": [
+        "droite",
+        "équation réduite",
+        "ordonnée à l'origine",
+        "pente"
+      ],
+      "url": "./apps/equations-droites/index.html?tab=3",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "ordre": 3,
+      "difficulte": 2,
+      "dureeEstimeeMin": 6,
+      "prerequis": [
+        {
+          "appId": "equations-droites-m2",
+          "scoreMin": 80
+        }
+      ],
+      "xp": 120,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-19"
+    },
+    {
+      "id": "equations-droites-m4",
+      "groupe": "equations-droites",
+      "titre": "4. Lire y = ax + b",
+      "description": "Lire graphiquement l'ordonnée à l'origine b et calculer la pente a d'une droite tracée.",
+      "chapitre": "2nde-nombres",
+      "niveaux": [
+        "2nde",
+        "1ere-generale",
+        "1ere-spe",
+        "1ere-techno"
+      ],
+      "type": "entrainement",
+      "motsCles": [
+        "droite",
+        "lecture graphique",
+        "équation",
+        "affine"
+      ],
+      "url": "./apps/equations-droites/index.html?tab=4",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "ordre": 4,
+      "difficulte": 2,
+      "dureeEstimeeMin": 8,
+      "prerequis": [
+        {
+          "appId": "equations-droites-m3",
+          "scoreMin": 80
+        }
+      ],
+      "xp": 130,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-19"
+    },
+    {
+      "id": "equations-droites-m5",
+      "groupe": "equations-droites",
+      "titre": "5. Tracer y = ax + b",
+      "description": "Placer P₁(0 ; b) et un second point P₂ pour tracer la droite correspondant à l'équation.",
+      "chapitre": "2nde-nombres",
+      "niveaux": [
+        "2nde",
+        "1ere-generale",
+        "1ere-spe",
+        "1ere-techno"
+      ],
+      "type": "defi",
+      "motsCles": [
+        "droite",
+        "tracer",
+        "graphique",
+        "équation réduite"
+      ],
+      "url": "./apps/equations-droites/index.html?tab=5",
+      "modeOuverture": "nouvel_onglet",
+      "suiviActif": true,
+      "ordre": 5,
+      "difficulte": 3,
+      "dureeEstimeeMin": 8,
+      "prerequis": [
+        {
+          "appId": "equations-droites-m4",
+          "scoreMin": 80
+        }
+      ],
+      "xp": 150,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-19"
     }
   ]
 }
