@@ -1938,13 +1938,27 @@
       if (typeof d.record_serie === "number" && d.record_serie > 0) {
         list.push(`🔥 Record : ${d.record_serie}`);
       }
-      if (typeof d.succes_count === "number" && d.succes_count > 0) {
-        list.push(`🏆 ${d.succes_count} succès`);
+      if (typeof d.grade === "string" && d.grade.trim()) {
+        list.push({ text: d.grade.trim(), style: "background:#fef3c7; color:#92400e; border-color:#fcd34d;" });
       }
-      if (d.mode_seconde === true) list.push(`🎓 Mode Seconde`);
+      if (Array.isArray(d.badges) && d.badges.length > 0) {
+        list.push({
+          text: `🏅 ${d.badges.length} succès`,
+          title: d.badges.join(" • "),
+          style: "background:#eef2ff; color:#3730a3; border-color:#c7d2fe;"
+        });
+      } else if (typeof d.succes_count === "number" && d.succes_count > 0) {
+        list.push({ text: `🏆 ${d.succes_count} succès` });
+      }
+      if (d.mode_seconde === true) list.push({ text: `🎓 Mode Seconde` });
 
       if (list.length === 0) return "";
-      return `<div class="chips-row">${list.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("")}</div>`;
+      return `<div class="chips-row">${list.map(item => {
+        const obj = typeof item === "string" ? { text: item } : item;
+        const styleAttr = obj.style ? ` style="${obj.style}"` : "";
+        const titleAttr = obj.title ? ` title="${escapeHtml(obj.title)}"` : "";
+        return `<span class="chip"${styleAttr}${titleAttr}>${escapeHtml(obj.text)}</span>`;
+      }).join("")}</div>`;
     }
 
     function openStudentModal(code) {
@@ -1960,7 +1974,46 @@
       if (studentRows.length === 0) {
         body.innerHTML = `<div class="empty-box">Cet élève n'a pas encore effectué d'exercice sur le portail.</div>`;
       } else {
-        body.innerHTML = studentRows.map(r => {
+        // Synthèse des grades et succès uniques de l'élève
+        const uniqueBadges = new Set();
+        const gradesMap = new Map();
+        for (const r of studentRows) {
+          const d = r.details || {};
+          if (Array.isArray(d.badges)) {
+            d.badges.forEach(b => {
+              if (typeof b === "string" && b.trim()) uniqueBadges.add(b.trim());
+            });
+          }
+          if (typeof d.grade === "string" && d.grade.trim()) {
+            const app = appsMap.get(r.app_id);
+            const label = app ? (app.groupe || app.titre) : r.app_id;
+            if (!gradesMap.has(label)) {
+              gradesMap.set(label, d.grade.trim());
+            }
+          }
+        }
+
+        let summaryHtml = "";
+        if (gradesMap.size > 0 || uniqueBadges.size > 0) {
+          const gradesHtml = Array.from(gradesMap.entries()).map(([lbl, gr]) =>
+            `<span class="chip" style="background:#fef3c7; color:#92400e; border-color:#fcd34d; font-weight:700;">${escapeHtml(gr)} (${escapeHtml(lbl)})</span>`
+          ).join("");
+          const badgesHtml = Array.from(uniqueBadges).map(b =>
+            `<span class="chip" style="background:#eef2ff; color:#3730a3; border-color:#c7d2fe;">${escapeHtml(b)}</span>`
+          ).join("");
+
+          summaryHtml = `
+            <div style="border:1px solid #c7d2fe; background:#f8fafc; border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
+              <div style="font-size:0.78rem; font-weight:800; text-transform:uppercase; letter-spacing:0.03em; color:#3730a3;">
+                🏅 Profil Grades & Succès (${uniqueBadges.size} déverrouillé${uniqueBadges.size > 1 ? "s" : ""})
+              </div>
+              ${gradesHtml ? `<div class="chips-row" style="margin-top:0;">${gradesHtml}</div>` : ""}
+              ${badgesHtml ? `<div class="chips-row" style="margin-top:0;">${badgesHtml}</div>` : ""}
+            </div>
+          `;
+        }
+
+        body.innerHTML = summaryHtml + studentRows.map(r => {
           const app = appsMap.get(r.app_id);
           const sc = Number(r.score) || 0;
           const tier = getMedalTier(app, sc);
