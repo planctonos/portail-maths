@@ -130,6 +130,15 @@
       "datePublication": "2026-12-16"
     },
     {
+  "id": "nombre-derive-radar",
+  "titre": "Enquête Radar : Mouvement & Nombre dérivé",
+  "description": "Vitesse constante, trajet avec pause et courbe variable : calculez les vitesses, zoomez sur la courbe et débusquez les radars défectueux.",
+  "url": "./apps/nombre-derive-radar/index.html",
+  "mode": "iframe",
+  "seuils": { "bronze": 50, "argent": 75, "or": 90 },
+  "xp": 150
+    },
+    {
       "id": "trigo-1-angles",
       "groupe": "trigo-master",
       "titre": "1. Angles & Radians",
