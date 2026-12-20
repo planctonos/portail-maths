@@ -1,1 +1,3292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enquête Radar — Mouvement &amp; Nombre dérivé</title>
+  <!-- Intégration Portail Maths (repli silencieux si ouvert hors-portail) -->
+  <script src="../../shared/config.js" onerror="window.__portailConfigMissing=true"></script>
+  <script src="../../shared/tracker.js" onerror="window.__portailTrackerMissing=true"></script>
+  <!-- Tailwind CSS pour une interface moderne et responsive -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+    /* Curseur de lecture temporelle */
+    input[type='range'].time-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    input[type='range'].time-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #0f172a;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    input[type='range'].time-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #0f172a;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+    /* Curseurs des points P et Q */
+    input[type='range'].phase-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    input[type='range'].phase-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+    }
+    input[type='range'].phase-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+    }
+    input[type='range'].slider-p::-webkit-slider-thumb { background: #4f46e5; }
+    input[type='range'].slider-p::-moz-range-thumb { background: #4f46e5; }
+    input[type='range'].slider-q::-webkit-slider-thumb { background: #0e7490; }
+    input[type='range'].slider-q::-moz-range-thumb { background: #0e7490; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
 
+  <!-- ==================== EN-TÊTE, GRADES PORTAIL & ONGLETS ==================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+                Enquête Radar : <span class="text-indigo-600">Distance–Temps</span>
+              </h1>
+              <span id="studentCodeBadge" class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-mono font-bold text-slate-600">
+                ANONYME
+              </span>
+              <span id="syncStatusBadge" class="px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-semibold text-slate-500">
+                Mode autonome
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Activité unique — Validez les 3 étapes pour décrocher les médailles Bronze, Argent et Or
+            </p>
+          </div>
+        </div>
+
+        <!-- Widget Portail Maths : Médaille & Pourcentage global -->
+        <div class="flex flex-wrap items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2">
+          <span id="gradeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-extrabold bg-slate-100 text-slate-700 border-slate-300">
+            <span id="gradeIcon">○</span>
+            <span id="gradeLabel">En cours</span>
+          </span>
+          <div class="min-w-[135px] sm:min-w-[170px]">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1">
+              <span>Réussite</span>
+              <span id="globalPctText" class="font-mono text-indigo-700">0 %</span>
+            </div>
+            <div class="relative w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+              <div id="globalProgressBar" class="h-full rounded-full bg-slate-400 transition-all duration-300" style="width: 0%"></div>
+              <!-- Repères exacts du Portail Maths : Bronze 50%, Argent 75%, Or 90% -->
+              <span class="pointer-events-none absolute top-0 bottom-0 left-[50%] w-0.5 bg-white/90" title="Bronze : 50 %"></span>
+              <span class="pointer-events-none absolute top-0 bottom-0 left-[75%] w-0.5 bg-white/90" title="Argent : 75 %"></span>
+              <span class="pointer-events-none absolute top-0 bottom-0 left-[90%] w-0.5 bg-white/90" title="Or : 90 %"></span>
+            </div>
+          </div>
+          <button id="toggleGradesPanelBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold transition shadow-sm">
+            Grades &amp; Bilan
+          </button>
+        </div>
+      </div>
+
+      <!-- Panneau dépliable des Grades & Bilan Portail Maths -->
+      <div id="gradesPanel" class="hidden rounded-2xl border border-slate-200 bg-slate-50/95 p-3.5 sm:p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-700">
+              Suivi Portail Maths — Identifiant : <span class="font-mono text-indigo-700">nombre-derive-radar</span>
+            </h2>
+            <p id="nextGradeHint" class="text-xs text-slate-600 mt-0.5">
+              Atteignez 50 % pour décrocher le grade Bronze.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="syncNowBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
+              Enregistrer sur le portail
+            </button>
+            <button id="copyPortalSummaryBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm">
+              Copier le bilan
+            </button>
+            <button id="resetProgressBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-slate-600 hover:text-rose-700 text-xs font-bold transition">
+              Réinitialiser
+            </button>
+          </div>
+        </div>
+
+        <!-- Échelle des grades du Portail Maths (seuils 50 / 75 / 90) -->
+        <div id="gradesLadder" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+        <!-- Détail des 3 composantes de la note globale -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between">
+            <span class="font-semibold text-slate-700">1. Vitesse constante</span>
+            <span id="breakdownP1" class="font-mono font-extrabold text-slate-900">0/5 · 0 %</span>
+          </div>
+          <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between">
+            <span class="font-semibold text-slate-700">2. Pauses &amp; paliers</span>
+            <span id="breakdownP2" class="font-mono font-extrabold text-slate-900">0/3 · 0 %</span>
+          </div>
+          <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between">
+            <span class="font-semibold text-slate-700">3. Fonction variable</span>
+            <span id="breakdownP3" class="font-mono font-extrabold text-slate-900">0/8 · 0 %</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Onglets des 3 étapes de l'application unique -->
+      <nav aria-label="Étapes de l'activité" class="flex flex-wrap gap-2">
+        <button type="button" data-mode="constant" class="mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="tab-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-extrabold">1</span>
+          <span>Vitesse constante</span>
+          <span id="tabPctConstant" class="tab-pct font-mono text-[11px] px-1.5 py-0.5 rounded-md bg-white/20">0 %</span>
+        </button>
+        <button type="button" data-mode="piecewise" class="mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="tab-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-extrabold">2</span>
+          <span>Pauses &amp; paliers</span>
+          <span id="tabPctPiecewise" class="tab-pct font-mono text-[11px] px-1.5 py-0.5 rounded-md bg-white/80 text-slate-700">0 %</span>
+        </button>
+        <button type="button" data-mode="function" class="mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2">
+          <span class="tab-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-extrabold">3</span>
+          <span>Fonction variable</span>
+          <span id="tabPctFunction" class="tab-pct font-mono text-[11px] px-1.5 py-0.5 rounded-md bg-white/80 text-slate-700">0 %</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENU PRINCIPAL ==================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- ==================== ZONE VISUELLE : SCÈNE + COURBE ==================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+      <!-- Colonne gauche : Route animée -->
+      <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <div class="px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="phaseDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <h2 class="text-xs sm:text-sm font-bold text-slate-800">Caméra embarquée (véhicule fixe)</h2>
+          </div>
+          <span id="phaseLabel" class="text-xs font-semibold text-slate-500">En attente de départ</span>
+        </div>
+
+        <div id="sceneContainer" class="relative w-full h-[290px] sm:h-[330px] lg:flex-1 lg:min-h-[340px] bg-sky-100 select-none overflow-hidden">
+          <canvas id="sceneCanvas" class="w-full h-full"></canvas>
+
+          <!-- Compteurs flottants HUD -->
+          <div class="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+            <div class="flex flex-wrap gap-2">
+              <div class="bg-slate-900/85 backdrop-blur-sm text-white rounded-xl px-3 py-1.5 shadow-sm">
+                <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Distance d(t)</div>
+                <div id="hudDist" class="text-sm sm:text-base font-extrabold font-mono leading-tight">0,0 m</div>
+              </div>
+              <div class="bg-slate-900/85 backdrop-blur-sm text-white rounded-xl px-3 py-1.5 shadow-sm">
+                <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Temps t</div>
+                <div id="hudTime" class="text-sm sm:text-base font-extrabold font-mono leading-tight">0,00 s</div>
+              </div>
+            </div>
+
+            <!-- Compteur de vitesse (masqué tant que la décision n'est pas validée, et masqué en Mode 3) -->
+            <div id="speedPill" class="bg-emerald-600 text-white rounded-xl px-3 py-1.5 shadow-sm text-right transition-colors">
+              <div class="text-[10px] uppercase tracking-wider text-white/80 font-semibold">Vitesse</div>
+              <div id="hudSpeedKmh" class="text-sm sm:text-base font-extrabold font-mono leading-tight">0 km/h</div>
+              <div id="hudSpeedMs" class="text-[11px] font-mono text-white/90 leading-tight">0,0 m/s</div>
+            </div>
+          </div>
+
+          <!-- Voile blanc de flash radar -->
+          <div id="flashOverlay" class="pointer-events-none absolute inset-0 bg-white opacity-0 transition-opacity duration-75"></div>
+        </div>
+      </div>
+
+      <!-- Colonne droite : Graphique Distance-Temps d(t) -->
+      <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <div class="px-4 py-2.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs sm:text-sm font-bold text-slate-800">Courbe distance–temps d(t)</h2>
+          <span id="graphTopHint" class="text-[11px] font-medium text-slate-500">Glissez sur le graphique pour déplacer t</span>
+        </div>
+
+        <div id="graphContainer" class="relative w-full h-[290px] sm:h-[330px] lg:flex-1 lg:min-h-[340px] bg-white select-none">
+          <canvas id="graphCanvas" class="w-full h-full"></canvas>
+
+          <!-- Contrôles de zoom en Mode 3 (visibles dès que zoom > ×1) -->
+          <div id="fnZoomControls" class="hidden absolute top-2.5 right-2.5 flex items-center gap-1 bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl px-2 py-1 shadow-sm">
+            <span id="fnZoomBadge" class="text-[11px] font-mono font-extrabold text-slate-800 px-1">×1</span>
+            <button id="fnZoomOutBtn" type="button" title="Dézoomer" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center justify-center transition">
+              −
+            </button>
+            <button id="fnZoomResetBtn" type="button" title="Revenir au zoom ×1" class="px-2 h-6 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">
+              ×1
+            </button>
+          </div>
+
+          <!-- Bouton pratique si P ou Q est hors de la zone zoomée -->
+          <button id="fnBringPQBtn" type="button" class="hidden absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-md transition">
+            Amener P et Q dans le zoom
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BARRE DE LECTURE ==================== -->
+    <section class="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Bouton Play / Pause -->
+        <button id="btnPlayPause" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-bold transition flex items-center gap-2 shadow-sm min-w-[120px] justify-center">
+          <svg id="iconPlay" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <svg id="iconPause" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+          </svg>
+          <span id="playPauseText">Lancer</span>
+        </button>
+
+        <!-- Bouton Départ -->
+        <button id="btnReset" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition flex items-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Départ
+        </button>
+
+        <!-- Slider temporel -->
+        <div class="flex-1 min-w-[180px] flex items-center gap-3">
+          <span class="text-xs font-mono font-bold text-slate-500">0 s</span>
+          <input id="timeSlider" type="range" min="0" max="8" step="0.01" value="0" class="flex-1 time-slider" />
+          <span class="text-xs font-mono font-bold text-slate-500">8 s</span>
+        </div>
+
+        <!-- Vitesse de lecture -->
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <span class="text-[11px] font-semibold text-slate-500 px-1.5 hidden sm:inline">Vitesse :</span>
+          <button type="button" data-rate="0.25" class="rate-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition">×0,25</button>
+          <button type="button" data-rate="0.5" class="rate-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition">×0,5</button>
+          <button type="button" data-rate="1" class="rate-btn px-2 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">×1</button>
+          <button type="button" data-rate="1.5" class="rate-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition">×1,5</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
+        <label class="inline-flex items-center gap-2 font-medium text-slate-600 cursor-pointer select-none">
+          <input id="loopToggle" type="checkbox" class="rounded border-slate-300 text-slate-900 focus:ring-slate-500" />
+          Lire en boucle
+        </label>
+        <div id="avgSpeedReadout" class="font-medium text-slate-600">
+          Lancez l'animation pour observer le trajet.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANNEAUX DES 3 ÉTAPES & CONVERTISSEUR ==================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Colonne principale : 3 étapes -->
+      <section class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+
+        <!-- ==================== ÉTAPE 1 : VITESSE CONSTANTE (5 PARCOURS) ==================== -->
+        <div id="panelConstant" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">
+                Étape 1 — 5 parcours à vitesse constante
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Vous êtes flashé à chaque parcours, mais <strong>3 radars sur les 5 sont défectueux</strong>. Calculez votre vitesse sur le graphique pour décider de payer ou de contester !
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-extrabold font-mono">
+                Cagnotte : <span id="constBankDisplay">500 €</span>
+              </div>
+              <button id="constNewGameBtn" type="button" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-xs font-bold transition">
+                Nouvelle partie
+              </button>
+            </div>
+          </div>
+
+          <!-- Progression des 5 parcours -->
+          <div id="constProgressRow" class="grid grid-cols-5 gap-2"></div>
+
+          <!-- Parcours actif -->
+          <div id="constActiveCard" class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="constRoundTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Parcours 1 / 5</span>
+                <span id="constRadarDistPill" class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-xs font-bold">
+                  Radar à 60 m
+                </span>
+              </div>
+              <span id="constLimitPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border-2 border-rose-500 text-rose-700 text-xs font-extrabold">
+                Limitation : 90 km/h
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-slate-700">
+                <span class="font-bold text-slate-900">Payer tout de suite :</span> <span class="font-mono font-bold text-amber-700">−90 €</span> garanti.
+              </div>
+              <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-slate-700">
+                <span class="font-bold text-slate-900">Contester :</span> <span class="font-mono font-bold text-emerald-700">0 €</span> si radar défectueux, <span class="font-mono font-bold text-rose-700">−180 €</span> sinon.
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="constCalcSpeed" class="text-xs font-semibold text-slate-600">
+                Brouillon — ma vitesse calculée :
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="constCalcSpeed" type="text" inputmode="decimal" placeholder="Ex : 20" class="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <span class="text-xs font-bold text-slate-500">m/s</span>
+              </div>
+            </div>
+
+            <div id="constDecisionRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button id="constPayBtn" type="button" class="px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-bold transition shadow-sm flex flex-col items-center">
+                <span>Payer l'amende tout de suite</span>
+                <span class="text-[11px] font-mono text-slate-300 mt-0.5">Coût fixe : −90 €</span>
+              </button>
+              <button id="constContestBtn" type="button" class="px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold transition shadow-sm flex flex-col items-center">
+                <span>Contester l'amende</span>
+                <span class="text-[11px] font-mono text-indigo-100 mt-0.5">0 € si défectueux · −180 € si légitime</span>
+              </button>
+            </div>
+
+            <div id="constRoundFeedback" class="hidden rounded-xl border p-3.5 text-xs sm:text-sm leading-relaxed space-y-2"></div>
+
+            <div id="constNextRow" class="hidden flex justify-end">
+              <button id="constNextBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                Parcours suivant →
+              </button>
+            </div>
+          </div>
+
+          <!-- Bilan final après 5 parcours -->
+          <div id="constSummaryCard" class="hidden rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 class="text-base font-extrabold text-slate-900">Bilan des 5 parcours</h4>
+                <p id="constSummaryVerdict" class="text-xs sm:text-sm text-slate-600 mt-0.5"></p>
+              </div>
+              <div class="flex items-center gap-4">
+                <div class="text-right">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Réussite</div>
+                  <div id="constSummaryPct" class="text-2xl font-extrabold font-mono text-indigo-700">0 %</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Reste final</div>
+                  <div id="constFinalBank" class="text-2xl font-extrabold font-mono text-emerald-700">320 €</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2">
+                <div class="text-slate-500 font-semibold">Tout payer</div>
+                <div class="font-mono font-extrabold text-slate-700 mt-0.5">50 €</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2">
+                <div class="text-slate-500 font-semibold">Tout contester</div>
+                <div class="font-mono font-extrabold text-slate-700 mt-0.5">140 €</div>
+              </div>
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2">
+                <div class="text-emerald-700 font-semibold">Score parfait</div>
+                <div class="font-mono font-extrabold text-emerald-800 mt-0.5">320 €</div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                    <th class="py-2 pr-2">#</th>
+                    <th class="py-2 px-2">Radar</th>
+                    <th class="py-2 px-2">Limite</th>
+                    <th class="py-2 px-2">Vitesse réelle</th>
+                    <th class="py-2 px-2">État</th>
+                    <th class="py-2 px-2">Décision</th>
+                    <th class="py-2 pl-2 text-right">Coût</th>
+                  </tr>
+                </thead>
+                <tbody id="constSummaryTableBody" class="divide-y divide-slate-100 font-mono"></tbody>
+              </table>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="constPlayAgainBtn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm">
+                Rejouer 5 nouveaux parcours
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== ÉTAPE 2 : PAUSES & PALIERS (3 PARCOURS) ==================== -->
+        <div id="panelPiecewise" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">
+                Étape 2 — 3 parcours avec pause au feu rouge
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5 max-w-xl">
+                Chaque trajet comporte <strong>deux zones à limitations différentes</strong> séparées par un arrêt au feu rouge. Vous recevez une amende mais <strong>vous ne savez pas dans quelle zone vous avez été flashé</strong> !
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-extrabold font-mono">
+                Cagnotte : <span id="pwBankDisplay">500 €</span>
+              </div>
+              <button id="pwNewGameBtn" type="button" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-xs font-bold transition">
+                Nouvelle série
+              </button>
+            </div>
+          </div>
+
+          <div id="pwProgressRow" class="grid grid-cols-3 gap-2"></div>
+
+          <div id="pwActiveCard" class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="pwRoundTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Parcours 1 / 3</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="pwLimit1Pill" class="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-300 text-indigo-800 text-xs font-extrabold">
+                  Zone 1 : 70 km/h
+                </span>
+                <span id="pwLimit2Pill" class="px-2.5 py-1 rounded-full bg-cyan-50 border border-cyan-300 text-cyan-800 text-xs font-extrabold">
+                  Zone 2 : 90 km/h
+                </span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+                <label for="pwCalcV1" class="text-xs font-bold text-indigo-800">Brouillon v₁ (Zone 1) :</label>
+                <div class="flex items-center gap-1">
+                  <input id="pwCalcV1" type="text" inputmode="decimal" placeholder="m/s" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <span class="text-[11px] font-bold text-slate-500">m/s</span>
+                </div>
+              </div>
+              <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+                <label for="pwCalcV2" class="text-xs font-bold text-cyan-800">Brouillon v₂ (Zone 2) :</label>
+                <div class="flex items-center gap-1">
+                  <input id="pwCalcV2" type="text" inputmode="decimal" placeholder="m/s" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-cyan-600" />
+                  <span class="text-[11px] font-bold text-slate-500">m/s</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="pwDecisionRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button id="pwPayBtn" type="button" class="px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-bold transition shadow-sm flex flex-col items-center">
+                <span>Payer l'amende tout de suite</span>
+                <span class="text-[11px] font-mono text-slate-300 mt-0.5">Coût fixe : −90 €</span>
+              </button>
+              <button id="pwContestBtn" type="button" class="px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold transition shadow-sm flex flex-col items-center">
+                <span>Contester l'amende</span>
+                <span class="text-[11px] font-mono text-indigo-100 mt-0.5">0 € si zone respectée · −180 € si excès</span>
+              </button>
+            </div>
+
+            <div id="pwRoundFeedback" class="hidden rounded-xl border p-3.5 text-xs sm:text-sm leading-relaxed space-y-2"></div>
+
+            <div id="pwNextRow" class="hidden flex justify-end">
+              <button id="pwNextBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                Parcours suivant →
+              </button>
+            </div>
+          </div>
+
+          <!-- Bilan final après 3 parcours -->
+          <div id="pwSummaryCard" class="hidden rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 class="text-base font-extrabold text-slate-900">Bilan des 3 parcours avec pause</h4>
+                <p id="pwSummaryVerdict" class="text-xs sm:text-sm text-slate-600 mt-0.5"></p>
+              </div>
+              <div class="flex items-center gap-4">
+                <div class="text-right">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Réussite</div>
+                  <div id="pwSummaryPct" class="text-2xl font-extrabold font-mono text-indigo-700">0 %</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Reste final</div>
+                  <div id="pwFinalBank" class="text-2xl font-extrabold font-mono text-emerald-700">320 €</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                    <th class="py-2 pr-2">#</th>
+                    <th class="py-2 px-2">Zone 1</th>
+                    <th class="py-2 px-2">Zone 2</th>
+                    <th class="py-2 px-2">Flash réel</th>
+                    <th class="py-2 px-2">Décision</th>
+                    <th class="py-2 pl-2 text-right">Coût</th>
+                  </tr>
+                </thead>
+                <tbody id="pwSummaryTableBody" class="divide-y divide-slate-100 font-mono"></tbody>
+              </table>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="pwPlayAgainBtn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm">
+                Rejouer 3 nouveaux parcours
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== ÉTAPE 3 : FONCTION VARIABLE (DOUBLE RADAR + ZOOM) ==================== -->
+        <div id="panelFunction" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">
+                Étape 3 — Fonction variable &amp; double radar
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Positionnez librement la droite <span class="font-bold">(PQ)</span> sur la courbe et cliquez sur le graphique pour zoomer. Déterminez pour chaque radar si la limitation est respectée ou dépassée.
+              </p>
+            </div>
+            <span id="funcFormulaBadge" class="text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
+              Trajet 1 : Variations fortes
+            </span>
+          </div>
+
+          <!-- Choix du trajet (nom uniquement, sans formule) -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-fn="radar" class="fn-preset-btn px-3 py-2 rounded-xl text-xs font-bold border transition">
+              Trajet 1 : Variations fortes
+            </button>
+            <button type="button" data-fn="accel" class="fn-preset-btn px-3 py-2 rounded-xl text-xs font-bold border transition">
+              Trajet 2 : Accélération continue
+            </button>
+            <button type="button" data-fn="brake" class="fn-preset-btn px-3 py-2 rounded-xl text-xs font-bold border transition">
+              Trajet 3 : Freinage progressif
+            </button>
+            <button type="button" data-fn="dip" class="fn-preset-btn px-3 py-2 rounded-xl text-xs font-bold border transition">
+              Trajet 4 : Ralentissement puis relance
+            </button>
+            <button id="fnNewRadarsBtn" type="button" class="ml-auto px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              Nouveaux radars
+            </button>
+          </div>
+
+          <!-- Contrôles de la droite mobile (PQ) -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                Droite mobile (PQ)
+              </div>
+              <div class="flex items-center gap-3">
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+                  <input id="fnFineToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  Pas fin
+                </label>
+                <span id="fnSlopeReadout" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-extrabold">
+                  Pente : 20,00 m/s
+                </span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <label for="fnSliderP" class="font-bold text-indigo-700">Point P</label>
+                  <span id="fnReadoutP" class="font-mono font-bold text-slate-700">t = 1,00 s</span>
+                </div>
+                <input id="fnSliderP" type="range" min="0" max="8" step="0.05" value="1" class="w-full phase-slider slider-p" />
+              </div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <label for="fnSliderQ" class="font-bold text-cyan-800">Point Q</label>
+                  <span id="fnReadoutQ" class="font-mono font-bold text-slate-700">t = 6,00 s</span>
+                </div>
+                <input id="fnSliderQ" type="range" min="0" max="8" step="0.05" value="6" class="w-full phase-slider slider-q" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Enquête sur les 2 radars indépendants -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Radar A -->
+            <div class="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-extrabold text-slate-900">Radar A</span>
+                <span id="fnRadarATime" class="text-xs font-mono font-semibold text-slate-500">t = 2,4 s</span>
+              </div>
+              <div id="fnRadarALimit" class="inline-flex items-center px-2.5 py-1 rounded-full bg-rose-50 border border-rose-300 text-rose-800 text-xs font-extrabold">
+                Limitation : 90 km/h
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="fnChoiceAOk" type="button" class="px-2.5 py-2 rounded-xl border text-xs font-bold transition">
+                  Respectée
+                </button>
+                <button id="fnChoiceAExceed" type="button" class="px-2.5 py-2 rounded-xl border text-xs font-bold transition">
+                  Dépassée
+                </button>
+              </div>
+            </div>
+
+            <!-- Radar B -->
+            <div class="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-extrabold text-slate-900">Radar B</span>
+                <span id="fnRadarBTime" class="text-xs font-mono font-semibold text-slate-500">t = 5,2 s</span>
+              </div>
+              <div id="fnRadarBLimit" class="inline-flex items-center px-2.5 py-1 rounded-full bg-cyan-50 border border-cyan-300 text-cyan-800 text-xs font-extrabold">
+                Limitation : 70 km/h
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="fnChoiceBOk" type="button" class="px-2.5 py-2 rounded-xl border text-xs font-bold transition">
+                  Respectée
+                </button>
+                <button id="fnChoiceBExceed" type="button" class="px-2.5 py-2 rounded-xl border text-xs font-bold transition">
+                  Dépassée
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-slate-500">
+              Les deux radars sont indépendants (aucun, un seul ou les deux peuvent dépasser leur limitation).
+            </p>
+            <button id="fnValidateBtn" type="button" disabled class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold transition shadow-sm">
+              Valider mes deux verdicts
+            </button>
+          </div>
+
+          <div id="fnFeedbackBox" class="hidden rounded-xl border p-3.5 text-xs sm:text-sm leading-relaxed space-y-1.5"></div>
+        </div>
+      </section>
+
+      <!-- Colonne latérale : Convertisseur m/s ↔ km/h -->
+      <aside class="lg:col-span-4 space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">
+              Convertisseur m/s ↔ km/h
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Multipliez par <span class="font-mono font-bold">3,6</span> pour passer de m/s à km/h (ou divisez par <span class="font-mono font-bold">3,6</span>).
+            </p>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label for="convMsInput" class="block text-xs font-bold text-slate-700 mb-1">Vitesse en m/s</label>
+              <input id="convMsInput" type="text" inputmode="decimal" placeholder="Ex : 25" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div class="flex items-center justify-center text-slate-400 text-xs font-mono font-bold">
+              ↕ × 3,6 / ÷ 3,6
+            </div>
+
+            <div>
+              <label for="convKmhInput" class="block text-xs font-bold text-slate-700 mb-1">Vitesse en km/h</label>
+              <input id="convKmhInput" type="text" inputmode="decimal" placeholder="Ex : 90" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-2 text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <!-- Boutons rapides des limitations courantes -->
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="convLimitBtn" type="button" class="flex-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-xs font-bold transition">
+              Tester limite (90 km/h)
+            </button>
+            <button id="convLimit2Btn" type="button" class="hidden flex-1 px-3 py-2 rounded-xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-cyan-800 text-xs font-bold transition">
+              Limite 2
+            </button>
+          </div>
+
+          <div id="convMethodTip" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 leading-relaxed">
+            <strong>Méthode :</strong> relevez une distance parcourue <span class="font-mono">Δd</span> (en m) et la durée <span class="font-mono">Δt</span> (en s), puis calculez <span class="font-mono font-bold">v = Δd / Δt</span>.
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. CONFIGURATION PORTAIL MATHS & CONSTANTES GLOBALES
+      // ============================================================
+      const APP_ID = 'nombre-derive-radar';
+      const T_MAX = 8;
+      const START_BANK = 500;
+      const FINE_PAY = 90;
+      const FINE_CONTEST_LOST = 180;
+      const G_PAD = { top: 24, right: 20, bottom: 38, left: 52 };
+
+      // Paramètres URL : ?code=..., ?tab=..., ?mode=seconde
+      const urlParams = new URLSearchParams(window.location.search);
+      const isModeSeconde = (urlParams.get('mode') || '').toLowerCase() === 'seconde';
+
+      function resolveStudentCode() {
+        const fromUrl = (urlParams.get('code') || '').trim().toUpperCase();
+        if (fromUrl) {
+          try {
+            window.localStorage.setItem('portail_maths_student_code', fromUrl);
+          } catch (err) {
+            // Stockage indisponible
+          }
+          return fromUrl;
+        }
+        try {
+          const stored = (window.localStorage.getItem('portail_maths_student_code') || '').trim().toUpperCase();
+          if (stored) return stored;
+        } catch (err) {
+          // Stockage indisponible
+        }
+        return 'ANONYME';
+      }
+
+      const STUDENT_CODE = resolveStudentCode();
+      // Isolation stricte du localStorage par code élève
+      const STORAGE_KEY = `nombre_derive_radar_save_${STUDENT_CODE}`;
+
+      // Seuils officiels du Portail Maths (catalogue.json : bronze 50, argent 75, or 90)
+      const PORTAIL_GRADES = [
+        { id: 'en_cours', label: 'En cours', min: 0,  icon: '○',  badgeCls: 'bg-slate-100 text-slate-700 border-slate-300',    barCls: 'bg-slate-400' },
+        { id: 'bronze',   label: 'Bronze',   min: 50, icon: '🥉', badgeCls: 'bg-amber-50 text-amber-800 border-amber-300',    barCls: 'bg-amber-500' },
+        { id: 'argent',   label: 'Argent',   min: 75, icon: '🥈', badgeCls: 'bg-slate-200 text-slate-800 border-slate-400',   barCls: 'bg-slate-600' },
+        { id: 'or',       label: 'Or',       min: 90, icon: '🥇', badgeCls: 'bg-yellow-50 text-yellow-800 border-yellow-400', barCls: 'bg-yellow-500' }
+      ];
+
+      // Limitations et options pour Mode 1 & Mode 2
+      const LIMIT_POOL_M12 = [50, 70, 80, 90, 110];
+      const RADAR_DIST_POOL = [50, 60, 70, 80, 90, 100];
+
+      // Mode 3 : limitations standards, paliers de zoom et positions candidates
+      const FN_LIMIT_CHOICES = [30, 50, 70, 80, 90, 110, 130];
+      const FN_ZOOM_LEVELS = [1, 2.5, 6, 15, 40, 100];
+      const FN_RADAR_CANDIDATES = {
+        radar: [[2.4, 5.2], [1.8, 4.6], [2.8, 5.8], [1.5, 3.8], [2.2, 4.2], [1.4, 5.4]],
+        accel: [[2.2, 5.8], [2.5, 6.2], [2.0, 5.2], [2.8, 6.4]],
+        brake: [[1.6, 5.4], [2.0, 5.8], [2.4, 6.0], [1.8, 4.8]],
+        dip:   [[1.2, 4.2], [1.8, 5.6], [2.4, 6.0], [1.5, 4.8]]
+      };
+
+      const FUNCTION_PRESETS = {
+        radar: { label: 'Trajet 1 : Variations fortes', fn: (t) => 20 * t - 15 * Math.sin(t) },
+        accel: { label: 'Trajet 2 : Accélération continue', fn: (t) => 2.5 * t * t },
+        brake: { label: 'Trajet 3 : Freinage progressif', fn: (t) => 40 * t - 2.5 * t * t },
+        dip:   { label: 'Trajet 4 : Ralentissement puis relance', fn: (t) => 22 * t + 15 * Math.sin(t) }
+      };
+
+      // Utilitaires de formatage et de tirage aléatoire
+      function fmt(num, digits = 1) {
+        const v = Math.abs(num) < 1e-9 ? 0 : num;
+        return v.toFixed(digits).replace('.', ',').replace('-', '−');
+      }
+
+      function fmtClean(num, maxDigits = 2) {
+        const v = Math.abs(num) < 1e-9 ? 0 : Number(num.toFixed(maxDigits));
+        return String(v).replace('.', ',').replace('-', '−');
+      }
+
+      function parseFrNumber(str) {
+        if (!str) return NaN;
+        return Number(String(str).trim().replace(/\s/g, '').replace(',', '.').replace('−', '-'));
+      }
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      // Dessin de rectangle arrondi compatible tous navigateurs
+      function fillRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(x, y, w, h, r);
+        } else {
+          const rr = Math.min(r, w / 2, h / 2);
+          ctx.moveTo(x + rr, y);
+          ctx.arcTo(x + w, y, x + w, y + h, rr);
+          ctx.arcTo(x + w, y + h, x, y + h, rr);
+          ctx.arcTo(x, y + h, x, y, rr);
+          ctx.arcTo(x, y, x + w, y, rr);
+          ctx.closePath();
+        }
+      }
+
+      // Vitesses lisibles sur quadrillage (en m/s) pour une limitation donnée
+      function getReadableSpeedMs(limitKmh, wantExceed) {
+        const candidates = {
+          50:  { ok: [10, 12],     exceed: [16, 18, 20] },
+          70:  { ok: [15, 16, 18], exceed: [22, 24, 25] },
+          80:  { ok: [16, 18, 20], exceed: [25, 26, 28] },
+          90:  { ok: [18, 20, 22], exceed: [28, 30, 32] },
+          110: { ok: [24, 25, 28], exceed: [34, 35, 38] }
+        };
+        const pool = candidates[limitKmh] || candidates[90];
+        return pickRandom(wantExceed ? pool.exceed : pool.ok);
+      }
+
+      // ============================================================
+      // 2. GÉNÉRATEURS DE SCÉNARIOS (MODES 1, 2 ET 3)
+      // ============================================================
+
+      // Mode 1 : 5 parcours aléatoires dont exactement 3 radars défectueux,
+      // position du radar sur [50, 60, 70, 80, 90, 100] m
+      function generateConstGame() {
+        const defectiveFlags = shuffle([true, true, true, false, false]);
+        const limits = shuffle(LIMIT_POOL_M12);
+        const radarPool = shuffle(RADAR_DIST_POOL);
+
+        return defectiveFlags.map((isDefective, idx) => {
+          const limitKmh = limits[idx % limits.length];
+          const speedMs = getReadableSpeedMs(limitKmh, !isDefective);
+          // À 50 km/h (v ≥ 10 m/s), borne le radar à ≤ 70 m pour qu'il soit toujours franchi avant 8 s
+          const validRadarDists = limitKmh <= 50 ? [50, 60, 70] : RADAR_DIST_POOL;
+          let radarDist = radarPool[idx % radarPool.length];
+          if (!validRadarDists.includes(radarDist)) {
+            radarDist = pickRandom(validRadarDists);
+          }
+          // Échelle verticale neutre dépendant uniquement de la limitation
+          const yMax = limitKmh >= 110 ? 320 : 240;
+
+          return {
+            index: idx + 1,
+            limitKmh,
+            speedMs,
+            isDefective,
+            radarDist,
+            yMax,
+            decision: null, // null | 'pay' | 'contest'
+            cost: 0
+          };
+        });
+      }
+
+      // Mode 2 : 3 parcours avec pause au feu rouge couvrant les 3 cas
+      // ('none' : aucun excès, 'both' : double excès, 'one' : excès sur 1 seule zone sur 2)
+      function generatePwGame() {
+        const kinds = shuffle(['none', 'both', 'one']);
+        return kinds.map((kind, idx) => {
+          const shuffledLimits = shuffle(LIMIT_POOL_M12);
+          const limit1Kmh = shuffledLimits[0];
+          const limit2Kmh = shuffledLimits[1];
+
+          let ex1 = false;
+          let ex2 = false;
+          if (kind === 'both') {
+            ex1 = true;
+            ex2 = true;
+          } else if (kind === 'one') {
+            if (Math.random() < 0.5) { ex1 = true; ex2 = false; }
+            else { ex1 = false; ex2 = true; }
+          }
+
+          const v1Ms = getReadableSpeedMs(limit1Kmh, ex1);
+          const v2Ms = getReadableSpeedMs(limit2Kmh, ex2);
+
+          // Pause nette entre t1 et t2 sur des valeurs entières/demi-entières lisibles
+          const t1 = pickRandom([2.5, 3, 3.5]);
+          const pauseDur = pickRandom([1.5, 2]);
+          const t2 = t1 + pauseDur;
+
+          // Zone réelle du flash (50/50 cachée à l'élève jusqu'à sa décision)
+          const flashedZone = Math.random() < 0.5 ? 1 : 2;
+          const flashIsLegit = flashedZone === 1 ? ex1 : ex2;
+
+          return {
+            index: idx + 1,
+            kind,
+            limit1Kmh,
+            limit2Kmh,
+            v1Ms,
+            v2Ms,
+            ex1,
+            ex2,
+            t1,
+            t2,
+            flashedZone,
+            flashIsLegit,
+            decision: null,
+            cost: 0
+          };
+        });
+      }
+
+      // Dérivée numérique locale pour une fonction donnée
+      function evalFnDeriv(fn, t) {
+        const h = 0.001;
+        const t1 = Math.max(0, t - h);
+        const t2 = Math.min(T_MAX, t + h);
+        return (fn(t2) - fn(t1)) / (t2 - t1);
+      }
+
+      // Mode 3 : 2 radars totalement indépendants (aucun, A seul, B seul, ou les deux peuvent dépasser)
+      function generateFnRadars(presetKey) {
+        const preset = FUNCTION_PRESETS[presetKey] || FUNCTION_PRESETS.radar;
+        const pairs = FN_RADAR_CANDIDATES[presetKey] || [[2.2, 5.4]];
+        const [tA, tB] = pickRandom(pairs);
+
+        function pickLimitFor(vKmh, wantExceed) {
+          const margin = 8; // Évite les cas limites ambigus à ±8 km/h
+          const valid = FN_LIMIT_CHOICES.filter((lim) =>
+            wantExceed ? (vKmh > lim + margin) : (vKmh < lim - margin)
+          );
+          if (valid.length > 0) return pickRandom(valid);
+          // Repli si l'un des deux sens est impossible
+          const fallback = FN_LIMIT_CHOICES.filter((lim) =>
+            wantExceed ? (vKmh > lim + 2) : (vKmh < lim - 2)
+          );
+          return fallback.length > 0 ? pickRandom(fallback) : FN_LIMIT_CHOICES[3];
+        }
+
+        const vA = evalFnDeriv(preset.fn, tA);
+        const vB = evalFnDeriv(preset.fn, tB);
+        const vAKmh = vA * 3.6;
+        const vBKmh = vB * 3.6;
+
+        const wantExA = Math.random() < 0.5;
+        const wantExB = Math.random() < 0.5;
+        let limA = pickLimitFor(vAKmh, wantExA);
+        let limB = pickLimitFor(vBKmh, wantExB);
+
+        // Préfère deux limitations différentes quand c'est possible
+        if (limA === limB) {
+          const altB = FN_LIMIT_CHOICES.filter((lim) =>
+            lim !== limA && (wantExB ? (vBKmh > lim + 6) : (vBKmh < lim - 6))
+          );
+          if (altB.length > 0) limB = pickRandom(altB);
+        }
+
+        return [
+          {
+            id: 'A',
+            label: 'Radar A',
+            t: tA,
+            limitKmh: limA,
+            trueMs: vA,
+            trueKmh: vAKmh,
+            isExceeded: vAKmh > limA
+          },
+          {
+            id: 'B',
+            label: 'Radar B',
+            t: tB,
+            limitKmh: limB,
+            trueMs: vB,
+            trueKmh: vBKmh,
+            isExceeded: vBKmh > limB
+          }
+        ];
+      }
+
+      // ============================================================
+      // 3. ÉTAT GLOBAL, PERSISTANCE & SYNCHRONISATION PORTAIL MATHS
+      // ============================================================
+      function loadSavedProgress() {
+        const fallback = {
+          constBestCorrect: 0,
+          pwBestCorrect: 0,
+          fnBestByPreset: { radar: 0, accel: 0, brake: 0, dip: 0 },
+          bestStreak: 0,
+          workedStages: []
+        };
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return {
+            constBestCorrect: Math.max(0, Math.min(5, Number(parsed.constBestCorrect) || 0)),
+            pwBestCorrect: Math.max(0, Math.min(3, Number(parsed.pwBestCorrect) || 0)),
+            fnBestByPreset: {
+              radar: Math.max(0, Math.min(2, Number(parsed.fnBestByPreset && parsed.fnBestByPreset.radar) || 0)),
+              accel: Math.max(0, Math.min(2, Number(parsed.fnBestByPreset && parsed.fnBestByPreset.accel) || 0)),
+              brake: Math.max(0, Math.min(2, Number(parsed.fnBestByPreset && parsed.fnBestByPreset.brake) || 0)),
+              dip:   Math.max(0, Math.min(2, Number(parsed.fnBestByPreset && parsed.fnBestByPreset.dip) || 0))
+            },
+            bestStreak: Math.max(0, Number(parsed.bestStreak) || 0),
+            workedStages: Array.isArray(parsed.workedStages) ? parsed.workedStages.slice(0, 3) : []
+          };
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function resolveInitialTab() {
+        const raw = (urlParams.get('tab') || '').trim().toLowerCase();
+        if (raw === '2' || raw === 'piecewise' || raw === 'pauses') return 'piecewise';
+        if (raw === '3' || raw === 'function' || raw === 'fonction' || raw === 'courbe') return 'function';
+        return 'constant';
+      }
+
+      const sessionStartMs = Date.now();
+
+      const state = {
+        mode: resolveInitialTab(), // 'constant' | 'piecewise' | 'function'
+        t: 0,
+        playing: false,
+        loop: false,
+        playbackRate: 1,
+
+        // Progression unifiée Portail Maths (isolée par code élève)
+        progress: loadSavedProgress(),
+        currentStreak: 0,
+        resetArmed: false,
+        syncStatus: 'local', // 'local' | 'sending' | 'synced' | 'iframe' | 'error'
+
+        // Mode 1 : Défi 5 parcours
+        constRounds: generateConstGame(),
+        constRoundIdx: 0,
+        constBank: START_BANK,
+        constFinished: false,
+
+        // Mode 2 : Défi 3 parcours avec pause
+        pwRounds: generatePwGame(),
+        pwRoundIdx: 0,
+        pwBank: START_BANK,
+        pwFinished: false,
+
+        // Mode 3 : Fonction variable + 2 radars indépendants + droite (PQ) + zoom
+        fnPreset: 'radar',
+        fnRadars: generateFnRadars('radar'),
+        fnChoiceA: null, // null | 'ok' | 'exceed'
+        fnChoiceB: null, // null | 'ok' | 'exceed'
+        fnSubmitted: false,
+        fnPtP: 1,
+        fnPtQ: 6,
+        fnFineStep: false,
+        fnZoom: 1,
+        fnZoomCenterT: 4,
+        fnZoomCenterY: 80,
+        fnPointerDown: null,
+        draggingFnPoint: null, // null | 'P' | 'Q' | 'pan'
+        panStartCenterT: 4,
+        panStartCenterY: 80,
+
+        // Animation & interactions
+        lastTimestamp: null,
+        triggeredRadars: new Set(),
+        draggingGraph: false
+      };
+
+      function getCurrentConstRound() {
+        return state.constRounds[state.constRoundIdx] || null;
+      }
+
+      function getCurrentPwRound() {
+        return state.pwRounds[state.pwRoundIdx] || null;
+      }
+
+      function isConstGoodMove(r) {
+        return r && r.decision !== null && ((r.isDefective && r.decision === 'contest') || (!r.isDefective && r.decision === 'pay'));
+      }
+
+      function isPwGoodMove(r) {
+        if (!r || r.decision === null) return false;
+        if (r.kind === 'none') return r.decision === 'contest';
+        if (r.kind === 'both') return r.decision === 'pay';
+        return r.cost <= FINE_PAY;
+      }
+
+      function markStageWorked(stageName) {
+        if (!state.progress.workedStages.includes(stageName)) {
+          state.progress.workedStages.push(stageName);
+        }
+      }
+
+      function recordStreak(isSuccess) {
+        if (isSuccess) {
+          state.currentStreak += 1;
+          if (state.currentStreak > state.progress.bestStreak) {
+            state.progress.bestStreak = state.currentStreak;
+          }
+        } else {
+          state.currentStreak = 0;
+        }
+      }
+
+      function computePortalStats() {
+        const p1Count = state.progress.constBestCorrect;
+        const p2Count = state.progress.pwBestCorrect;
+        const p3Count = Object.values(state.progress.fnBestByPreset).reduce((sum, n) => sum + n, 0);
+        const totalCount = p1Count + p2Count + p3Count;
+
+        const p1Pct = Math.round((p1Count / 5) * 100);
+        const p2Pct = Math.round((p2Count / 3) * 100);
+        const p3Pct = Math.round((p3Count / 8) * 100);
+        const globalPct = Math.round((p1Pct + p2Pct + p3Pct) / 3);
+
+        let grade = PORTAIL_GRADES[0];
+        let nextGrade = null;
+        for (let i = 0; i < PORTAIL_GRADES.length; i++) {
+          if (globalPct >= PORTAIL_GRADES[i].min) {
+            grade = PORTAIL_GRADES[i];
+            nextGrade = PORTAIL_GRADES[i + 1] || null;
+          }
+        }
+
+        const unlockedStages = [];
+        if (p1Pct >= 75) unlockedStages.push('Vitesse constante');
+        if (p2Pct >= 75) unlockedStages.push('Pauses & paliers');
+        if (p3Pct >= 75) unlockedStages.push('Fonction variable');
+
+        return {
+          p1Count, p1Pct,
+          p2Count, p2Pct,
+          p3Count, p3Pct,
+          totalCount,
+          globalPct,
+          grade,
+          nextGrade,
+          unlockedStages
+        };
+      }
+
+      function saveProgressLocally() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
+        } catch (err) {
+          // Stockage local indisponible
+        }
+      }
+
+      function hasValidSupabaseConfig() {
+        const cfg = window.PORTAIL_CONFIG;
+        return Boolean(
+          cfg &&
+          typeof cfg.SUPABASE_URL === 'string' &&
+          cfg.SUPABASE_URL.startsWith('http') &&
+          !cfg.SUPABASE_URL.includes('VOTRE_PROJET') &&
+          typeof cfg.SUPABASE_ANON_KEY === 'string' &&
+          cfg.SUPABASE_ANON_KEY.length > 10 &&
+          !cfg.SUPABASE_ANON_KEY.includes('...')
+        );
+      }
+
+      function buildPortalPayload() {
+        const stats = computePortalStats();
+        const durationSec = Math.max(1, Math.round((Date.now() - sessionStartMs) / 1000));
+        const details = {
+          bonnes_brutes: `${stats.totalCount}/16 (E1:${stats.p1Count}/5 · E2:${stats.p2Count}/3 · E3:${stats.p3Count}/8)`,
+          aides_utilisees: 0,
+          paliers_debloques: stats.unlockedStages,
+          paliers_travailles: state.progress.workedStages.slice(),
+          record_serie: state.progress.bestStreak,
+          succes_count: stats.totalCount,
+          mode_seconde: isModeSeconde
+        };
+        return {
+          student_code: STUDENT_CODE,
+          app_id: APP_ID,
+          score: stats.globalPct,
+          duration_sec: durationSec,
+          details
+        };
+      }
+
+      // Double remontée conforme au contrat Portail Maths (postMessage + Supabase REST)
+      async function pushResultToPortal(forceSupabase = false) {
+        saveProgressLocally();
+        const payload = buildPortalPayload();
+
+        // 1) Remontée iframe vers index.html du Portail Maths
+        const inIframe = window.parent && window.parent !== window;
+        if (inIframe) {
+          try {
+            window.parent.postMessage({
+              type: 'MATH_RESULT',
+              app_id: payload.app_id,
+              score: payload.score,
+              duration_sec: payload.duration_sec,
+              details: payload.details
+            }, '*');
+            if (!hasValidSupabaseConfig()) {
+              state.syncStatus = 'iframe';
+              updateSyncBadgeUI();
+            }
+          } catch (err) {
+            // Ignore si postMessage refusé
+          }
+        }
+
+        // 2) Enregistrement dans la table Supabase `resultats`
+        if (!hasValidSupabaseConfig()) {
+          if (!inIframe) {
+            state.syncStatus = 'local';
+            updateSyncBadgeUI();
+          }
+          return false;
+        }
+
+        // Évite d'enregistrer un score 0 vide au tout premier chargement
+        if (!forceSupabase && payload.score === 0 && payload.details.paliers_travailles.length === 0) {
+          return false;
+        }
+
+        const cfg = window.PORTAIL_CONFIG;
+        const headers = {
+          'Content-Type': 'application/json',
+          'apikey': cfg.SUPABASE_ANON_KEY,
+          'Prefer': 'return=minimal'
+        };
+        // Règle critique : n'ajouter Authorization: Bearer QUE si la clé commence par "eyJ"
+        if (cfg.SUPABASE_ANON_KEY.startsWith('eyJ')) {
+          headers['Authorization'] = `Bearer ${cfg.SUPABASE_ANON_KEY}`;
+        }
+
+        state.syncStatus = 'sending';
+        updateSyncBadgeUI();
+
+        try {
+          const url = `${cfg.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/resultats`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          state.syncStatus = 'synced';
+          updateSyncBadgeUI();
+          return true;
+        } catch (err) {
+          state.syncStatus = 'error';
+          updateSyncBadgeUI();
+          return false;
+        }
+      }
+
+      // ============================================================
+      // 4. ÉVALUATEURS PHYSIQUES (d(t), v(t), BORNES & ZOOM)
+      // ============================================================
+      function isSpeedMasked() {
+        if (state.mode === 'constant') {
+          const r = getCurrentConstRound();
+          return !r || r.decision === null;
+        }
+        if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          return !r || r.decision === null;
+        }
+        return state.mode === 'function';
+      }
+
+      function getActiveFunction() {
+        return (FUNCTION_PRESETS[state.fnPreset] || FUNCTION_PRESETS.radar).fn;
+      }
+
+      function evalD(t) {
+        const tc = Math.max(0, Math.min(T_MAX, t));
+        if (state.mode === 'constant') {
+          const r = getCurrentConstRound();
+          return (r ? r.speedMs : 20) * tc;
+        }
+        if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          if (!r) return 0;
+          if (tc <= r.t1) return r.v1Ms * tc;
+          if (tc <= r.t2) return r.v1Ms * r.t1;
+          return r.v1Ms * r.t1 + r.v2Ms * (tc - r.t2);
+        }
+        return getActiveFunction()(tc);
+      }
+
+      function evalV(t) {
+        const tc = Math.max(0, Math.min(T_MAX, t));
+        if (state.mode === 'constant') {
+          const r = getCurrentConstRound();
+          return r ? r.speedMs : 20;
+        }
+        if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          if (!r) return 0;
+          if (tc < r.t1) return r.v1Ms;
+          if (tc < r.t2) return 0;
+          return r.v2Ms;
+        }
+        return evalFnDeriv(getActiveFunction(), tc);
+      }
+
+      function getCurrentPhaseInfo(t) {
+        if (state.mode === 'constant') {
+          const r = getCurrentConstRound();
+          return { label: r ? `Parcours ${r.index}/5 — Vitesse constante` : 'Vitesse constante', stopped: false };
+        }
+        if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          if (!r) return { label: 'Trajet', stopped: false };
+          if (t < r.t1) return { label: `Zone 1 · Limite ${r.limit1Kmh} km/h`, stopped: false };
+          if (t < r.t2) return { label: 'Arrêt au feu rouge', stopped: true };
+          return { label: `Zone 2 · Limite ${r.limit2Kmh} km/h`, stopped: false };
+        }
+        return { label: (FUNCTION_PRESETS[state.fnPreset] || FUNCTION_PRESETS.radar).label, stopped: Math.abs(evalV(t)) < 0.2 };
+      }
+
+      function getGraphYBounds() {
+        if (state.mode === 'constant') {
+          const r = getCurrentConstRound();
+          return { yMin: 0, yMax: r ? r.yMax : 240 };
+        }
+        if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          const dEnd = r ? r.v1Ms * r.t1 + r.v2Ms * (T_MAX - r.t2) : 200;
+          return { yMin: 0, yMax: Math.max(240, Math.ceil(dEnd / 40) * 40) };
+        }
+        let minY = 0;
+        let maxY = 160;
+        for (let i = 0; i <= 160; i++) {
+          const y = evalD((i / 160) * T_MAX);
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+        const padMin = minY < 0 ? Math.floor((minY - 10) / 20) * 20 : 0;
+        const padMax = Math.ceil((maxY + 12) / 20) * 20;
+        return { yMin: padMin, yMax: Math.max(padMin + 40, padMax) };
+      }
+
+      function getGraphBounds() {
+        const base = getGraphYBounds();
+        if (state.mode !== 'function' || state.fnZoom <= 1) {
+          return { tMin: 0, tMax: T_MAX, yMin: base.yMin, yMax: base.yMax };
+        }
+        const spanT = T_MAX / state.fnZoom;
+        const spanY = (base.yMax - base.yMin) / state.fnZoom;
+        let tMin = state.fnZoomCenterT - spanT / 2;
+        let tMax = state.fnZoomCenterT + spanT / 2;
+        if (tMin < 0) { tMin = 0; tMax = spanT; }
+        if (tMax > T_MAX) { tMax = T_MAX; tMin = T_MAX - spanT; }
+
+        let yMin = state.fnZoomCenterY - spanY / 2;
+        let yMax = state.fnZoomCenterY + spanY / 2;
+        if (yMin < base.yMin) { yMin = base.yMin; yMax = base.yMin + spanY; }
+        if (yMax > base.yMax) { yMax = base.yMax; yMin = base.yMax - spanY; }
+
+        return { tMin, tMax, yMin, yMax };
+      }
+
+      function niceStep(range, targetTicks) {
+        const raw = range / Math.max(1, targetTicks);
+        const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+        const frac = raw / pow;
+        if (frac <= 1.2) return 1 * pow;
+        if (frac <= 2.5) return 2 * pow;
+        if (frac <= 6) return 5 * pow;
+        return 10 * pow;
+      }
+
+      function getFnPointStep() {
+        const base = state.fnFineStep ? 0.01 : 0.05;
+        if (state.fnZoom <= 1) return base;
+        return Math.max(0.0005, Number((base / state.fnZoom).toFixed(4)));
+      }
+
+      function setFnPoint(which, rawT) {
+        const step = getFnPointStep();
+        let val = Math.max(0, Math.min(T_MAX, Math.round(rawT / step) * step));
+        const other = which === 'P' ? state.fnPtQ : state.fnPtP;
+        const minGap = Math.max(0.0005, step);
+        if (Math.abs(val - other) < minGap * 0.75) {
+          val = other + minGap <= T_MAX ? other + minGap : other - minGap;
+        }
+        val = Number(Math.max(0, Math.min(T_MAX, val)).toFixed(4));
+        if (which === 'P') state.fnPtP = val;
+        else state.fnPtQ = val;
+      }
+
+      function getFnSecantSlope() {
+        const dt = state.fnPtQ - state.fnPtP;
+        if (Math.abs(dt) < 1e-6) return 0;
+        return (evalD(state.fnPtQ) - evalD(state.fnPtP)) / dt;
+      }
+
+      // ============================================================
+      // 5. RÉFÉRENCES DOM
+      // ============================================================
+      const modeTabs = document.querySelectorAll('.mode-tab');
+
+      // DOM Portail Maths & Grades
+      const studentCodeBadge = document.getElementById('studentCodeBadge');
+      const syncStatusBadge = document.getElementById('syncStatusBadge');
+      const gradeBadge = document.getElementById('gradeBadge');
+      const gradeIcon = document.getElementById('gradeIcon');
+      const gradeLabel = document.getElementById('gradeLabel');
+      const globalPctText = document.getElementById('globalPctText');
+      const globalProgressBar = document.getElementById('globalProgressBar');
+      const toggleGradesPanelBtn = document.getElementById('toggleGradesPanelBtn');
+      const gradesPanel = document.getElementById('gradesPanel');
+      const nextGradeHint = document.getElementById('nextGradeHint');
+      const syncNowBtn = document.getElementById('syncNowBtn');
+      const copyPortalSummaryBtn = document.getElementById('copyPortalSummaryBtn');
+      const resetProgressBtn = document.getElementById('resetProgressBtn');
+      const gradesLadder = document.getElementById('gradesLadder');
+      const breakdownP1 = document.getElementById('breakdownP1');
+      const breakdownP2 = document.getElementById('breakdownP2');
+      const breakdownP3 = document.getElementById('breakdownP3');
+      const tabPctConstant = document.getElementById('tabPctConstant');
+      const tabPctPiecewise = document.getElementById('tabPctPiecewise');
+      const tabPctFunction = document.getElementById('tabPctFunction');
+
+      // DOM Scène & Graphique
+      const sceneContainer = document.getElementById('sceneContainer');
+      const sceneCanvas = document.getElementById('sceneCanvas');
+      const sCtx = sceneCanvas.getContext('2d');
+      const flashOverlay = document.getElementById('flashOverlay');
+      const phaseDot = document.getElementById('phaseDot');
+      const phaseLabel = document.getElementById('phaseLabel');
+      const hudDist = document.getElementById('hudDist');
+      const hudTime = document.getElementById('hudTime');
+      const speedPill = document.getElementById('speedPill');
+      const hudSpeedKmh = document.getElementById('hudSpeedKmh');
+      const hudSpeedMs = document.getElementById('hudSpeedMs');
+
+      const graphContainer = document.getElementById('graphContainer');
+      const graphCanvas = document.getElementById('graphCanvas');
+      const gCtx = graphCanvas.getContext('2d');
+      const graphTopHint = document.getElementById('graphTopHint');
+      const fnZoomControls = document.getElementById('fnZoomControls');
+      const fnZoomBadge = document.getElementById('fnZoomBadge');
+      const fnZoomOutBtn = document.getElementById('fnZoomOutBtn');
+      const fnZoomResetBtn = document.getElementById('fnZoomResetBtn');
+      const fnBringPQBtn = document.getElementById('fnBringPQBtn');
+
+      // DOM Barre de lecture
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const iconPlay = document.getElementById('iconPlay');
+      const iconPause = document.getElementById('iconPause');
+      const playPauseText = document.getElementById('playPauseText');
+      const btnReset = document.getElementById('btnReset');
+      const timeSlider = document.getElementById('timeSlider');
+      const rateBtns = document.querySelectorAll('.rate-btn');
+      const loopToggle = document.getElementById('loopToggle');
+      const avgSpeedReadout = document.getElementById('avgSpeedReadout');
+
+      // DOM Panneaux des 3 étapes
+      const panelConstant = document.getElementById('panelConstant');
+      const panelPiecewise = document.getElementById('panelPiecewise');
+      const panelFunction = document.getElementById('panelFunction');
+
+      // DOM Mode 1
+      const constBankDisplay = document.getElementById('constBankDisplay');
+      const constNewGameBtn = document.getElementById('constNewGameBtn');
+      const constProgressRow = document.getElementById('constProgressRow');
+      const constActiveCard = document.getElementById('constActiveCard');
+      const constRoundTitle = document.getElementById('constRoundTitle');
+      const constRadarDistPill = document.getElementById('constRadarDistPill');
+      const constLimitPill = document.getElementById('constLimitPill');
+      const constCalcSpeed = document.getElementById('constCalcSpeed');
+      const constDecisionRow = document.getElementById('constDecisionRow');
+      const constPayBtn = document.getElementById('constPayBtn');
+      const constContestBtn = document.getElementById('constContestBtn');
+      const constRoundFeedback = document.getElementById('constRoundFeedback');
+      const constNextRow = document.getElementById('constNextRow');
+      const constNextBtn = document.getElementById('constNextBtn');
+      const constSummaryCard = document.getElementById('constSummaryCard');
+      const constSummaryVerdict = document.getElementById('constSummaryVerdict');
+      const constSummaryPct = document.getElementById('constSummaryPct');
+      const constFinalBank = document.getElementById('constFinalBank');
+      const constSummaryTableBody = document.getElementById('constSummaryTableBody');
+      const constPlayAgainBtn = document.getElementById('constPlayAgainBtn');
+
+      // DOM Mode 2
+      const pwBankDisplay = document.getElementById('pwBankDisplay');
+      const pwNewGameBtn = document.getElementById('pwNewGameBtn');
+      const pwProgressRow = document.getElementById('pwProgressRow');
+      const pwActiveCard = document.getElementById('pwActiveCard');
+      const pwRoundTitle = document.getElementById('pwRoundTitle');
+      const pwLimit1Pill = document.getElementById('pwLimit1Pill');
+      const pwLimit2Pill = document.getElementById('pwLimit2Pill');
+      const pwCalcV1 = document.getElementById('pwCalcV1');
+      const pwCalcV2 = document.getElementById('pwCalcV2');
+      const pwDecisionRow = document.getElementById('pwDecisionRow');
+      const pwPayBtn = document.getElementById('pwPayBtn');
+      const pwContestBtn = document.getElementById('pwContestBtn');
+      const pwRoundFeedback = document.getElementById('pwRoundFeedback');
+      const pwNextRow = document.getElementById('pwNextRow');
+      const pwNextBtn = document.getElementById('pwNextBtn');
+      const pwSummaryCard = document.getElementById('pwSummaryCard');
+      const pwSummaryVerdict = document.getElementById('pwSummaryVerdict');
+      const pwSummaryPct = document.getElementById('pwSummaryPct');
+      const pwFinalBank = document.getElementById('pwFinalBank');
+      const pwSummaryTableBody = document.getElementById('pwSummaryTableBody');
+      const pwPlayAgainBtn = document.getElementById('pwPlayAgainBtn');
+
+      // DOM Mode 3
+      const funcFormulaBadge = document.getElementById('funcFormulaBadge');
+      const fnPresetBtns = document.querySelectorAll('.fn-preset-btn');
+      const fnNewRadarsBtn = document.getElementById('fnNewRadarsBtn');
+      const fnFineToggle = document.getElementById('fnFineToggle');
+      const fnSliderP = document.getElementById('fnSliderP');
+      const fnSliderQ = document.getElementById('fnSliderQ');
+      const fnReadoutP = document.getElementById('fnReadoutP');
+      const fnReadoutQ = document.getElementById('fnReadoutQ');
+      const fnSlopeReadout = document.getElementById('fnSlopeReadout');
+      const fnRadarATime = document.getElementById('fnRadarATime');
+      const fnRadarALimit = document.getElementById('fnRadarALimit');
+      const fnRadarBTime = document.getElementById('fnRadarBTime');
+      const fnRadarBLimit = document.getElementById('fnRadarBLimit');
+      const fnChoiceAOk = document.getElementById('fnChoiceAOk');
+      const fnChoiceAExceed = document.getElementById('fnChoiceAExceed');
+      const fnChoiceBOk = document.getElementById('fnChoiceBOk');
+      const fnChoiceBExceed = document.getElementById('fnChoiceBExceed');
+      const fnValidateBtn = document.getElementById('fnValidateBtn');
+      const fnFeedbackBox = document.getElementById('fnFeedbackBox');
+
+      // DOM Convertisseur latéral
+      const convMsInput = document.getElementById('convMsInput');
+      const convKmhInput = document.getElementById('convKmhInput');
+      const convLimitBtn = document.getElementById('convLimitBtn');
+      const convLimit2Btn = document.getElementById('convLimit2Btn');
+      const convMethodTip = document.getElementById('convMethodTip');
+
+      // Dimensions des canvas
+      let sceneW = 600, sceneH = 340;
+      let graphW = 600, graphH = 340;
+
+      function resizeCanvasEl(el, containerEl, ctx) {
+        const rect = containerEl.getBoundingClientRect();
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+        const dpr = window.devicePixelRatio || 1;
+        el.width = Math.round(w * dpr);
+        el.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w, h };
+      }
+
+      function resizeAll() {
+        const s = resizeCanvasEl(sceneCanvas, sceneContainer, sCtx);
+        sceneW = s.w;
+        sceneH = s.h;
+        const g = resizeCanvasEl(graphCanvas, graphContainer, gCtx);
+        graphW = g.w;
+        graphH = g.h;
+        renderAll();
+      }
+
+      function triggerRadarFlash() {
+        flashOverlay.style.opacity = '0.82';
+        window.setTimeout(() => {
+          flashOverlay.style.opacity = '0';
+        }, 120);
+      }
+
+      // ============================================================
+      // 6. RENDU DE LA SCÈNE ROUTIÈRE ANIMÉE (VÉHICULE FIXE)
+      // ============================================================
+      function drawCloud(ctx, x, y, scale) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(x, y, 16 * scale, 0, Math.PI * 2);
+        ctx.arc(x + 15 * scale, y - 5 * scale, 20 * scale, 0, Math.PI * 2);
+        ctx.arc(x + 32 * scale, y, 15 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawTree(ctx, x, groundY, scale) {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - 3 * scale, groundY - 20 * scale, 6 * scale, 20 * scale);
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(x, groundY - 28 * scale, 15 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.arc(x - 6 * scale, groundY - 22 * scale, 11 * scale, 0, Math.PI * 2);
+        ctx.arc(x + 6 * scale, groundY - 22 * scale, 11 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawHouse(ctx, x, groundY) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x - 24, groundY - 38, 48, 38);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x - 24, groundY - 38, 48, 38);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(x - 28, groundY - 38);
+        ctx.lineTo(x, groundY - 60);
+        ctx.lineTo(x + 28, groundY - 38);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillRect(x - 15, groundY - 28, 10, 10);
+        ctx.fillRect(x + 5, groundY - 28, 10, 10);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(x - 5, groundY - 16, 10, 16);
+      }
+
+      function drawLimitSign(ctx, x, roadTop, limitKmh) {
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(x - 2, roadTop - 50, 4, 50);
+        ctx.beginPath();
+        ctx.arc(x, roadTop - 52, 16, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#dc2626';
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = limitKmh >= 100 ? '800 10px Inter, sans-serif' : '800 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(limitKmh), x, roadTop - 51.5);
+      }
+
+      function drawRadarPost(ctx, x, roadTop, label, badgeBg) {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x - 4, roadTop - 64, 8, 64);
+        ctx.fillStyle = '#1e293b';
+        fillRoundRect(ctx, x - 13, roadTop - 78, 26, 32, 5);
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(x - 5, roadTop - 68, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(x + 2, roadTop - 72, 7, 7);
+        ctx.fillStyle = badgeBg || '#0f172a';
+        const badgeW = Math.max(66, label.length * 6.5 + 14);
+        fillRoundRect(ctx, x - badgeW / 2, roadTop - 102, badgeW, 19, 6);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, roadTop - 92.5);
+      }
+
+      function drawTrafficLight(ctx, x, roadTop, isRed) {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x - 2.5, roadTop - 66, 5, 66);
+        ctx.fillStyle = '#0f172a';
+        fillRoundRect(ctx, x - 9, roadTop - 88, 18, 38, 4);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, roadTop - 78, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = isRed ? '#ef4444' : '#450a0a';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, roadTop - 60, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = isRed ? '#052e16' : '#22c55e';
+        ctx.fill();
+      }
+
+      function drawVehicle(ctx, cx, roadY, d, v) {
+        const wheelAngle = (d / 0.35) % (Math.PI * 2);
+        const bob = Math.abs(v) > 0.2 ? Math.sin(d * 1.4) * 1.2 : 0;
+        const y = roadY + bob;
+
+        // Ombre sous le véhicule
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(cx, roadY + 2, 46, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Carrosserie
+        ctx.fillStyle = '#4f46e5';
+        fillRoundRect(ctx, cx - 44, y - 34, 88, 22, 7);
+        ctx.fill();
+
+        // Habitacle
+        ctx.beginPath();
+        ctx.moveTo(cx - 26, y - 34);
+        ctx.lineTo(cx - 14, y - 52);
+        ctx.lineTo(cx + 16, y - 52);
+        ctx.lineTo(cx + 30, y - 34);
+        ctx.closePath();
+        ctx.fill();
+
+        // Vitres
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.moveTo(cx - 21, y - 35);
+        ctx.lineTo(cx - 12, y - 48);
+        ctx.lineTo(cx + 1, y - 48);
+        ctx.lineTo(cx + 1, y - 35);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx + 4, y - 35);
+        ctx.lineTo(cx + 4, y - 48);
+        ctx.lineTo(cx + 14, y - 48);
+        ctx.lineTo(cx + 25, y - 35);
+        ctx.closePath();
+        ctx.fill();
+
+        // Phares & feux stop
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(cx + 39, y - 28, 5, 7);
+        const isStopped = Math.abs(v) < 0.25;
+        ctx.fillStyle = isStopped ? '#ef4444' : '#991b1b';
+        ctx.fillRect(cx - 44, y - 28, 4, 8);
+        if (isStopped) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+          ctx.beginPath();
+          ctx.arc(cx - 46, y - 24, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Roues tournantes
+        [cx - 26, cx + 26].forEach((wx) => {
+          ctx.save();
+          ctx.translate(wx, y - 10);
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fill();
+          ctx.rotate(wheelAngle);
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-6, 0);
+          ctx.lineTo(6, 0);
+          ctx.moveTo(0, -6);
+          ctx.lineTo(0, 6);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      function renderScene() {
+        if (sceneW <= 0 || sceneH <= 0) return;
+        const d = evalD(state.t);
+        const v = evalV(state.t);
+        const pxPerM = 11;
+        const carX = sceneW * 0.34;
+        const roadTop = sceneH * 0.66;
+        const roadH = sceneH - roadTop;
+        const roadY = roadTop + roadH * 0.56;
+
+        // Ciel
+        const skyGrad = sCtx.createLinearGradient(0, 0, 0, roadTop);
+        skyGrad.addColorStop(0, '#bae6fd');
+        skyGrad.addColorStop(1, '#f0f9ff');
+        sCtx.fillStyle = skyGrad;
+        sCtx.fillRect(0, 0, sceneW, roadTop);
+
+        // Nuages (parallaxe lente)
+        const cloudWrap = sceneW + 180;
+        for (let i = 0; i < 4; i++) {
+          const base = i * (cloudWrap / 4);
+          const cx = ((base - d * 1.4) % cloudWrap + cloudWrap) % cloudWrap - 90;
+          drawCloud(sCtx, cx, 44 + (i % 2) * 26, 0.8 + (i % 3) * 0.15);
+        }
+
+        // Montagnes lointaines
+        const mtnSpan = 260;
+        const mtnOffset = ((d * 2.2) % mtnSpan + mtnSpan) % mtnSpan;
+        sCtx.fillStyle = '#94a3b8';
+        sCtx.beginPath();
+        sCtx.moveTo(0, roadTop);
+        for (let x = -mtnSpan; x <= sceneW + mtnSpan; x += mtnSpan) {
+          const mx = x - mtnOffset;
+          sCtx.lineTo(mx + mtnSpan * 0.45, roadTop - 78);
+          sCtx.lineTo(mx + mtnSpan, roadTop);
+        }
+        sCtx.closePath();
+        sCtx.fill();
+
+        // Collines & prairie
+        const hillSpan = 190;
+        const hillOffset = ((d * 4.5) % hillSpan + hillSpan) % hillSpan;
+        sCtx.fillStyle = '#86efac';
+        sCtx.beginPath();
+        sCtx.moveTo(0, roadTop);
+        for (let x = -hillSpan; x <= sceneW + hillSpan; x += hillSpan) {
+          const hx = x - hillOffset;
+          sCtx.quadraticCurveTo(hx + hillSpan * 0.5, roadTop - 36, hx + hillSpan, roadTop);
+        }
+        sCtx.closePath();
+        sCtx.fill();
+
+        // Décors proches (arbres et maisons)
+        const propStepM = 28;
+        const firstProp = Math.floor((d - carX / pxPerM - 10) / propStepM) - 1;
+        const lastProp = Math.ceil((d + (sceneW - carX) / pxPerM + 10) / propStepM) + 1;
+        for (let idx = firstProp; idx <= lastProp; idx++) {
+          const worldM = idx * propStepM;
+          const sx = carX + (worldM - d) * pxPerM;
+          if (Math.abs(idx) % 3 === 0) drawHouse(sCtx, sx, roadTop);
+          else drawTree(sCtx, sx, roadTop, 0.9 + (Math.abs(idx) % 2) * 0.2);
+        }
+
+        // Chaussée
+        sCtx.fillStyle = '#334155';
+        sCtx.fillRect(0, roadTop, sceneW, roadH);
+        sCtx.fillStyle = '#e2e8f0';
+        sCtx.fillRect(0, roadTop, sceneW, 3);
+        sCtx.fillRect(0, sceneH - 4, sceneW, 4);
+
+        // Ligne centrale en pointillés (tous les 8 m)
+        const dashStepM = 8;
+        const firstDash = Math.floor((d - carX / pxPerM) / dashStepM) - 1;
+        const lastDash = Math.ceil((d + (sceneW - carX) / pxPerM) / dashStepM) + 1;
+        sCtx.fillStyle = '#f8fafc';
+        for (let idx = firstDash; idx <= lastDash; idx++) {
+          const sx = carX + (idx * dashStepM - d) * pxPerM;
+          sCtx.fillRect(sx, roadTop + roadH * 0.5 - 2, 3.6 * pxPerM, 4);
+        }
+
+        // Bornes kilométriques tous les 20 m
+        const postStepM = 20;
+        const firstPost = Math.max(0, Math.floor((d - carX / pxPerM) / postStepM));
+        const lastPost = Math.ceil((d + (sceneW - carX) / pxPerM) / postStepM);
+        for (let idx = firstPost; idx <= lastPost; idx++) {
+          const worldM = idx * postStepM;
+          const sx = carX + (worldM - d) * pxPerM;
+          sCtx.fillStyle = '#ffffff';
+          fillRoundRect(sCtx, sx - 12, roadTop - 16, 24, 16, 3);
+          sCtx.fill();
+          sCtx.fillStyle = '#ef4444';
+          sCtx.fillRect(sx - 12, roadTop - 16, 24, 4);
+          sCtx.fillStyle = '#0f172a';
+          sCtx.font = '700 8px Inter, sans-serif';
+          sCtx.textAlign = 'center';
+          sCtx.textBaseline = 'middle';
+          sCtx.fillText(`${worldM}`, sx, roadTop - 6.5);
+        }
+
+        // Signalisation propre à chaque étape
+        if (state.mode === 'constant') {
+          const r = getCurrentConstRound();
+          if (r) {
+            const sign1X = carX + (8 - d) * pxPerM;
+            const sign2X = carX + (r.radarDist - 9 - d) * pxPerM;
+            const radX = carX + (r.radarDist - d) * pxPerM;
+            if (sign1X > -40 && sign1X < sceneW + 40) drawLimitSign(sCtx, sign1X, roadTop, r.limitKmh);
+            if (sign2X > -40 && sign2X < sceneW + 40) drawLimitSign(sCtx, sign2X, roadTop, r.limitKmh);
+            if (radX > -60 && radX < sceneW + 60) {
+              drawRadarPost(sCtx, radX, roadTop, `Radar ${r.radarDist} m`, '#0f172a');
+            }
+          }
+        } else if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          if (r) {
+            const stopDist = r.v1Ms * r.t1;
+            const s1X = carX + (8 - d) * pxPerM;
+            const lightX = carX + (stopDist + 3.2 - d) * pxPerM;
+            const s2X = carX + (stopDist + 8 - d) * pxPerM;
+            if (s1X > -40 && s1X < sceneW + 40) drawLimitSign(sCtx, s1X, roadTop, r.limit1Kmh);
+            if (lightX > -40 && lightX < sceneW + 40) drawTrafficLight(sCtx, lightX, roadTop, state.t < r.t2 - 0.05);
+            if (s2X > -40 && s2X < sceneW + 40) drawLimitSign(sCtx, s2X, roadTop, r.limit2Kmh);
+          }
+        } else if (state.mode === 'function') {
+          for (const r of state.fnRadars) {
+            const radDist = evalD(r.t);
+            const signX = carX + (radDist - 8 - d) * pxPerM;
+            const radX = carX + (radDist - d) * pxPerM;
+            const color = state.fnSubmitted ? (r.isExceeded ? '#e11d48' : '#059669') : '#0f172a';
+            if (signX > -40 && signX < sceneW + 40) drawLimitSign(sCtx, signX, roadTop, r.limitKmh);
+            if (radX > -60 && radX < sceneW + 60) drawRadarPost(sCtx, radX, roadTop, `${r.label} · ${r.limitKmh}`, color);
+          }
+        }
+
+        // Véhicule fixe à l'écran
+        drawVehicle(sCtx, carX, roadY, d, v);
+      }
+
+      // ============================================================
+      // 7. RENDU DU GRAPHIQUE d(t) (AVEC DROITE PQ & ZOOM EN MODE 3)
+      // ============================================================
+      function drawPointHandle(ctx, px, py, label, color, active) {
+        const r = active ? 11.5 : 9.5;
+        ctx.save();
+        if (active) {
+          ctx.beginPath();
+          ctx.arc(px, py, r + 4, 0, Math.PI * 2);
+          ctx.fillStyle = color + '33';
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.font = '800 10px Inter, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, px, py + 0.5);
+        ctx.restore();
+      }
+
+      function renderDistanceGraph() {
+        if (graphW <= 0 || graphH <= 0) return;
+        const { tMin, tMax, yMin, yMax } = getGraphBounds();
+        const plotW = graphW - G_PAD.left - G_PAD.right;
+        const plotH = graphH - G_PAD.top - G_PAD.bottom;
+        const toX = (t) => G_PAD.left + ((t - tMin) / (tMax - tMin)) * plotW;
+        const toY = (y) => graphH - G_PAD.bottom - ((y - yMin) / (yMax - yMin)) * plotH;
+        const isZoomedFn = state.mode === 'function' && state.fnZoom > 1;
+
+        gCtx.clearRect(0, 0, graphW, graphH);
+
+        // Bandes de zones en Mode 2
+        if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          if (r) {
+            gCtx.fillStyle = 'rgba(79, 70, 229, 0.05)';
+            gCtx.fillRect(toX(0), G_PAD.top, toX(r.t1) - toX(0), plotH);
+            gCtx.fillStyle = 'rgba(241, 245, 249, 0.9)';
+            gCtx.fillRect(toX(r.t1), G_PAD.top, toX(r.t2) - toX(r.t1), plotH);
+            gCtx.fillStyle = 'rgba(8, 145, 178, 0.05)';
+            gCtx.fillRect(toX(r.t2), G_PAD.top, toX(T_MAX) - toX(r.t2), plotH);
+
+            gCtx.font = '700 10px Inter, sans-serif';
+            gCtx.textAlign = 'center';
+            gCtx.textBaseline = 'top';
+            gCtx.fillStyle = '#4338ca';
+            gCtx.fillText(`Zone 1 (${r.limit1Kmh})`, (toX(0) + toX(r.t1)) / 2, G_PAD.top + 5);
+            gCtx.fillStyle = '#64748b';
+            gCtx.fillText('Arrêt', (toX(r.t1) + toX(r.t2)) / 2, G_PAD.top + 5);
+            gCtx.fillStyle = '#0e7490';
+            gCtx.fillText(`Zone 2 (${r.limit2Kmh})`, (toX(r.t2) + toX(T_MAX)) / 2, G_PAD.top + 5);
+          }
+        }
+
+        // Quadrillage dynamique (s'affine avec le zoom en Mode 3)
+        const tStep = isZoomedFn ? niceStep(tMax - tMin, 6) : 1;
+        const yStep = isZoomedFn ? niceStep(yMax - yMin, 6) : (yMax - yMin > 240 ? 40 : 20);
+        const tDigits = tStep < 0.01 ? 3 : tStep < 0.1 ? 2 : tStep < 1 ? 1 : 0;
+        const yDigits = yStep < 0.1 ? 2 : yStep < 1 ? 1 : 0;
+
+        gCtx.lineWidth = 1;
+        gCtx.strokeStyle = '#e2e8f0';
+        gCtx.font = '500 11px Inter, sans-serif';
+        gCtx.fillStyle = '#64748b';
+
+        // Lignes verticales
+        gCtx.textAlign = 'center';
+        gCtx.textBaseline = 'top';
+        const firstT = Math.ceil((tMin - 1e-9) / tStep) * tStep;
+        for (let t = firstT; t <= tMax + 1e-9; t += tStep) {
+          const x = toX(t);
+          if (x < G_PAD.left - 1 || x > graphW - G_PAD.right + 1) continue;
+          gCtx.beginPath();
+          gCtx.moveTo(x, G_PAD.top);
+          gCtx.lineTo(x, graphH - G_PAD.bottom);
+          gCtx.stroke();
+          gCtx.fillText(fmt(t, tDigits), x, graphH - G_PAD.bottom + 7);
+        }
+
+        // Lignes horizontales
+        gCtx.textAlign = 'right';
+        gCtx.textBaseline = 'middle';
+        const firstY = Math.ceil((yMin - 1e-9) / yStep) * yStep;
+        for (let y = firstY; y <= yMax + 1e-9; y += yStep) {
+          const py = toY(y);
+          if (py < G_PAD.top - 1 || py > graphH - G_PAD.bottom + 1) continue;
+          gCtx.beginPath();
+          gCtx.moveTo(G_PAD.left, py);
+          gCtx.lineTo(graphW - G_PAD.right, py);
+          gCtx.stroke();
+          gCtx.fillText(fmt(y, yDigits), G_PAD.left - 7, py);
+        }
+
+        // Axes principaux
+        gCtx.strokeStyle = '#334155';
+        gCtx.lineWidth = 1.5;
+        gCtx.beginPath();
+        gCtx.moveTo(G_PAD.left, G_PAD.top);
+        gCtx.lineTo(G_PAD.left, graphH - G_PAD.bottom);
+        gCtx.lineTo(graphW - G_PAD.right, graphH - G_PAD.bottom);
+        gCtx.stroke();
+
+        // Titres d'axes
+        gCtx.fillStyle = '#0f172a';
+        gCtx.font = '700 11px Inter, sans-serif';
+        gCtx.textAlign = 'center';
+        gCtx.textBaseline = 'bottom';
+        gCtx.fillText('Temps t (s)', G_PAD.left + plotW / 2, graphH - 4);
+        gCtx.save();
+        gCtx.translate(14, G_PAD.top + plotH / 2);
+        gCtx.rotate(-Math.PI / 2);
+        gCtx.textAlign = 'center';
+        gCtx.textBaseline = 'top';
+        gCtx.fillText('Distance d(t) (m)', 0, 0);
+        gCtx.restore();
+
+        // Zone découpée pour les courbes et droites
+        gCtx.save();
+        gCtx.beginPath();
+        gCtx.rect(G_PAD.left, G_PAD.top, plotW, plotH);
+        gCtx.clip();
+
+        // Ligne repère du radar en Mode 1
+        if (state.mode === 'constant') {
+          const r = getCurrentConstRound();
+          if (r) {
+            const ry = toY(r.radarDist);
+            gCtx.strokeStyle = 'rgba(225, 29, 72, 0.45)';
+            gCtx.lineWidth = 1.4;
+            gCtx.setLineDash([5, 5]);
+            gCtx.beginPath();
+            gCtx.moveTo(G_PAD.left, ry);
+            gCtx.lineTo(graphW - G_PAD.right, ry);
+            gCtx.stroke();
+            gCtx.setLineDash([]);
+
+            gCtx.fillStyle = '#be123c';
+            gCtx.font = '700 10px Inter, sans-serif';
+            gCtx.textAlign = 'right';
+            gCtx.textBaseline = 'bottom';
+            gCtx.fillText(`Radar (${r.radarDist} m)`, graphW - G_PAD.right - 6, ry - 4);
+          }
+        }
+
+        // Repères des 2 radars en Mode 3
+        if (state.mode === 'function') {
+          state.fnRadars.forEach((r) => {
+            if (r.t < tMin || r.t > tMax) return;
+            const rx = toX(r.t);
+            const ry = toY(evalD(r.t));
+            const col = state.fnSubmitted ? (r.isExceeded ? '#e11d48' : '#059669') : '#0f172a';
+            gCtx.strokeStyle = col + '55';
+            gCtx.lineWidth = 1.4;
+            gCtx.setLineDash([5, 5]);
+            gCtx.beginPath();
+            gCtx.moveTo(rx, G_PAD.top);
+            gCtx.lineTo(rx, graphH - G_PAD.bottom);
+            gCtx.stroke();
+            gCtx.setLineDash([]);
+
+            gCtx.beginPath();
+            gCtx.arc(rx, ry, 5.5, 0, Math.PI * 2);
+            gCtx.fillStyle = col;
+            gCtx.fill();
+            gCtx.strokeStyle = '#ffffff';
+            gCtx.lineWidth = 2;
+            gCtx.stroke();
+
+            const tag = `${r.id} · ${r.limitKmh} km/h`;
+            gCtx.font = '700 10px Inter, sans-serif';
+            const tw = gCtx.measureText(tag).width + 12;
+            const tx = Math.max(G_PAD.left + tw / 2 + 4, Math.min(graphW - G_PAD.right - tw / 2 - 4, rx));
+            const ty = Math.max(G_PAD.top + 16, ry - 20);
+            gCtx.fillStyle = col;
+            fillRoundRect(gCtx, tx - tw / 2, ty - 9, tw, 18, 5);
+            gCtx.fill();
+            gCtx.fillStyle = '#ffffff';
+            gCtx.textAlign = 'center';
+            gCtx.textBaseline = 'middle';
+            gCtx.fillText(tag, tx, ty + 0.5);
+          });
+        }
+
+        // Filigrane de la courbe complète en Mode 3 (pour positionner P et Q)
+        if (state.mode === 'function') {
+          gCtx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+          gCtx.lineWidth = 2.4;
+          gCtx.setLineDash([6, 5]);
+          gCtx.beginPath();
+          for (let i = 0; i <= 240; i++) {
+            const ti = tMin + (i / 240) * (tMax - tMin);
+            const px = toX(ti);
+            const py = toY(evalD(ti));
+            if (i === 0) gCtx.moveTo(px, py);
+            else gCtx.lineTo(px, py);
+          }
+          gCtx.stroke();
+          gCtx.setLineDash([]);
+        }
+
+        // Tracé progressif de la courbe sur [tMin ; min(state.t, tMax)]
+        const drawEndT = Math.min(state.t, tMax);
+        if (drawEndT > tMin) {
+          const samples = Math.max(2, Math.round(((drawEndT - tMin) / (tMax - tMin)) * 240));
+          gCtx.strokeStyle = '#334155';
+          gCtx.lineWidth = 2.8;
+          gCtx.lineJoin = 'round';
+          gCtx.beginPath();
+          for (let i = 0; i <= samples; i++) {
+            const ti = tMin + (i / samples) * (drawEndT - tMin);
+            const px = toX(ti);
+            const py = toY(evalD(ti));
+            if (i === 0) gCtx.moveTo(px, py);
+            else gCtx.lineTo(px, py);
+          }
+          gCtx.stroke();
+        }
+
+        // Droite mobile (PQ) et étiquette de pente inclinée juste au-dessus (Mode 3)
+        if (state.mode === 'function') {
+          const slope = getFnSecantSlope();
+          const dP = evalD(state.fnPtP);
+          const yLeft = dP + slope * (tMin - state.fnPtP);
+          const yRight = dP + slope * (tMax - state.fnPtP);
+
+          gCtx.strokeStyle = '#4f46e5';
+          gCtx.lineWidth = 2.2;
+          gCtx.beginPath();
+          gCtx.moveTo(toX(tMin), toY(yLeft));
+          gCtx.lineTo(toX(tMax), toY(yRight));
+          gCtx.stroke();
+
+          // Badge de pente aligné et incliné juste au-dessus de la droite (PQ)
+          const midT = Math.max(tMin + (tMax - tMin) * 0.16, Math.min(tMax - (tMax - tMin) * 0.16, (state.fnPtP + state.fnPtQ) / 2));
+          const midYVal = dP + slope * (midT - state.fnPtP);
+          const mx = toX(midT);
+          const my = toY(midYVal);
+          const dxPx = toX(tMax) - toX(tMin);
+          const dyPx = toY(yRight) - toY(yLeft);
+          const angle = Math.atan2(dyPx, dxPx);
+
+          if (my >= G_PAD.top - 10 && my <= graphH - G_PAD.bottom + 10) {
+            gCtx.save();
+            gCtx.translate(mx, my);
+            gCtx.rotate(angle);
+            const slopeText = `Pente : ${fmt(slope, 2)} m/s`;
+            gCtx.font = '800 11px Inter, sans-serif';
+            const bw = gCtx.measureText(slopeText).width + 14;
+            gCtx.fillStyle = '#0f172a';
+            fillRoundRect(gCtx, -bw / 2, -26, bw, 20, 6);
+            gCtx.fill();
+            gCtx.fillStyle = '#ffffff';
+            gCtx.textAlign = 'center';
+            gCtx.textBaseline = 'middle';
+            gCtx.fillText(slopeText, 0, -15.5);
+            gCtx.restore();
+          }
+        }
+
+        // Point de passage du radar en Mode 1 (si déjà atteint)
+        if (state.mode === 'constant') {
+          const r = getCurrentConstRound();
+          if (r) {
+            const tHit = r.radarDist / r.speedMs;
+            if (state.t >= tHit && tHit <= T_MAX) {
+              gCtx.beginPath();
+              gCtx.arc(toX(tHit), toY(r.radarDist), 5.5, 0, Math.PI * 2);
+              gCtx.fillStyle = '#e11d48';
+              gCtx.fill();
+              gCtx.strokeStyle = '#ffffff';
+              gCtx.lineWidth = 2;
+              gCtx.stroke();
+            }
+          }
+        }
+
+        gCtx.restore(); // Fin du clip
+
+        // Poignées mobiles P et Q (Mode 3)
+        if (state.mode === 'function') {
+          const pX = toX(state.fnPtP);
+          const pY = toY(evalD(state.fnPtP));
+          const qX = toX(state.fnPtQ);
+          const qY = toY(evalD(state.fnPtQ));
+          const pVis = pX >= G_PAD.left - 8 && pX <= graphW - G_PAD.right + 8 && pY >= G_PAD.top - 8 && pY <= graphH - G_PAD.bottom + 8;
+          const qVis = qX >= G_PAD.left - 8 && qX <= graphW - G_PAD.right + 8 && qY >= G_PAD.top - 8 && qY <= graphH - G_PAD.bottom + 8;
+          if (pVis) drawPointHandle(gCtx, pX, pY, 'P', '#4f46e5', state.draggingFnPoint === 'P');
+          if (qVis) drawPointHandle(gCtx, qX, qY, 'Q', '#0e7490', state.draggingFnPoint === 'Q');
+
+          fnBringPQBtn.classList.toggle('hidden', !(isZoomedFn && (!pVis || !qVis)));
+        } else {
+          fnBringPQBtn.classList.add('hidden');
+        }
+
+        // Point courant (t ; d(t))
+        const curX = toX(state.t);
+        const curY = toY(evalD(state.t));
+        const curVisible = state.t >= tMin && state.t <= tMax && curY >= G_PAD.top - 6 && curY <= graphH - G_PAD.bottom + 6;
+        if (curVisible) {
+          gCtx.beginPath();
+          gCtx.arc(curX, curY, state.mode === 'function' ? 5 : 6.5, 0, Math.PI * 2);
+          gCtx.fillStyle = state.mode === 'function' ? '#334155' : '#4f46e5';
+          gCtx.fill();
+          gCtx.strokeStyle = '#ffffff';
+          gCtx.lineWidth = state.mode === 'function' ? 2 : 2.5;
+          gCtx.stroke();
+        }
+      }
+
+      function updateReadouts() {
+        const d = evalD(state.t);
+        const v = evalV(state.t);
+        const phase = getCurrentPhaseInfo(state.t);
+        const masked = isSpeedMasked();
+
+        hudDist.textContent = `${fmt(d, 1)} m`;
+        hudTime.textContent = `${fmt(state.t, 2)} s`;
+        phaseLabel.textContent = phase.label;
+        phaseDot.className = phase.stopped
+          ? 'w-2.5 h-2.5 rounded-full bg-rose-500'
+          : 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+
+        speedPill.classList.toggle('hidden', masked);
+        if (!masked) {
+          hudSpeedKmh.textContent = `${fmt(v * 3.6, 1)} km/h`;
+          hudSpeedMs.textContent = `${fmt(v, 1)} m/s`;
+          speedPill.className = Math.abs(v) < 0.25
+            ? 'bg-slate-700 text-white rounded-xl px-3 py-1.5 shadow-sm text-right transition-colors'
+            : 'bg-emerald-600 text-white rounded-xl px-3 py-1.5 shadow-sm text-right transition-colors';
+        }
+
+        timeSlider.value = String(state.t.toFixed(2));
+        iconPlay.classList.toggle('hidden', state.playing);
+        iconPause.classList.toggle('hidden', !state.playing);
+        playPauseText.textContent = state.playing ? 'Pause' : (state.t >= T_MAX - 0.01 ? 'Rejouer' : 'Lancer');
+
+        if (state.mode === 'constant') {
+          const r = getCurrentConstRound();
+          if (r && r.decision !== null) {
+            avgSpeedReadout.innerHTML = `Vitesse réelle : <strong class="font-mono">${r.speedMs} m/s (${fmt(r.speedMs * 3.6, 1)} km/h)</strong> · Limite : <strong>${r.limitKmh} km/h</strong>`;
+          } else {
+            avgSpeedReadout.textContent = `t = ${fmt(state.t, 2)} s · d(t) = ${fmt(d, 1)} m — Utilisez le graphique pour calculer la vitesse.`;
+          }
+        } else if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          if (r && r.decision !== null) {
+            avgSpeedReadout.innerHTML = `Zone 1 : <strong class="font-mono">${r.v1Ms} m/s</strong> · Zone 2 : <strong class="font-mono">${r.v2Ms} m/s</strong> · Flash en Zone ${r.flashedZone}`;
+          } else {
+            avgSpeedReadout.textContent = `t = ${fmt(state.t, 2)} s · d(t) = ${fmt(d, 1)} m — Relevez la vitesse sur chaque zone.`;
+          }
+        } else {
+          avgSpeedReadout.textContent = `t = ${fmt(state.t, 2)} s · d(t) = ${fmt(d, 1)} m — Cliquez sur la courbe pour zoomer (${state.fnZoom > 1 ? '×' + fmtClean(state.fnZoom, 1) : '×1'}).`;
+        }
+      }
+
+      function renderAll() {
+        renderScene();
+        renderDistanceGraph();
+        updateReadouts();
+      }
+
+      // ============================================================
+      // 8. INTERFACES : PORTAIL MATHS, GRADES ET 3 ÉTAPES
+      // ============================================================
+      function updateSyncBadgeUI() {
+        studentCodeBadge.textContent = STUDENT_CODE;
+        if (state.syncStatus === 'synced') {
+          syncStatusBadge.className = 'px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-700';
+          syncStatusBadge.textContent = 'Synchronisé ✓';
+        } else if (state.syncStatus === 'iframe') {
+          syncStatusBadge.className = 'px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-700';
+          syncStatusBadge.textContent = 'Portail connecté ✓';
+        } else if (state.syncStatus === 'sending') {
+          syncStatusBadge.className = 'px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800';
+          syncStatusBadge.textContent = 'Enregistrement…';
+        } else if (state.syncStatus === 'error') {
+          syncStatusBadge.className = 'px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-700';
+          syncStatusBadge.textContent = 'Hors-ligne (sauvé localement)';
+        } else {
+          syncStatusBadge.className = 'px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-semibold text-slate-500';
+          syncStatusBadge.textContent = 'Mode autonome';
+        }
+      }
+
+      function updatePortalProgressUI() {
+        const stats = computePortalStats();
+        updateSyncBadgeUI();
+
+        gradeBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-extrabold ${stats.grade.badgeCls}`;
+        gradeIcon.textContent = stats.grade.icon;
+        gradeLabel.textContent = stats.globalPct === 100 ? 'Or · 100 %' : stats.grade.label;
+        globalPctText.textContent = `${stats.globalPct} %`;
+        globalProgressBar.style.width = `${stats.globalPct}%`;
+        globalProgressBar.className = `h-full rounded-full transition-all duration-300 ${stats.grade.barCls}`;
+
+        if (stats.nextGrade) {
+          const diff = stats.nextGrade.min - stats.globalPct;
+          nextGradeHint.innerHTML = `Grade actuel : <strong>${stats.grade.label} (${stats.globalPct} %)</strong> · Prochaine médaille : <strong>${stats.nextGrade.icon} ${stats.nextGrade.label} (${stats.nextGrade.min} %)</strong> — encore <strong>+${diff} %</strong>.`;
+        } else {
+          nextGradeHint.innerHTML = `Médaille d'Or décrochée (<strong>${stats.globalPct} %</strong> · ${stats.totalCount}/16 validations) !`;
+        }
+
+        breakdownP1.textContent = `${stats.p1Count}/5 · ${stats.p1Pct} %`;
+        breakdownP2.textContent = `${stats.p2Count}/3 · ${stats.p2Pct} %`;
+        breakdownP3.textContent = `${stats.p3Count}/8 · ${stats.p3Pct} %`;
+
+        tabPctConstant.textContent = stats.p1Pct === 100 ? '100 % ✓' : `${stats.p1Pct} %`;
+        tabPctPiecewise.textContent = stats.p2Pct === 100 ? '100 % ✓' : `${stats.p2Pct} %`;
+        tabPctFunction.textContent = stats.p3Pct === 100 ? '100 % ✓' : `${stats.p3Pct} %`;
+
+        // Échelle des 4 niveaux du Portail Maths (0 / 50 / 75 / 90)
+        gradesLadder.innerHTML = '';
+        PORTAIL_GRADES.forEach((g) => {
+          const unlocked = stats.globalPct >= g.min;
+          const isCurrent = g.id === stats.grade.id;
+          const card = document.createElement('div');
+          card.className = isCurrent
+            ? `rounded-xl border-2 px-2.5 py-2 text-center shadow-sm ${g.badgeCls}`
+            : unlocked
+              ? 'rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 px-2.5 py-2 text-center'
+              : 'rounded-xl border border-slate-200 bg-white text-slate-400 px-2.5 py-2 text-center';
+          card.innerHTML = `
+            <div class="text-base leading-none">${g.icon}</div>
+            <div class="text-xs font-extrabold mt-1">${g.label}</div>
+            <div class="text-[10px] font-mono font-bold mt-0.5">${g.min === 0 ? 'Départ' : '≥ ' + g.min + ' %'}${unlocked && g.min > 0 ? ' ✓' : ''}</div>
+          `;
+          gradesLadder.appendChild(card);
+        });
+      }
+
+      // --- MODE 1 : Défi 5 parcours ---
+      function updateConstUI() {
+        constBankDisplay.textContent = `${state.constBank} €`;
+
+        constProgressRow.innerHTML = '';
+        state.constRounds.forEach((r, idx) => {
+          const isCurrent = !state.constFinished && idx === state.constRoundIdx;
+          const div = document.createElement('div');
+          let cls = 'rounded-xl border px-2 py-1.5 text-center text-[11px] font-bold transition ';
+          let sub = `${r.limitKmh} km/h`;
+          if (r.decision !== null) {
+            if (r.cost === 0) {
+              cls += 'bg-emerald-50 border-emerald-300 text-emerald-800';
+              sub = '0 €';
+            } else if (r.cost === FINE_PAY) {
+              cls += 'bg-amber-50 border-amber-300 text-amber-900';
+              sub = '−90 €';
+            } else {
+              cls += 'bg-rose-50 border-rose-300 text-rose-800';
+              sub = '−180 €';
+            }
+          } else if (isCurrent) {
+            cls += 'bg-slate-900 border-slate-900 text-white shadow-sm';
+          } else {
+            cls += 'bg-white border-slate-200 text-slate-500';
+          }
+          div.className = cls;
+          div.innerHTML = `<div>#${r.index}</div><div class="font-mono text-[10px] opacity-90">${sub}</div>`;
+          constProgressRow.appendChild(div);
+        });
+
+        constActiveCard.classList.toggle('hidden', state.constFinished);
+        constSummaryCard.classList.toggle('hidden', !state.constFinished);
+
+        if (state.constFinished) {
+          const runGood = state.constRounds.filter(isConstGoodMove).length;
+          const runPct = Math.round((runGood / 5) * 100);
+          constSummaryPct.textContent = `${runPct} %`;
+          constFinalBank.textContent = `${state.constBank} €`;
+          constFinalBank.className = state.constBank >= 320
+            ? 'text-2xl font-extrabold font-mono text-emerald-700'
+            : state.constBank >= 200
+              ? 'text-2xl font-extrabold font-mono text-indigo-700'
+              : 'text-2xl font-extrabold font-mono text-rose-700';
+
+          if (state.constBank === 320) {
+            constSummaryVerdict.textContent = 'Score parfait (5/5 · 100 %) ! Vous avez repéré les 3 radars défectueux et payé les 2 infractions réelles.';
+          } else if (state.constBank >= 230) {
+            constSummaryVerdict.textContent = `Bonne série (${runGood}/5 · ${runPct} %) ! Quelques ajustements et vous atteignez 100 % (320 €).`;
+          } else {
+            constSummaryVerdict.textContent = `Série terminée (${runGood}/5 · ${runPct} %). Calculez v = Δd / Δt en m/s sur le graphique et convertissez en km/h avant de décider.`;
+          }
+
+          constSummaryTableBody.innerHTML = '';
+          state.constRounds.forEach((r) => {
+            const tr = document.createElement('tr');
+            const costTxt = r.cost === 0 ? '0 €' : `−${r.cost} €`;
+            const costCls = r.cost === 0 ? 'text-emerald-700 font-bold' : r.cost === FINE_PAY ? 'text-amber-700 font-bold' : 'text-rose-700 font-bold';
+            tr.innerHTML = `
+              <td class="py-2 pr-2 font-bold">#${r.index}</td>
+              <td class="py-2 px-2">${r.radarDist} m</td>
+              <td class="py-2 px-2">${r.limitKmh} km/h</td>
+              <td class="py-2 px-2">${r.speedMs} m/s (${fmt(r.speedMs * 3.6, 0)} km/h)</td>
+              <td class="py-2 px-2 font-sans font-semibold">${r.isDefective ? 'Défectueux' : 'Légitime'}</td>
+              <td class="py-2 px-2 font-sans">${r.decision === 'pay' ? 'Payé' : 'Contesté'}</td>
+              <td class="py-2 pl-2 text-right ${costCls}">${costTxt}</td>
+            `;
+            constSummaryTableBody.appendChild(tr);
+          });
+          return;
+        }
+
+        const r = getCurrentConstRound();
+        if (!r) return;
+        constRoundTitle.textContent = `Parcours ${r.index} / 5`;
+        constRadarDistPill.textContent = `Radar à ${r.radarDist} m`;
+        constLimitPill.textContent = `Limitation : ${r.limitKmh} km/h`;
+
+        const decided = r.decision !== null;
+        constDecisionRow.classList.toggle('hidden', decided);
+        constRoundFeedback.classList.toggle('hidden', !decided);
+        constNextRow.classList.toggle('hidden', !decided);
+        constNextBtn.textContent = state.constRoundIdx < state.constRounds.length - 1 ? 'Parcours suivant →' : 'Voir le bilan final →';
+
+        if (decided) {
+          const goodMove = isConstGoodMove(r);
+          constRoundFeedback.className = goodMove
+            ? 'rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs sm:text-sm text-emerald-900 space-y-1.5'
+            : 'rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs sm:text-sm text-rose-900 space-y-1.5';
+
+          const vKmh = fmt(r.speedMs * 3.6, 1);
+          const statusLine = r.isDefective
+            ? `Votre vitesse était de <strong>${r.speedMs} m/s (${vKmh} km/h)</strong> pour une limite de ${r.limitKmh} km/h : le flash à ${r.radarDist} m était <strong>défectueux</strong> !`
+            : `Votre vitesse était de <strong>${r.speedMs} m/s (${vKmh} km/h)</strong> pour une limite de ${r.limitKmh} km/h : l'excès de vitesse était <strong>réel</strong>.`;
+          const costLine = r.cost === 0
+            ? 'Contestation gagnée : <strong>0 €</strong> retiré de votre cagnotte.'
+            : r.cost === FINE_PAY
+              ? `Amende payée immédiatement : <strong>−${FINE_PAY} €</strong>.${r.isDefective ? ' Vous auriez pu économiser 90 € en contestant !' : ' Bon réflexe !'}`
+              : `Contestation perdue (amende majorée) : <strong>−${FINE_CONTEST_LOST} €</strong>.`;
+
+          constRoundFeedback.innerHTML = `<div>${statusLine}</div><div>${costLine}</div>`;
+        }
+      }
+
+      function handleConstDecision(choice) {
+        const r = getCurrentConstRound();
+        if (!r || r.decision !== null) return;
+        r.decision = choice;
+        r.cost = choice === 'pay' ? FINE_PAY : (r.isDefective ? 0 : FINE_CONTEST_LOST);
+        state.constBank -= r.cost;
+
+        markStageWorked('Vitesse constante');
+        recordStreak(isConstGoodMove(r));
+
+        const runGood = state.constRounds.filter(isConstGoodMove).length;
+        if (runGood > state.progress.constBestCorrect) {
+          state.progress.constBestCorrect = runGood;
+        }
+        pushResultToPortal();
+        updatePortalProgressUI();
+        updateConstUI();
+        renderAll();
+      }
+
+      function startNewConstGame() {
+        state.constRounds = generateConstGame();
+        state.constRoundIdx = 0;
+        state.constBank = START_BANK;
+        state.constFinished = false;
+        constCalcSpeed.value = '';
+        state.playing = false;
+        setTime(0, true);
+        updateModeUI();
+        renderAll();
+      }
+
+      // --- MODE 2 : Défi 3 parcours avec pause ---
+      function updatePwChallengeUI() {
+        pwBankDisplay.textContent = `${state.pwBank} €`;
+
+        pwProgressRow.innerHTML = '';
+        state.pwRounds.forEach((r, idx) => {
+          const isCurrent = !state.pwFinished && idx === state.pwRoundIdx;
+          const div = document.createElement('div');
+          let cls = 'rounded-xl border px-2 py-1.5 text-center text-[11px] font-bold transition ';
+          let sub = `${r.limit1Kmh} / ${r.limit2Kmh}`;
+          if (r.decision !== null) {
+            if (r.cost === 0) {
+              cls += 'bg-emerald-50 border-emerald-300 text-emerald-800';
+              sub = '0 €';
+            } else if (r.cost === FINE_PAY) {
+              cls += 'bg-amber-50 border-amber-300 text-amber-900';
+              sub = '−90 €';
+            } else {
+              cls += 'bg-rose-50 border-rose-300 text-rose-800';
+              sub = '−180 €';
+            }
+          } else if (isCurrent) {
+            cls += 'bg-slate-900 border-slate-900 text-white shadow-sm';
+          } else {
+            cls += 'bg-white border-slate-200 text-slate-500';
+          }
+          div.className = cls;
+          div.innerHTML = `<div>Parcours ${r.index}</div><div class="font-mono text-[10px] opacity-90">${sub}</div>`;
+          pwProgressRow.appendChild(div);
+        });
+
+        pwActiveCard.classList.toggle('hidden', state.pwFinished);
+        pwSummaryCard.classList.toggle('hidden', !state.pwFinished);
+
+        if (state.pwFinished) {
+          const runGood = state.pwRounds.filter(isPwGoodMove).length;
+          const runPct = Math.round((runGood / 3) * 100);
+          pwSummaryPct.textContent = `${runPct} %`;
+          pwFinalBank.textContent = `${state.pwBank} €`;
+          pwSummaryVerdict.textContent = `Série terminée (${runGood}/3 · ${runPct} %). Comparez vos décisions sur les 3 cas (aucun excès, double excès, et 1 zone en excès sur 2).`;
+
+          pwSummaryTableBody.innerHTML = '';
+          state.pwRounds.forEach((r) => {
+            const tr = document.createElement('tr');
+            const costTxt = r.cost === 0 ? '0 €' : `−${r.cost} €`;
+            const costCls = r.cost === 0 ? 'text-emerald-700 font-bold' : r.cost === FINE_PAY ? 'text-amber-700 font-bold' : 'text-rose-700 font-bold';
+            tr.innerHTML = `
+              <td class="py-2 pr-2 font-bold">#${r.index}</td>
+              <td class="py-2 px-2">${r.v1Ms} m/s (${r.ex1 ? 'excès' : 'OK'}) / ${r.limit1Kmh}</td>
+              <td class="py-2 px-2">${r.v2Ms} m/s (${r.ex2 ? 'excès' : 'OK'}) / ${r.limit2Kmh}</td>
+              <td class="py-2 px-2 font-sans font-semibold">Zone ${r.flashedZone} (${r.flashIsLegit ? 'excès' : 'OK'})</td>
+              <td class="py-2 px-2 font-sans">${r.decision === 'pay' ? 'Payé' : 'Contesté'}</td>
+              <td class="py-2 pl-2 text-right ${costCls}">${costTxt}</td>
+            `;
+            pwSummaryTableBody.appendChild(tr);
+          });
+          return;
+        }
+
+        const r = getCurrentPwRound();
+        if (!r) return;
+        pwRoundTitle.textContent = `Parcours ${r.index} / 3`;
+        pwLimit1Pill.textContent = `Zone 1 : ${r.limit1Kmh} km/h`;
+        pwLimit2Pill.textContent = `Zone 2 : ${r.limit2Kmh} km/h`;
+
+        const decided = r.decision !== null;
+        pwDecisionRow.classList.toggle('hidden', decided);
+        pwRoundFeedback.classList.toggle('hidden', !decided);
+        pwNextRow.classList.toggle('hidden', !decided);
+        pwNextBtn.textContent = state.pwRoundIdx < state.pwRounds.length - 1 ? 'Parcours suivant →' : 'Voir le bilan final →';
+
+        if (decided) {
+          const goodMove = isPwGoodMove(r);
+          pwRoundFeedback.className = goodMove
+            ? 'rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs sm:text-sm text-emerald-900 space-y-1.5'
+            : 'rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs sm:text-sm text-rose-900 space-y-1.5';
+
+          const z1Txt = `Zone 1 : <strong>${r.v1Ms} m/s (${fmt(r.v1Ms * 3.6, 1)} km/h)</strong> — ${r.ex1 ? 'excès' : 'respectée'} (limite ${r.limit1Kmh} km/h).`;
+          const z2Txt = `Zone 2 : <strong>${r.v2Ms} m/s (${fmt(r.v2Ms * 3.6, 1)} km/h)</strong> — ${r.ex2 ? 'excès' : 'respectée'} (limite ${r.limit2Kmh} km/h).`;
+          const flashTxt = `Le flash avait eu lieu en <strong>Zone ${r.flashedZone}</strong> (${r.flashIsLegit ? 'infraction réelle' : 'flash défectueux'}). Résultat : <strong>${r.cost === 0 ? '0 €' : '−' + r.cost + ' €'}</strong>.`;
+          pwRoundFeedback.innerHTML = `<div>${z1Txt}</div><div>${z2Txt}</div><div>${flashTxt}</div>`;
+        }
+      }
+
+      function handlePwDecision(choice) {
+        const r = getCurrentPwRound();
+        if (!r || r.decision !== null) return;
+        r.decision = choice;
+        r.cost = choice === 'pay' ? FINE_PAY : (r.flashIsLegit ? FINE_CONTEST_LOST : 0);
+        state.pwBank -= r.cost;
+
+        markStageWorked('Pauses & paliers');
+        recordStreak(isPwGoodMove(r));
+
+        const runGood = state.pwRounds.filter(isPwGoodMove).length;
+        if (runGood > state.progress.pwBestCorrect) {
+          state.progress.pwBestCorrect = runGood;
+        }
+        pushResultToPortal();
+        updatePortalProgressUI();
+        updatePwChallengeUI();
+        renderAll();
+      }
+
+      function startNewPwGame() {
+        state.pwRounds = generatePwGame();
+        state.pwRoundIdx = 0;
+        state.pwBank = START_BANK;
+        state.pwFinished = false;
+        pwCalcV1.value = '';
+        pwCalcV2.value = '';
+        state.playing = false;
+        setTime(0, true);
+        updateModeUI();
+        renderAll();
+      }
+
+      // --- MODE 3 : Droite mobile (PQ), Zoom & Double Radar indépendant ---
+      function updateFnPointsUI() {
+        const step = getFnPointStep();
+        fnSliderP.step = String(step);
+        fnSliderQ.step = String(step);
+        fnSliderP.value = String(state.fnPtP);
+        fnSliderQ.value = String(state.fnPtQ);
+        const dig = step < 0.01 ? 3 : 2;
+        fnReadoutP.textContent = `t = ${fmt(state.fnPtP, dig)} s`;
+        fnReadoutQ.textContent = `t = ${fmt(state.fnPtQ, dig)} s`;
+        fnSlopeReadout.textContent = `Pente : ${fmt(getFnSecantSlope(), 2)} m/s`;
+
+        const isZoomed = state.mode === 'function' && state.fnZoom > 1;
+        fnZoomControls.classList.toggle('hidden', !isZoomed);
+        fnZoomBadge.textContent = `×${fmtClean(state.fnZoom, 1)}`;
+      }
+
+      function styleChoiceBtn(btn, selected, variant) {
+        if (selected) {
+          btn.className = variant === 'ok'
+            ? 'px-2.5 py-2 rounded-xl border text-xs font-bold transition bg-emerald-600 text-white border-emerald-600 shadow-sm'
+            : 'px-2.5 py-2 rounded-xl border text-xs font-bold transition bg-rose-600 text-white border-rose-600 shadow-sm';
+        } else {
+          btn.className = 'px-2.5 py-2 rounded-xl border text-xs font-bold transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        }
+      }
+
+      function updateFnFeedbackUI() {
+        const [ra, rb] = state.fnRadars;
+        fnRadarATime.textContent = `t = ${fmt(ra.t, 1)} s`;
+        fnRadarALimit.textContent = `Limitation : ${ra.limitKmh} km/h`;
+        fnRadarBTime.textContent = `t = ${fmt(rb.t, 1)} s`;
+        fnRadarBLimit.textContent = `Limitation : ${rb.limitKmh} km/h`;
+
+        styleChoiceBtn(fnChoiceAOk, state.fnChoiceA === 'ok', 'ok');
+        styleChoiceBtn(fnChoiceAExceed, state.fnChoiceA === 'exceed', 'exceed');
+        styleChoiceBtn(fnChoiceBOk, state.fnChoiceB === 'ok', 'ok');
+        styleChoiceBtn(fnChoiceBExceed, state.fnChoiceB === 'exceed', 'exceed');
+
+        fnChoiceAOk.disabled = state.fnSubmitted;
+        fnChoiceAExceed.disabled = state.fnSubmitted;
+        fnChoiceBOk.disabled = state.fnSubmitted;
+        fnChoiceBExceed.disabled = state.fnSubmitted;
+
+        fnValidateBtn.disabled = state.fnSubmitted || state.fnChoiceA === null || state.fnChoiceB === null;
+        fnFeedbackBox.classList.toggle('hidden', !state.fnSubmitted);
+
+        if (state.fnSubmitted) {
+          const okA = (state.fnChoiceA === 'exceed') === ra.isExceeded;
+          const okB = (state.fnChoiceB === 'exceed') === rb.isExceeded;
+          const allOk = okA && okB;
+
+          fnFeedbackBox.className = allOk
+            ? 'rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs sm:text-sm text-emerald-900 space-y-1.5'
+            : 'rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs sm:text-sm text-amber-900 space-y-1.5';
+
+          const lineA = `<strong>Radar A (t = ${fmt(ra.t, 1)} s)</strong> : vitesse locale ≈ <strong>${fmt(ra.trueMs, 2)} m/s (${fmt(ra.trueKmh, 1)} km/h)</strong> pour ${ra.limitKmh} km/h → <strong>${ra.isExceeded ? 'Dépassée' : 'Respectée'}</strong> (${okA ? '✓ exact' : '✗ erreur'}).`;
+          const lineB = `<strong>Radar B (t = ${fmt(rb.t, 1)} s)</strong> : vitesse locale ≈ <strong>${fmt(rb.trueMs, 2)} m/s (${fmt(rb.trueKmh, 1)} km/h)</strong> pour ${rb.limitKmh} km/h → <strong>${rb.isExceeded ? 'Dépassée' : 'Respectée'}</strong> (${okB ? '✓ exact' : '✗ erreur'}).`;
+          fnFeedbackBox.innerHTML = `<div>${lineA}</div><div>${lineB}</div>`;
+        }
+      }
+
+      function resetFnZoom() {
+        state.fnZoom = 1;
+        state.fnZoomCenterT = 4;
+        const base = getGraphYBounds();
+        state.fnZoomCenterY = (base.yMin + base.yMax) / 2;
+      }
+
+      function rerollFnRadars() {
+        state.fnRadars = generateFnRadars(state.fnPreset);
+        state.fnChoiceA = null;
+        state.fnChoiceB = null;
+        state.fnSubmitted = false;
+        resetFnZoom();
+        state.fnPtP = 1;
+        state.fnPtQ = 6;
+        state.triggeredRadars.clear();
+        updateModeUI();
+        renderAll();
+      }
+
+      // Synchronise toute l'interface selon l'étape active
+      function updateModeUI() {
+        modeTabs.forEach((tab) => {
+          const active = tab.dataset.mode === state.mode;
+          const badge = tab.querySelector('.tab-num');
+          const pctBadge = tab.querySelector('.tab-pct');
+          if (active) {
+            tab.className = 'mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-slate-900 text-white shadow-sm';
+            badge.className = 'tab-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-extrabold bg-white/20 text-white';
+            pctBadge.className = 'tab-pct font-mono text-[11px] px-1.5 py-0.5 rounded-md bg-white/20 text-white';
+          } else {
+            tab.className = 'mode-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200';
+            badge.className = 'tab-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-extrabold bg-white text-slate-700';
+            pctBadge.className = 'tab-pct font-mono text-[11px] px-1.5 py-0.5 rounded-md bg-white text-slate-700';
+          }
+        });
+
+        panelConstant.classList.toggle('hidden', state.mode !== 'constant');
+        panelPiecewise.classList.toggle('hidden', state.mode !== 'piecewise');
+        panelFunction.classList.toggle('hidden', state.mode !== 'function');
+
+        if (state.mode === 'constant') {
+          graphTopHint.textContent = 'Glissez sur le graphique pour déplacer t';
+          const r = getCurrentConstRound();
+          convLimitBtn.textContent = `Tester limite (${r ? r.limitKmh : 90} km/h)`;
+          convLimit2Btn.classList.add('hidden');
+          convMethodTip.innerHTML = '<strong>Méthode :</strong> relevez une distance <span class="font-mono">Δd</span> et une durée <span class="font-mono">Δt</span> sur la droite, puis calculez <span class="font-mono font-bold">v = Δd / Δt</span>.';
+        } else if (state.mode === 'piecewise') {
+          graphTopHint.textContent = 'Glissez sur le graphique pour lire les bornes des zones';
+          const r = getCurrentPwRound();
+          convLimitBtn.textContent = `Limite Z1 (${r ? r.limit1Kmh : 70} km/h)`;
+          convLimit2Btn.textContent = `Limite Z2 (${r ? r.limit2Kmh : 90} km/h)`;
+          convLimit2Btn.classList.remove('hidden');
+          convMethodTip.innerHTML = '<strong>Méthode :</strong> calculez séparément la vitesse <span class="font-mono">v₁</span> sur la Zone 1 et <span class="font-mono">v₂</span> sur la Zone 2.';
+        } else {
+          graphTopHint.textContent = 'Glissez P/Q · Cliquez sur la courbe pour zoomer';
+          const [ra, rb] = state.fnRadars;
+          convLimitBtn.textContent = `Limite A (${ra.limitKmh} km/h)`;
+          convLimit2Btn.textContent = `Limite B (${rb.limitKmh} km/h)`;
+          convLimit2Btn.classList.remove('hidden');
+          convMethodTip.innerHTML = '<strong>Convertisseur :</strong> convertissez une vitesse entre <strong>m/s</strong> et <strong>km/h</strong> pour la comparer aux limitations des radars A et B.';
+        }
+
+        // Mode 3 : nom du trajet + état de réussite par trajet (sur 2 radars)
+        funcFormulaBadge.textContent = (FUNCTION_PRESETS[state.fnPreset] || FUNCTION_PRESETS.radar).label;
+        fnPresetBtns.forEach((btn) => {
+          const key = btn.dataset.fn;
+          const active = key === state.fnPreset;
+          const best = state.progress.fnBestByPreset[key] || 0;
+          const presetInfo = FUNCTION_PRESETS[key];
+          const statusTag = best === 2 ? ' · 2/2 ✓' : best === 1 ? ' · 1/2' : '';
+          btn.textContent = `${presetInfo.label}${statusTag}`;
+          btn.className = active
+            ? 'fn-preset-btn px-3 py-2 rounded-xl text-xs font-bold border transition bg-slate-900 text-white border-slate-900'
+            : best === 2
+              ? 'fn-preset-btn px-3 py-2 rounded-xl text-xs font-bold border transition bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+              : 'fn-preset-btn px-3 py-2 rounded-xl text-xs font-bold border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100';
+        });
+
+        updatePortalProgressUI();
+        updateConstUI();
+        updatePwChallengeUI();
+        updateFnPointsUI();
+        updateFnFeedbackUI();
+      }
+
+      // ============================================================
+      // 9. BOUCLE D'ANIMATION & INTERACTIONS SUR LE GRAPHIQUE
+      // ============================================================
+      function setTime(nextT, resetTriggers = false) {
+        state.t = Math.max(0, Math.min(T_MAX, nextT));
+        if (resetTriggers) state.triggeredRadars.clear();
+        renderAll();
+      }
+
+      function togglePlay() {
+        if (!state.playing && state.t >= T_MAX - 0.01) {
+          state.t = 0;
+          state.triggeredRadars.clear();
+        }
+        state.playing = !state.playing;
+        state.lastTimestamp = null;
+        updateReadouts();
+      }
+
+      function animate(ts) {
+        if (state.playing) {
+          if (state.lastTimestamp === null) state.lastTimestamp = ts;
+          const dt = Math.min(0.05, (ts - state.lastTimestamp) / 1000) * state.playbackRate;
+          state.lastTimestamp = ts;
+          const prevT = state.t;
+          const nextT = prevT + dt;
+
+          // Déclenchement visuel des flashs radar
+          if (state.mode === 'constant') {
+            const r = getCurrentConstRound();
+            if (r) {
+              const tHit = r.radarDist / r.speedMs;
+              const key = `c_${state.constRoundIdx}`;
+              if (!state.triggeredRadars.has(key) && prevT < tHit && nextT >= tHit) {
+                state.triggeredRadars.add(key);
+                triggerRadarFlash();
+              }
+            }
+          } else if (state.mode === 'function') {
+            state.fnRadars.forEach((r) => {
+              const key = `f_${r.id}_${r.t}`;
+              if (!state.triggeredRadars.has(key) && prevT < r.t && nextT >= r.t) {
+                state.triggeredRadars.add(key);
+                triggerRadarFlash();
+              }
+            });
+          }
+
+          if (nextT >= T_MAX) {
+            if (state.loop) {
+              state.t = 0;
+              state.triggeredRadars.clear();
+            } else {
+              state.t = T_MAX;
+              state.playing = false;
+            }
+          } else {
+            state.t = nextT;
+          }
+          renderAll();
+        } else {
+          state.lastTimestamp = null;
+        }
+        window.requestAnimationFrame(animate);
+      }
+
+      function scrubFromCanvas(e) {
+        const rect = graphCanvas.getBoundingClientRect();
+        const plotW = rect.width - G_PAD.left - G_PAD.right;
+        if (plotW <= 0) return;
+        const b = getGraphBounds();
+        let tVal = b.tMin + ((e.clientX - rect.left - G_PAD.left) / plotW) * (b.tMax - b.tMin);
+        if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          if (r) {
+            if (Math.abs(tVal - r.t1) < 0.22) tVal = r.t1;
+            else if (Math.abs(tVal - r.t2) < 0.22) tVal = r.t2;
+          }
+        }
+        state.playing = false;
+        setTime(tVal, true);
+      }
+
+      function hitTestFnHandle(px, py) {
+        if (state.mode !== 'function') return null;
+        const b = getGraphBounds();
+        const plotW = graphW - G_PAD.left - G_PAD.right;
+        const plotH = graphH - G_PAD.top - G_PAD.bottom;
+        const toX = (t) => G_PAD.left + ((t - b.tMin) / (b.tMax - b.tMin)) * plotW;
+        const toY = (y) => graphH - G_PAD.bottom - ((y - b.yMin) / (b.yMax - b.yMin)) * plotH;
+
+        const dP = Math.hypot(px - toX(state.fnPtP), py - toY(evalD(state.fnPtP)));
+        const dQ = Math.hypot(px - toX(state.fnPtQ), py - toY(evalD(state.fnPtQ)));
+        if (dP <= 22 && dP <= dQ) return 'P';
+        if (dQ <= 22) return 'Q';
+        return null;
+      }
+
+      graphCanvas.addEventListener('pointerdown', (e) => {
+        const rect = graphCanvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        if (state.mode === 'function') {
+          const hit = hitTestFnHandle(px, py);
+          if (hit) {
+            state.draggingFnPoint = hit;
+            state.fnPointerDown = null;
+            graphCanvas.setPointerCapture(e.pointerId);
+            graphCanvas.style.cursor = 'grabbing';
+            renderDistanceGraph();
+            return;
+          }
+          // Clic ou glisser dans la zone de tracé en Mode 3
+          if (px >= G_PAD.left && px <= graphW - G_PAD.right && py >= G_PAD.top && py <= graphH - G_PAD.bottom) {
+            state.fnPointerDown = { px, py, moved: false };
+            state.panStartCenterT = state.fnZoomCenterT;
+            state.panStartCenterY = state.fnZoomCenterY;
+            if (state.fnZoom > 1) {
+              state.draggingFnPoint = 'pan';
+              graphCanvas.style.cursor = 'grabbing';
+            }
+            graphCanvas.setPointerCapture(e.pointerId);
+          }
+          return;
+        }
+
+        state.draggingGraph = true;
+        graphCanvas.setPointerCapture(e.pointerId);
+        scrubFromCanvas(e);
+      });
+
+      graphCanvas.addEventListener('pointermove', (e) => {
+        const rect = graphCanvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        if (state.mode === 'function') {
+          const b = getGraphBounds();
+          const plotW = graphW - G_PAD.left - G_PAD.right;
+          const plotH = graphH - G_PAD.top - G_PAD.bottom;
+
+          if (state.draggingFnPoint === 'P' || state.draggingFnPoint === 'Q') {
+            const tVal = b.tMin + ((px - G_PAD.left) / plotW) * (b.tMax - b.tMin);
+            setFnPoint(state.draggingFnPoint, tVal);
+            updateFnPointsUI();
+            renderDistanceGraph();
+            return;
+          }
+
+          if (state.draggingFnPoint === 'pan' && state.fnPointerDown) {
+            const dx = px - state.fnPointerDown.px;
+            const dy = py - state.fnPointerDown.py;
+            if (Math.hypot(dx, dy) > 5) state.fnPointerDown.moved = true;
+            if (state.fnPointerDown.moved) {
+              const dt = -(dx / plotW) * (b.tMax - b.tMin);
+              const dY = (dy / plotH) * (b.yMax - b.yMin);
+              const base = getGraphYBounds();
+              const halfT = (T_MAX / state.fnZoom) / 2;
+              const halfY = ((base.yMax - base.yMin) / state.fnZoom) / 2;
+              state.fnZoomCenterT = Math.max(halfT, Math.min(T_MAX - halfT, state.panStartCenterT + dt));
+              state.fnZoomCenterY = Math.max(base.yMin + halfY, Math.min(base.yMax - halfY, state.panStartCenterY + dY));
+              renderDistanceGraph();
+            }
+            return;
+          }
+
+          if (state.fnPointerDown && Math.hypot(px - state.fnPointerDown.px, py - state.fnPointerDown.py) > 6) {
+            state.fnPointerDown.moved = true;
+          }
+
+          const hover = hitTestFnHandle(px, py);
+          graphCanvas.style.cursor = hover ? 'grab' : (state.fnZoom > 1 ? 'zoom-in' : 'zoom-in');
+          return;
+        }
+
+        if (state.draggingGraph) {
+          scrubFromCanvas(e);
+        } else {
+          graphCanvas.style.cursor = 'ew-resize';
+        }
+      });
+
+      function endGraphPointer(e) {
+        if (state.mode === 'function') {
+          if (state.fnPointerDown && !state.fnPointerDown.moved) {
+            // Clic court sur la courbe → zoom au palier supérieur centré sur le point cliqué
+            const b = getGraphBounds();
+            const plotW = graphW - G_PAD.left - G_PAD.right;
+            const plotH = graphH - G_PAD.top - G_PAD.bottom;
+            const clickT = b.tMin + ((state.fnPointerDown.px - G_PAD.left) / plotW) * (b.tMax - b.tMin);
+            const clickY = b.yMin + ((graphH - G_PAD.bottom - state.fnPointerDown.py) / plotH) * (b.yMax - b.yMin);
+            const curIdx = FN_ZOOM_LEVELS.indexOf(state.fnZoom);
+            const nextZoom = curIdx >= 0 && curIdx < FN_ZOOM_LEVELS.length - 1
+              ? FN_ZOOM_LEVELS[curIdx + 1]
+              : FN_ZOOM_LEVELS[FN_ZOOM_LEVELS.length - 1];
+            state.fnZoom = nextZoom;
+            state.fnZoomCenterT = Math.max(0, Math.min(T_MAX, clickT));
+            state.fnZoomCenterY = clickY;
+            updateFnPointsUI();
+            updateReadouts();
+            renderDistanceGraph();
+          }
+          state.fnPointerDown = null;
+          state.draggingFnPoint = null;
+          graphCanvas.style.cursor = 'zoom-in';
+        }
+        state.draggingGraph = false;
+        if (e && graphCanvas.hasPointerCapture(e.pointerId)) {
+          graphCanvas.releasePointerCapture(e.pointerId);
+        }
+      }
+
+      graphCanvas.addEventListener('pointerup', endGraphPointer);
+      graphCanvas.addEventListener('pointercancel', endGraphPointer);
+
+      // ============================================================
+      // 10. ÉCOUTEURS D'ÉVÉNEMENTS
+      // ============================================================
+
+      // Portail Maths : panneau Grades & Bilan, synchro manuelle, copie, réinitialisation
+      toggleGradesPanelBtn.addEventListener('click', () => {
+        gradesPanel.classList.toggle('hidden');
+        state.resetArmed = false;
+        resetProgressBtn.textContent = 'Réinitialiser';
+      });
+
+      syncNowBtn.addEventListener('click', async () => {
+        const ok = await pushResultToPortal(true);
+        syncNowBtn.textContent = ok ? 'Enregistré ✓' : (window.parent !== window ? 'Envoyé au portail ✓' : 'Sauvé en local ✓');
+        window.setTimeout(() => {
+          syncNowBtn.textContent = 'Enregistrer sur le portail';
+        }, 1800);
+      });
+
+      copyPortalSummaryBtn.addEventListener('click', () => {
+        const stats = computePortalStats();
+        const summary = `Portail Maths (${STUDENT_CODE}) — Enquête Radar [${APP_ID}] | Grade : ${stats.grade.label} (${stats.globalPct} %) | E1: ${stats.p1Count}/5 (${stats.p1Pct} %) · E2: ${stats.p2Count}/3 (${stats.p2Pct} %) · E3: ${stats.p3Count}/8 (${stats.p3Pct} %)`;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = summary;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          copyPortalSummaryBtn.textContent = 'Bilan copié ✓';
+          window.setTimeout(() => {
+            copyPortalSummaryBtn.textContent = 'Copier le bilan';
+          }, 1800);
+        } catch (err) {
+          copyPortalSummaryBtn.textContent = 'Copie impossible';
+        }
+      });
+
+      resetProgressBtn.addEventListener('click', () => {
+        if (!state.resetArmed) {
+          state.resetArmed = true;
+          resetProgressBtn.textContent = 'Confirmer la remise à zéro ?';
+          window.setTimeout(() => {
+            if (state.resetArmed) {
+              state.resetArmed = false;
+              resetProgressBtn.textContent = 'Réinitialiser';
+            }
+          }, 3500);
+          return;
+        }
+        state.resetArmed = false;
+        resetProgressBtn.textContent = 'Réinitialiser';
+        state.currentStreak = 0;
+        state.progress = {
+          constBestCorrect: 0,
+          pwBestCorrect: 0,
+          fnBestByPreset: { radar: 0, accel: 0, brake: 0, dip: 0 },
+          bestStreak: 0,
+          workedStages: []
+        };
+        saveProgressLocally();
+        updateModeUI();
+        renderAll();
+      });
+
+      // Onglets des 3 étapes
+      modeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.mode = tab.dataset.mode;
+          state.playing = false;
+          setTime(0, true);
+          updateModeUI();
+          renderAll();
+        });
+      });
+
+      // Contrôles de lecture
+      btnPlayPause.addEventListener('click', togglePlay);
+      btnReset.addEventListener('click', () => {
+        state.playing = false;
+        setTime(0, true);
+      });
+      timeSlider.addEventListener('input', (e) => {
+        state.playing = false;
+        setTime(parseFloat(e.target.value), true);
+      });
+      loopToggle.addEventListener('change', () => {
+        state.loop = loopToggle.checked;
+      });
+      rateBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.playbackRate = Number(btn.dataset.rate);
+          rateBtns.forEach((b) => {
+            const active = Number(b.dataset.rate) === state.playbackRate;
+            b.className = active
+              ? 'rate-btn px-2 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition'
+              : 'rate-btn px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition';
+          });
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          togglePlay();
+        }
+      });
+
+      // Mode 1
+      constPayBtn.addEventListener('click', () => handleConstDecision('pay'));
+      constContestBtn.addEventListener('click', () => handleConstDecision('contest'));
+      constNextBtn.addEventListener('click', () => {
+        if (state.constRoundIdx < state.constRounds.length - 1) {
+          state.constRoundIdx += 1;
+          constCalcSpeed.value = '';
+          state.playing = false;
+          setTime(0, true);
+        } else {
+          state.constFinished = true;
+          state.playing = false;
+        }
+        updateModeUI();
+        renderAll();
+      });
+      constNewGameBtn.addEventListener('click', startNewConstGame);
+      constPlayAgainBtn.addEventListener('click', startNewConstGame);
+
+      // Mode 2
+      pwPayBtn.addEventListener('click', () => handlePwDecision('pay'));
+      pwContestBtn.addEventListener('click', () => handlePwDecision('contest'));
+      pwNextBtn.addEventListener('click', () => {
+        if (state.pwRoundIdx < state.pwRounds.length - 1) {
+          state.pwRoundIdx += 1;
+          pwCalcV1.value = '';
+          pwCalcV2.value = '';
+          state.playing = false;
+          setTime(0, true);
+        } else {
+          state.pwFinished = true;
+          state.playing = false;
+        }
+        updateModeUI();
+        renderAll();
+      });
+      pwNewGameBtn.addEventListener('click', startNewPwGame);
+      pwPlayAgainBtn.addEventListener('click', startNewPwGame);
+
+      // Mode 3
+      fnPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.fnPreset = btn.dataset.fn;
+          state.playing = false;
+          state.t = 0;
+          rerollFnRadars();
+        });
+      });
+      fnNewRadarsBtn.addEventListener('click', rerollFnRadars);
+
+      fnFineToggle.addEventListener('change', () => {
+        state.fnFineStep = fnFineToggle.checked;
+        updateFnPointsUI();
+      });
+
+      fnSliderP.addEventListener('input', (e) => {
+        setFnPoint('P', parseFloat(e.target.value));
+        updateFnPointsUI();
+        renderDistanceGraph();
+      });
+
+      fnSliderQ.addEventListener('input', (e) => {
+        setFnPoint('Q', parseFloat(e.target.value));
+        updateFnPointsUI();
+        renderDistanceGraph();
+      });
+
+      fnZoomOutBtn.addEventListener('click', () => {
+        const idx = FN_ZOOM_LEVELS.indexOf(state.fnZoom);
+        state.fnZoom = idx > 0 ? FN_ZOOM_LEVELS[idx - 1] : 1;
+        if (state.fnZoom === 1) resetFnZoom();
+        updateFnPointsUI();
+        updateReadouts();
+        renderDistanceGraph();
+      });
+
+      fnZoomResetBtn.addEventListener('click', () => {
+        resetFnZoom();
+        updateFnPointsUI();
+        updateReadouts();
+        renderDistanceGraph();
+      });
+
+      fnBringPQBtn.addEventListener('click', () => {
+        const b = getGraphBounds();
+        const span = b.tMax - b.tMin;
+        state.fnPtP = Number((b.tMin + span * 0.25).toFixed(4));
+        state.fnPtQ = Number((b.tMin + span * 0.75).toFixed(4));
+        updateFnPointsUI();
+        renderDistanceGraph();
+      });
+
+      fnChoiceAOk.addEventListener('click', () => { state.fnChoiceA = 'ok'; updateFnFeedbackUI(); });
+      fnChoiceAExceed.addEventListener('click', () => { state.fnChoiceA = 'exceed'; updateFnFeedbackUI(); });
+      fnChoiceBOk.addEventListener('click', () => { state.fnChoiceB = 'ok'; updateFnFeedbackUI(); });
+      fnChoiceBExceed.addEventListener('click', () => { state.fnChoiceB = 'exceed'; updateFnFeedbackUI(); });
+
+      fnValidateBtn.addEventListener('click', () => {
+        if (state.fnSubmitted || state.fnChoiceA === null || state.fnChoiceB === null) return;
+        state.fnSubmitted = true;
+
+        const [ra, rb] = state.fnRadars;
+        const okA = (state.fnChoiceA === 'exceed') === ra.isExceeded;
+        const okB = (state.fnChoiceB === 'exceed') === rb.isExceeded;
+        const score = (okA ? 1 : 0) + (okB ? 1 : 0);
+
+        markStageWorked('Fonction variable');
+        recordStreak(okA);
+        recordStreak(okB);
+
+        if (score > (state.progress.fnBestByPreset[state.fnPreset] || 0)) {
+          state.progress.fnBestByPreset[state.fnPreset] = score;
+        }
+
+        pushResultToPortal();
+        updateModeUI();
+        renderAll();
+      });
+
+      // Convertisseur m/s ↔ km/h
+      convMsInput.addEventListener('input', () => {
+        const v = parseFrNumber(convMsInput.value);
+        convKmhInput.value = Number.isNaN(v) ? '' : fmtClean(v * 3.6, 2);
+      });
+
+      convKmhInput.addEventListener('input', () => {
+        const v = parseFrNumber(convKmhInput.value);
+        convMsInput.value = Number.isNaN(v) ? '' : fmtClean(v / 3.6, 2);
+      });
+
+      convLimitBtn.addEventListener('click', () => {
+        let lim = 90;
+        if (state.mode === 'constant') {
+          const r = getCurrentConstRound();
+          lim = r ? r.limitKmh : 90;
+        } else if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          lim = r ? r.limit1Kmh : 70;
+        } else if (state.mode === 'function') {
+          lim = state.fnRadars[0].limitKmh;
+        }
+        convKmhInput.value = String(lim);
+        convMsInput.value = fmtClean(lim / 3.6, 2);
+      });
+
+      convLimit2Btn.addEventListener('click', () => {
+        let lim = 90;
+        if (state.mode === 'piecewise') {
+          const r = getCurrentPwRound();
+          lim = r ? r.limit2Kmh : 90;
+        } else if (state.mode === 'function') {
+          lim = state.fnRadars[1].limitKmh;
+        }
+        convKmhInput.value = String(lim);
+        convMsInput.value = fmtClean(lim / 3.6, 2);
+      });
+
+      // ============================================================
+      // 11. INITIALISATION
+      // ============================================================
+      function init() {
+        updateModeUI();
+        resizeAll();
+        window.addEventListener('resize', resizeAll);
+        window.requestAnimationFrame(animate);
+      }
+
+      if (document.readyState === 'complete') {
+        init();
+      } else {
+        window.addEventListener('load', init);
+      }
+    })();
+  </script>
+</body>
+</html>
