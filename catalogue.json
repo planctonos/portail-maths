@@ -141,14 +141,24 @@
       "id": "nombre-derive-radar",
       "titre": "Enquête Radar : Mouvement & Nombre dérivé",
       "description": "Vitesse constante, trajet avec pause et courbe variable : calculez les vitesses, zoomez sur la courbe et débusquez les radars défectueux.",
+      "chapitre": "1ere-derivation",
+      "niveaux": [
+        "1ere-spe",
+        "1ere-techno"
+      ],
+      "type": "automatisme",
+      "motsCles": [],
       "url": "./apps/nombre-derive-radar/index.html",
-      "mode": "iframe",
-      "seuils": {
-        "bronze": 50,
-        "argent": 75,
-        "or": 90
-      },
-      "xp": 150
+      "modeOuverture": "iframe",
+      "suiviActif": true,
+      "ordre": 1,
+      "difficulte": 1,
+      "dureeEstimeeMin": 5,
+      "prerequis": [],
+      "xp": 150,
+      "seuilsPerso": null,
+      "statut": "actif",
+      "datePublication": "2026-12-20"
     },
     {
       "id": "trigo-1-angles",
